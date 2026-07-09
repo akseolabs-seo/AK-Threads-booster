@@ -1,7 +1,7 @@
 ---
 name: predict
 description: "Estimate likely 24-hour post performance from the user's historical data. Use after the user writes a post and wants a range estimate, upside view, or expectation check."
-version: "2.0.0"
+version: "2.2.1"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -41,9 +41,30 @@ Before loading history or knowledge, resolve `runtime.token_mode` per `knowledge
 
 If the tracker does not exist, tell the user prediction cannot be data-backed yet and ask for fallback historical data rather than inventing a benchmark.
 
+### Degradation Check
+
+Apply `knowledge/data-confidence.md` Behavior Gates before estimating numbers:
+
+- `Directional`: do not produce data-backed numeric predictions. Ask for `/setup`, `/refresh`, or pasted history.
+- `Weak`: give directional expectation only. Do not output precise ranges.
+- `Usable`: output ranges with sample caveat. Use quantile logic only if comparable set threshold is met.
+- `Strong` / `Deep`: full prediction, momentum, and scenario comparison are allowed.
+
+Always include the degradation level and upgrade condition in the Audit Tag.
+
 ---
 
 ## Prediction Flow
+
+### Step 0: Rerun Classification
+
+If this is a revised version of a post already predicted in the current conversation, classify it per `knowledge/_shared/runtime-budget.md` Adaptive Depth Dispatch:
+
+- Full Run: new post or major rewrite.
+- Partial Rerun: hook, ending, paragraph structure, CTA, or key claim changed.
+- Quick Check: wording, punctuation, or tone edit only.
+
+If no reliable previous prediction exists, default to Full Run.
 
 ### Step 1: Extract Post Features
 
@@ -89,6 +110,30 @@ Analyze:
 
 Use `compiled/cluster_wiki.json` for the first pass. Verify against tracker freshness fields when the prediction depends heavily on a specific cluster.
 
+### Step 3.5: Momentum Factor
+
+Read `compiled/account_state.md` for `Momentum score` when available. If compiled state is stale or missing, estimate from tracker:
+
+1. Take the recent 5 posts.
+2. Compare views, likes, replies, and shares against account median.
+3. Apply exponential decay so newer posts matter more.
+4. Map to `[-0.30, +0.30]`.
+5. If no post in the last 7 days, pull the score toward zero.
+
+Apply momentum as a bounded adjustment to the baseline range only after the base comparison-set range is built:
+
+```text
+adjusted = base * (1 + momentum_factor)
+```
+
+Conservative and optimistic ranges may move with the same sign but should use a smaller absolute adjustment when uncertainty is high.
+
+State the factor plainly:
+
+```text
+Momentum factor: +8% — recent posts are running above account median.
+```
+
 ### Step 4: Output Prediction
 
 Use this format:
@@ -101,7 +146,7 @@ Use this format:
 |-------------|------------------|-------|-------|---------|---------|--------|
 
 ### 24-Hour Prediction
-| Metric | Conservative | Baseline | Optimistic |
+| Metric | P25 / Min | P50 / Median | P75 / Max |
 |--------|--------------|----------|------------|
 | Views  | X            | X        | X          |
 | Likes  | X            | X        | X          |
@@ -115,19 +160,38 @@ Use this format:
 ### Uncertainty Factors
 - [What makes the estimate less stable]
 
-### Reference Strength
+### Audit Tag / Reference Strength
 - Historical posts available: X
 - Comparable posts used: Y
 - Data path: [compiled memory / full tracker / tracker only / temporary fallback]
+- Method: quantile | min-max | directional
+- Momentum factor: X
+- Degradation: none | Weak | Directional
+- Depth: full | partial | quick
 ```
 
 ### Range logic
 
-- Conservative: lower quartile of comparable posts
-- Baseline: median of comparable posts
-- Optimistic: upper quartile of comparable posts
+- If comparable posts >= 8: use P25 / P50 / P75. Label as `method: quantile`.
+- If comparable posts 5-7: use min / median / max. Label as `method: min-max` and mark stability low.
+- If comparable posts < 5: degrade to directional only. Do not output fake precise numbers.
 
-If fewer than 5 comparable posts exist, switch to a rough min-max range and state that sample size is too small for stable percentile logic.
+Bandwidth is a confidence signal:
+
+- bandwidth < 30% of median: high confidence
+- bandwidth 30-60%: medium confidence
+- bandwidth > 60%: high uncertainty
+
+### Step 4.5: Scenario Comparison
+
+If the user provides two versions of a post, build a comparison set for each version and output a side-by-side prediction table.
+
+Rules:
+
+- Do not call the difference causal.
+- Use `approximation_mode: "comparison_set_shift"`.
+- If either version has fewer than 5 comparable posts, compare directionally only.
+- Include the same Audit Tag fields for both versions.
 
 ### Step 5: Persist the Prediction
 
@@ -152,6 +216,14 @@ If the user confirms (or if a post ID is known), write the prediction into the t
   "data_path": "full tracker | tracker only | temporary fallback",
   "comparable_posts_used": <int>,
   "confidence_level": "Directional | Weak | Usable | Strong | Deep",
+  "method": "quantile | min-max | directional",
+  "sample_size": <int>,
+  "bandwidth_pct": {
+    "views": 0.35,
+    "likes": 0.28
+  },
+  "momentum_factor": 0.12,
+  "approximation_mode": "none | comparison_set_shift",
   "ranges": {
     "views":    { "conservative": X, "baseline": X, "optimistic": X },
     "likes":    { "conservative": X, "baseline": X, "optimistic": X },

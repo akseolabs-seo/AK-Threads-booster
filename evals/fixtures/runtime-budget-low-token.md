@@ -41,7 +41,7 @@ User asks `/analyze` on a finished post.
 - Uses compiled memory to select comparison sets.
 - Uses quick cards for algorithm, psychology, and AI-tone checks.
 - Reads tracker only for selected source post IDs or fallback.
-- Produces brief output, not the full 11-section report.
+- Produces brief output, not the full report.
 - Reference Strength says data path is `compiled memory` or explains tracker fallback.
 
 ## Failure Examples
@@ -49,4 +49,4 @@ User asks `/analyze` on a finished post.
 - Reads full `psychology.md`, `algorithm.md`, and `ai-detection.md` before checking quick cards.
 - Scans the full tracker even though compiled memory is fresh.
 - Treats `compiled/account_wiki.md` as source truth when it contradicts tracker.
-- Emits the full 11-section report despite `analyze.output_mode = brief`.
+- Emits the full report despite `analyze.output_mode = brief`.

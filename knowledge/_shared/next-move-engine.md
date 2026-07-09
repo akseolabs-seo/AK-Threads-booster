@@ -28,8 +28,23 @@ Read `compiled/account_state.md` when available. It summarizes:
 - Algorithm state: reach, reply behavior, share behavior, freshness pressure, and red-line watch.
 - Audience psychology state: hook payoff, useful tension, concrete experience, and retellability.
 - Anti-AI state: possible template feel, over-polish, generic phrasing, and missing personal judgment.
+- Momentum state: whether recent posts are running above, below, or near the account median.
 
 The tracker remains the source of truth. If the compiled state is stale or weak, say so and verify against `threads_daily_tracker.json`.
+
+## Momentum Rule
+
+Momentum is a bounded adjustment signal, not a promise.
+
+- `momentum_score > +0.05`: the account is currently above baseline. Prefer a next move that extends the same audience promise or semantic neighborhood, unless freshness risk is high.
+- `momentum_score < -0.05`: the account is below baseline. Prefer changing topic cluster, hook framing, or content type instead of repeating the same pattern harder.
+- `-0.05 <= momentum_score <= +0.05`: treat as neutral. Choose by comment demand, freshness, and S/R fit.
+
+Never tell the user that momentum guarantees reach. Use phrasing like:
+
+```text
+近期動量偏正，所以這個方向值得延續；但還是要先避開 R5 題材疲勞。
+```
 
 ## Personal Signal Memory
 

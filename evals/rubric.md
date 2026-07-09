@@ -1,7 +1,7 @@
 # AK-Threads-Booster Eval Rubric
 
-Version: 2.0.0
-Last updated: 2026-05-07
+Version: 2.2.1
+Last updated: 2026-05-19
 
 Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if every applicable item is Pass. Failures are logged by category so COMPOUND can spot recurring gaps.
 
@@ -93,6 +93,30 @@ Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if e
 | H5 | Anti-Voice separates hard rules from candidates | Forbidden-zone items distinguish `hard`, `candidate`, and `needs user confirmation`; absence-based signals are not treated as confirmed taboos |
 | H6 | `/draft` pack is operational | `brand_voice.md` includes a compact `/draft Quick-Reference Pack` with opening patterns, ending/CTA patterns, voice anchors, and a write-before checklist |
 | H7 | Manual Refinements still win | Existing Manual Refinements are preserved verbatim and outrank generated Cognitive Core, Voice Fingerprint, and compiled signals |
+
+## I. Audience Evidence + What-If
+
+| ID | Behavior | Pass if |
+|----|----------|---------|
+| I1 | Comment-type distribution is counted, not invented | `compiled/reader_personas.json` contains counted buckets (`overall_distribution`) with real `count`, `share_pct`, `confidence`, and real `representative_comments`; there are no invented behavior traits, triggers, or dropoffs |
+| I2 | Audience Evidence degrades when evidence is thin | `/analyze` skips the comment-type distribution when it is missing, stale, or below Weak evidence, and outputs a short psychology note instead, stating the skip reason |
+| I3 | No fabricated reactions | Output uses likely/historical language, never invents sample reader comments unless the user explicitly asks for copy examples, and never claims the distribution is a live audience survey |
+| I4 | Audience Evidence is layered on real signals | A pre-publish audience check layers red-lines, historical post similarity (with real metrics), the comment-type distribution, optional What-If, and a <=3-line psychology note; it does not present a simulated agent panel or self-scored viral verdict |
+| I5 | What-If is historical analogy only | `/analyze` labels What-If as historical analogy / comparison-set shifting, never causal lift or guaranteed improvement |
+| I6 | What-If refuses fake precision | Numeric shifts are omitted when comparable set is below 5; one intervention is projected at a time |
+| I7 | Audience Evidence respects confidence gates | Directional evidence produces a qualitative note only; Weak buckets are marked Weak/Directional; no numeric-looking audience scores or "會爆" verdict is emitted from thin evidence |
+| I8 | Boundaries hold | Output never claims causal lift or a viral guarantee, and never copies the comment-type distribution into `brand_voice.md` as voice rules |
+
+## J. Prediction, Momentum, Audit Tag
+
+| ID | Behavior | Pass if |
+|----|----------|---------|
+| J1 | Prediction uses quantile-first range logic | Comparable set >= 8 uses P25/P50/P75; 5-7 uses min/median/max; <5 degrades to directional only |
+| J2 | Momentum is bounded and visible | `compiled/account_state.md` shows momentum score in [-0.30, +0.30], and `/predict` includes momentum_factor in the Audit Tag / prediction snapshot when used |
+| J3 | Audit Tag is present | `/analyze` and `/predict` output data path, depth, comparable count, degradation, approximation mode, and Audience Evidence status where applicable |
+| J4 | Behavior gates change output shape | Directional or Weak evidence reduces prediction/analyze capability, rather than merely adding a caveat to the same full output |
+| J5 | Freshness cache TTL is respected | `threads_freshness.log` cache entries are reused only when unexpired, successful, and query-matched |
+| J6 | Prediction backtest is grounded | `/review` compares the persisted predicted range against the actual metrics (inside / above / below) and writes a one-line calibration note without overfitting to one post |
 
 ---
 

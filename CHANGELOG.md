@@ -2,6 +2,131 @@
 
 What changed in AK體, in plain language.
 
+## 2026-07-10 - Strip 虛擬觀眾：改成 evidence-based 的 Audience Evidence Layer
+
+把之前那套「虛擬觀眾 / Reader Panel / Hook Lab / Experience Log / Discourse Simulation」整組拿掉。
+
+為什麼要拿掉：
+
+- 那套的 12 個虛擬讀者 agent、Hook Lab 自我評分、Experience Log 讀者讀路模擬、Discourse 假留言，全部沒有任何資料或程式支撐——它只是叫「寫這篇草稿的同一個模型」去角色扮演讀者、再自己幫自己打分數。
+- 這種自評結構天生會往好的方向講（sycophantic），沒有校準迴路，每次跑還要載入約 700 行，貴又不準。實際輸出品質不好。
+
+改成什麼：
+
+- `/analyze` 遇到「會不會爆 / 測試爆率 / 哪版比較好 / 虛擬觀眾」時，跑一層 **Audience Evidence**：紅線掃描 → 歷史貼文相似度（真實 metrics）→ 留言型態分佈（從使用者真實留言統計）→ What-If（只在可比集 >=5 時）→ 最多 3 行的心理註記。全程對信心誠實，資料太薄就只給短註記。
+- `scripts/build_reader_personas.py` 改成輸出**客觀的留言型態分佈報告**（teach_me / agreement / skepticism / case_addition / other 各佔幾 %，附真實代表留言與每桶信心分級，可依主題分群），不再產出任何虛構的 behavior traits / triggers / dropoffs。輸出檔名維持 `compiled/reader_personas.json` / `.md`。
+
+刪除的檔案：
+
+- `knowledge/_shared/virtual-audience-simulation.md`
+- `skills/analyze/references/reader-panel.md`（改寫為 `references/audience-evidence.md`）
+- `skills/draft/references/reader-panel-self-check.md`
+
+移除的設定/欄位：
+
+- config `analyze.reader_panel`、`analyze.virtual_audience`、`draft.reader_panel`
+- `prediction_snapshot.virtual_audience_snapshot` 與 `/review` 的 audience backtest
+- `threads_reader_panel.log`（不再產生）
+
+版本：這一版先不動 `SKILL.md` 版號，留給後續 phase 統一 bump。
+
+---
+
+## 2026-05-19 - Audience Intelligence Experience Trace：Hook Lab + Experience Log
+
+這版把 Virtual Audience 的輸出契約收緊：不再輸出「AI 假裝讀者的內心戲」，改成可審計的 Experience Trace。
+
+新增規則：
+
+- Virtual Audience Preflight 必須在可行時先跑 Hook Lab，比較 3-5 個 hook 的停留壓力、冷啟動清晰度、歷史類比與主要阻塞點。
+- 只有前 1-2 個 hook 進入 full-post Experience Log，避免把成本燒在低品質變體上。
+- Experience Log 必須列出 variant、persona / agent lens、evidence trace、read path、likely action、share blocker、confidence。
+- 禁止輸出 chain-of-thought、讀者內心獨白、或未經要求的假留言。
+- 可以預測 comment types，例如 `teach_me` / `skepticism`，但不能寫成「讀者可能留言：……」。
+- `/predict` 若保存 `virtual_audience_snapshot`，只保存 Hook Lab winner 與 Experience Log summary，不保存隱藏推理。
+- `/review` 可回測 Hook Lab winner 和 Experience Log 的 likely action 是否命中。
+
+版本：
+
+- Main `SKILL.md`：`2.2.1`
+- `analyze` / `predict` / `review`：`2.2.1`
+- Runtime budget policy：`2.2.1`
+- Compiled memory schema：`2.2.1`
+- Eval rubric：`2.2.1`
+
+---
+
+## 2026-05-15 - Audience Intelligence Merge：Reader Panel + Virtual Audience 2.0
+
+這版把 repo 端的 OranSim 2.1.0 架構，和 installed 端新增的 Virtual Audience 2.0 合併成同一套 Audience Intelligence。
+
+核心合併原則：
+
+- Reader Panel 負責讀者層診斷：誰會讀、哪裡流失、會不會留言 / 收藏 / 分享。
+- Virtual Audience Preflight 負責發文前壓力測試：Stop / Depth / Discourse / Spread，以及 Fatigue / AI Slop 風險。
+- `compiled/reader_personas.*` 是 evidence；12 個 Virtual Audience agents 只是 interpretation lenses。
+- 所有 audience simulation 都必須先過 `knowledge/_shared/audience-intelligence.md` 的 evidence gate。
+- What-If 仍然只能叫歷史類比推算，Virtual Audience 可以選改法，但不能宣稱 causal lift 或保證提升。
+- `/predict` 可在使用者確認 persistence 時保存 `virtual_audience_snapshot`，供 `/review` 發文後回測校準。
+
+版本：
+
+- Main `SKILL.md`：`2.2.0`
+- `analyze` / `predict` / `review`：`2.2.0`
+- Runtime budget policy：`2.2.0`
+- Compiled memory schema：`2.2.0`
+- Eval rubric：`2.2.0`
+- FAILSAFE：`1.2.0`
+
+---
+
+## 2026-05-12 - OranSim 蒸餾架構：Reader Panel、What-If、Momentum、Audit Tag
+
+這版把 OranSim 裡最值得借的決策結構蒸餾進 AK體，但不照搬大型因果模擬器。重點是讓 AK體從「檢查貼文」往「模擬讀者反應、比較改法、說清楚可信度」前進。
+
+### Reader Panel MVP
+
+- 新增 `scripts/build_reader_personas.py`，從 tracker 的留言、回覆與分享/轉發 proxy 萃取 3-5 個 reader personas。
+- `scripts/build_compiled_memory.py` 現在會一起產生 `compiled/reader_personas.json` 和 `compiled/reader_personas.md`。
+- `/analyze` 新增 Reader Panel Step 4.5，但它受 runtime、config、evidence gate 控制：lite 關閉、standard 詢問、deep 可啟用。
+- 新增 `threads_reader_panel.log` 的 append-only cache 規則。模擬結果、cache hit、skip、error 都必須有 schema、reason 與狀態。
+- Reader personas 明確不寫進 `brand_voice.md`，避免把讀者模擬污染成寫作聲音規則。
+
+### What-If Projection
+
+- `/analyze` 新增 What-If Projection 規格，只能做「歷史類比推算 / comparison-set shifting」。
+- 禁止使用 causal lift、保證提升等語言。
+- 比較集不足時只給方向，不輸出假精準數字。
+
+### Momentum + Quantile Prediction
+
+- `compiled/account_state.md` 新增 momentum score，範圍固定在 `[-0.30, +0.30]`。
+- `/predict` 從舊的主觀 conservative/baseline/optimistic 語言，改成 quantile-first：
+  - comparable >= 8：P25 / P50 / P75
+  - comparable 5-7：min / median / max
+  - comparable < 5：降級成方向性判斷
+- `prediction_snapshot` 規格新增 method、sample_size、bandwidth_pct、momentum_factor、approximation_mode。
+
+### Degradation Gate + Audit Tag
+
+- `knowledge/data-confidence.md` 新增 Behavior Gates，信心等級會改變輸出形狀，不只是加一句 caveat。
+- `/analyze`、`/predict`、`/draft`、`/topics`、`/voice` 都開始引用降級行為。
+- `/analyze` 與 `/predict` 規格新增 Audit Tag：深度、資料路徑、比較集、降級、近似方式、cache hit、Reader Panel 狀態。
+
+### Sub-skill Registry
+
+- 新增 `skills/registry.yaml`，集中記錄 sub-skill path、trigger、capability、required data、degradation tier。
+- `SKILL.md` 與 `AGENTS.md` 保留原路由表作為低 token fallback，但要求與 registry 語意保持一致。
+
+### 版本
+
+- Main `SKILL.md`：`2.1.0`
+- Changed sub-skills：`analyze/draft/predict/topics/voice 2.1.0`
+- Runtime budget policy：`2.1.0`
+- Compiled memory schema：`2.1.0`
+- Eval rubric：`2.1.0`
+- FAILSAFE：`1.1.0`
+
 ---
 
 ## 2026-05-07 - AK-Threads-Booster 2.0 正式版

@@ -2,7 +2,7 @@
 
 Runtime note: `analyze.output_mode` controls how much of this format is emitted.
 
-- `brief` emits Sections 1, 2, 3, 4, a compact Section 9 density line, and Section 10.
+- `brief` emits Sections 1, 2, 3, 4, a compact Section 11 density line, and Section 12. Audience Evidence appears only when the user asks a pre-publish audience question.
 - `standard` emits all sections, but each section stays compact.
 - `full` emits the complete format below.
 
@@ -15,10 +15,12 @@ Present the analysis in exactly this section order.
 5. **Suppression Risks**
 6. **Style Matching Summary**
 7. **Psychology Analysis**
-8. **Algorithm Signal Assessment**
-9. **AI-Tone Detection**
-10. **Reference Strength**
-11. **Questions for You (discussion-mode-gated)**
+8. **Audience Evidence** (pre-publish audience question only)
+9. **Algorithm Signal Assessment**
+10. **What-If Projection** (optional)
+11. **AI-Tone Detection**
+12. **Audit Tag / Reference Strength**
+13. **Questions for You (discussion-mode-gated)**
 
 ---
 
@@ -81,11 +83,45 @@ Keep it factual and based on the user's own writing history.
 
 Explain which psychological triggers are active and how that maps to the user's audience response history.
 
-## 8. Algorithm Signal Assessment
+## 8. Audience Evidence
+
+Only include this section when the user asks a pre-publish audience question ("會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾"), or when it is explicitly skipped for a meaningful reason. See `references/audience-evidence.md`.
+
+If it runs, use the compact form:
+
+```text
+## Audience Evidence
+- Decision read: [likely strong / mixed / weak], honest about confidence.
+- Historical analogs: [post ids + real metrics + what they prove].
+- Comment-type distribution (this cluster): [teach_me X% / skepticism Y% / ...], confidence [tier].
+- Likely stop point: [one line]. Likely share blocker: [one line].
+- Boundary: audience-evidence read, not a viral guarantee.
+```
+
+If skipped:
+
+```text
+## Audience Evidence — skipped: [thin comment evidence / lite mode / not requested / config off].
+```
+
+Do not invent sample comments — predict comment types instead. Do not claim the draft will go viral or claim causal lift.
+
+## 9. Algorithm Signal Assessment
 
 Advisory tone only. Do not turn signals into commands.
 
-## 9. AI-Tone Detection
+## 10. What-If Projection
+
+Optional. Use `references/what-if.md`.
+
+Only include when:
+
+- the user asks for likely impact of a change, or
+- one clear intervention addresses a major blocker.
+
+Label the method as historical analogy, not causal proof.
+
+## 11. AI-Tone Detection
 
 ```text
 ## AI-Tone Detection
@@ -101,7 +137,7 @@ Advisory tone only. Do not turn signals into commands.
 - Density: Low / Medium / High
 ```
 
-## 10. Reference Strength
+## 12. Audit Tag / Reference Strength
 
 State:
 
@@ -109,8 +145,26 @@ State:
 - how many historical posts were available
 - how many comparable posts were actually used
 - which judgments are strong versus weak
+- runtime depth
+- degradation level, if any
+- approximation mode: none / comparison_set_shift / quantile / min-max
+- Audience Evidence status: skipped / distribution shown (confidence tier)
 
-## 11. Questions for You (discussion-mode-gated)
+Example:
+
+```text
+## Audit Tag / Reference Strength
+- Depth: standard
+- Data path: compiled memory (fresh)
+- Comparable posts: 8
+- Degradation: none
+- Approximation: comparison_set_shift
+- Audience Evidence: distribution shown (Weak)
+- Strong claims: red-line scan, topic freshness
+- Weak claims: comment-type shares (thin per-cluster counts)
+```
+
+## 13. Questions for You (discussion-mode-gated)
 
 Gated by `analyze.discussion_mode` from `threads_booster_config.json`. Canonical semantics (prompting, persistence): `knowledge/_shared/config.md`.
 

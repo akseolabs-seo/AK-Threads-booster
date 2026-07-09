@@ -20,6 +20,8 @@ Also cross-check the user's tracker:
 
 When compiled memory is stale or missing, fall back to tracker freshness fields and say the check used tracker-only fallback.
 
+Before WebSearch, read `threads_freshness.log` when present. If the same `web_search_query` has a non-error result with `expires_at` still in the future, reuse it and mark the gate as `cache_hit`. Do not reuse entries without `expires_at`, failed/error entries, or entries for a different query.
+
 Output before drafting:
 
 ```text
@@ -28,7 +30,7 @@ Output before drafting:
 - Self-repetition risk: [None / Recent (N posts ago) / High]
 - Decision: [Green proceed / Yellow reframe to X / Red pick another topic]
 - Evidence: [1-3 search results or tracker references]
-- freshness_check_status: performed | unavailable | skipped_by_user
+- freshness_check_status: performed | unavailable | skipped_by_user | cache_hit
 ```
 
 Only proceed when the decision is Green, or the user explicitly accepts the Yellow reframe.
@@ -52,13 +54,16 @@ Every `/draft` run must append one JSON line:
 
 ```json
 {
+  "schema_version": "1.1.0",
   "ts": "<ISO>",
+  "expires_at": "<ISO + 24h or null>",
   "run_id": "<uuid4>",
   "skill": "draft",
   "topic": "<slug>",
-  "status": "performed|unavailable|skipped_by_user",
+  "status": "performed|unavailable|skipped_by_user|cache_hit|error",
   "decision": "green|yellow|red",
   "web_search_query": "<query or null>",
+  "cache_hit": false,
   "discussion_mode": "ask|always_on|always_off",
   "discussion_ran": true,
   "user_decisions": [

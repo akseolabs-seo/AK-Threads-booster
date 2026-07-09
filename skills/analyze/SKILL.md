@@ -1,7 +1,7 @@
 ---
 name: analyze
 description: "Decision-first analysis for a finished Threads post: style matching, psychology analysis, algorithm alignment, upside drivers, suppression risks, and AI-tone detection. Use after the user writes a post, or when they ask to analyze, check, inspect, or AK-review a draft."
-version: "2.0.0"
+version: "2.2.1"
 allowed-tools: Read, Grep, Glob
 ---
 
@@ -40,8 +40,10 @@ Load `knowledge/_shared/principles.md` (Glob `**/knowledge/_shared/principles.md
 Follow the discovery order in `knowledge/_shared/discovery.md` (Glob `**/knowledge/_shared/discovery.md`). For `/analyze` specifically, load:
 
 - `_shared/config.md` and `_shared/runtime-budget.md`
+- `_shared/audience-intelligence.md` when the user asks "會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", or any equivalent pre-publish audience question
 - `_shared/next-move-engine.md` when giving a next-post direction after analysis
 - `data-confidence.md`
+- `compiled/reader_personas.md` and `compiled/reader_personas.json` (comment-type distribution) when the audience-evidence check runs
 - `knowledge/cards/psychology-card.md`, `knowledge/cards/algorithm-card.md`, and `knowledge/cards/ai-tone-card.md` for `lite` / `standard`
 - full `psychology.md`, `algorithm.md`, and `ai-detection.md` only for `deep`, ambiguity, red-line uncertainty, or an explicit deep-analysis request
 
@@ -62,9 +64,27 @@ Default low-token path:
 
 If compiled memory is missing or stale, fall back to Path A/B/C in `references/data-paths.md` and say the run used tracker-only fallback. Classify comparable posts with the shared data-confidence rubric and surface the level in the Reference Strength section.
 
+### Degradation Check
+
+After data acquisition, apply `knowledge/data-confidence.md` Behavior Gates.
+
+- `Directional`: run red-line scan, AI-tone spot check, and a limited psychology note only. Skip the comment-type distribution and What-If numeric projection.
+- `Weak`: run limited comparisons. The audience-evidence check may show the comment-type distribution only when `compiled/reader_personas.*` has evidence, and every bucket is marked Weak/Directional. What-If is directional only.
+- `Usable` or better: full `/analyze` is allowed, subject to runtime depth and config.
+
+Always include the degradation level and upgrade condition in the Audit Tag.
+
 ---
 
 ## Analysis Flow
+
+Before Step 1, classify rerun depth per `knowledge/_shared/runtime-budget.md` Adaptive Depth Dispatch when the user is revising a post in the same conversation:
+
+- Full Run: new post or major rewrite.
+- Partial Rerun: hook, ending, paragraph structure, CTA, or key claim changed.
+- Quick Check: wording, punctuation, or light tone edit.
+
+If no reliable previous analysis exists, default to Full Run.
 
 After receiving a post, work through Steps 1–6 per `references/analysis-dimensions.md`:
 
@@ -72,7 +92,9 @@ After receiving a post, work through Steps 1–6 per `references/analysis-dimens
 - **Step 2** — build comparison sets (nearest neighbors, top-quartile, recent repetition, semantic-cluster freshness). If one set cannot be built, say so explicitly and continue.
 - **Step 3 (Dimension 1)** — Style Matching against the user's own patterns, phrased as observations, not verdicts.
 - **Step 4 (Dimension 2)** — Psychology Analysis Lens, anchored in the user's historical audience response.
+- **Step 4.5** — Audience Evidence (runs only on a pre-publish audience question: "會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", or similar). Load `_shared/audience-intelligence.md` first, then follow `references/audience-evidence.md`. Layer red-lines → historical similarity → comment-type distribution from `compiled/reader_personas.*` → What-If (only when comparable set >=5) → a <=3-line psychology note. Be honest about confidence. Do not invent sample comments and do not claim a viral guarantee.
 - **Step 5 (Dimension 3)** — Algorithm Alignment Check, loading canonical red-lines from `knowledge/_shared/red-lines.md`. Round 1 red-line scan (R1–R7, R10, R11) → Round 2 suppression-risk scan (R8, R9, R12 stacking + unnumbered risks) → Round 3 signal assessment (S1, S2, S3, S6, S7, S8, S9, S14). R12 stacks — raise it **in addition to** the individual risks, not instead of them.
+- **Step 5.5** — What-If Projection, loading `references/what-if.md` when the user asks for likely impact or when one clear intervention addresses a major blocker. This is historical analogy, not causal inference. What-If owns any historical performance-shift estimate.
 - **Step 6 (Dimension 4)** — AI-Tone Detection, sentence/structure/content scanning. Report only what is materially noticeable.
 
 ---
@@ -81,16 +103,17 @@ After receiving a post, work through Steps 1–6 per `references/analysis-dimens
 
 Read `analyze.output_mode` from `threads_booster_config.json` per `knowledge/_shared/config.md`; default is `brief`.
 
-- `brief`: output Sections 1, 2, 3, 4, 9 density summary, and 10 only.
+- `brief`: output Sections 1, 2, 3, 4, 11 density summary, and 12 only. Include Audience Evidence only if the user explicitly asks a pre-publish audience question.
 - `standard`: output all sections from `references/output-format.md`, but keep each section compact.
-- `full`: produce the complete 11-section report exactly per `references/output-format.md`.
+- `full`: produce the complete report exactly per `references/output-format.md`.
 
 Key rules:
 
 - Section 1 lists **only triggered** red lines (or "No red lines triggered.").
 - Section 3 is the most important actionable section — each item must be pointed (Where / Issue / Suggested change / Why / Priority), scoped to one spot, never cascaded into a full rewrite. If the post is solid, say "No pointed changes required." — do not manufacture problems.
-- Section 10 (Reference Strength) must state the data path used, how many historical posts were available, how many comparable posts were actually used, and which judgments are strong versus weak.
-- Section 11 is discussion-mode-gated and read-only for the config file; skip entirely if nothing is genuinely worth asking.
+- Section 12 (Audit Tag / Reference Strength) must state the data path used, how many historical posts were available, how many comparable posts were actually used, and which judgments are strong versus weak.
+- Audit Tag / Reference Strength must also state depth, degradation, approximation mode, and Audience Evidence status (skipped / distribution shown) when relevant.
+- Section 13 is discussion-mode-gated and read-only for the config file; skip entirely if nothing is genuinely worth asking.
 
 ---
 

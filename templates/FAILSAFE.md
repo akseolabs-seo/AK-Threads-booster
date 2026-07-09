@@ -2,7 +2,7 @@
 
 Every sub-skill that mutates a file on disk (tracker, style guide, concept library, brand voice, logs, config) must follow this policy. One policy file, one enforcement point.
 
-Version: 1.0.0
+Version: 1.2.0
 
 ---
 
@@ -35,6 +35,8 @@ Compiled memory (low-token runtime cache) — rebuild, not hand-edit:
 - `compiled/cluster_wiki.json`
 - `compiled/exemplar_bank.md`
 - `compiled/recent_window.md`
+- `compiled/reader_personas.json`
+- `compiled/reader_personas.md`
 
 ---
 
@@ -83,6 +85,10 @@ Compiled memory files are derived from `threads_daily_tracker.json`; the tracker
 2. Every compiled file must include `generated_at`, `source_tracker_hash`, `posts_count`, `confidence_level`, and `coverage_notes`.
 3. If a compiled write fails, keep the old compiled files and report that the runtime cache is stale. Do not roll back the tracker write.
 4. If compiled memory disagrees with tracker, ignore the compiled claim and rebuild.
+
+### Comment-type distribution cache
+
+`compiled/reader_personas.json` / `.md` hold the objective comment-type distribution built by `scripts/build_reader_personas.py`. They are rebuilt derived views, not hand-edited state, and follow the compiled-memory policy above. The tracker always wins.
 
 ---
 

@@ -23,7 +23,8 @@ Working directory root: `threads_booster_config.json`. If absent, all skills use
   },
   "analyze": {
     "discussion_mode": "ask | always_on | always_off",
-    "output_mode": "brief | standard | full"
+    "output_mode": "brief | standard | full",
+    "what_if": "ask | off | on"
   },
   "review": {
     "discussion_mode": "ask | always_on | always_off"
@@ -42,7 +43,8 @@ When a key is absent:
 | `runtime.compiled_memory` | `"prefer"` | Prefer `compiled/` files, but fall back to tracker when missing or stale |
 | `*.discussion_mode` | `"ask"` | Prompt the user once per skill, persist their answer |
 | `draft.research_angle_expansion` | `true` | During research, surface angles the user may not have considered |
-| `analyze.output_mode` | `"brief"` | Save output tokens by default; `full` restores the complete 11-section report |
+| `analyze.output_mode` | `"brief"` | Save output tokens by default; `full` restores the complete `/analyze` report |
+| `analyze.what_if` | `"ask"` | Ask before adding What-If Projection unless the user explicitly requests it |
 
 ## Runtime Budget
 
@@ -82,6 +84,7 @@ Only `/draft` has `Write` in its `allowed-tools` among skills using this config.
 | `runtime.depth` | Different agents have different token budgets; the skill needs a predictable way to trade depth for cost. | Low-allowance agents stop being a practical constraint, or compiled retrieval replaces manual depth selection. |
 | `runtime.compiled_memory` | Lets daily runs use source-linked summaries while preserving tracker fallback. | Tracker moves to a queryable store with cheap filtered reads. |
 | `analyze.output_mode` | Many users need the decision layer more than the full report; output tokens are part of the cost. | Users consistently choose `full`, or the product UI can collapse unneeded sections without generation cost. |
+| `analyze.what_if` | What-If is useful decision support but can be misread as causal proof, so explicit gating prevents overuse. | Users reliably understand the historical-analogy boundary and evals show no causal-lift language leaks. |
 
 ## Conflict Resolution
 

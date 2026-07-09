@@ -26,6 +26,26 @@ The level is determined by the count of **comparable posts** — historical post
 
 ---
 
+## Behavior Gates
+
+Confidence levels change what a sub-skill is allowed to do. They are not only labels.
+
+| Level | `/predict` | `/analyze` | `/voice` | `/topics` | `/draft` |
+|-------|------------|------------|----------|-----------|----------|
+| **Directional** | Do not produce a data-backed numeric prediction. Ask for `/setup`, `/refresh`, or pasted history. | Red-line scan, AI-tone spot check, and very limited psychology note only. Skip the comment-type distribution and audience scoring. | Produce preliminary observations only, not a formal `brand_voice.md` rewrite unless the user explicitly accepts thin evidence. | Generic topic ideas only, with clear upgrade condition. | Do not claim data-backed calibration. Use only red-line safety and clearly mark the draft as weakly calibrated. |
+| **Weak** | Directional expectation only. No precise ranges. | Red lines, AI tone, limited comparisons. The audience-evidence layer may show the comment-type distribution only if it has evidence, with every bucket marked Weak/Directional. | Core dimensions only; skip low-evidence micro-features. | Mine comments and recent history, but do not over-weight performance patterns. | Use `brand_voice.md` and red lines; avoid historical-performance claims. |
+| **Usable** | Full range with sample caveat. Use quantile only if comparable set reaches the threshold. | Full analysis with thin areas marked. The audience-evidence layer may run with caveats when requested. | Full output with evidence labels. | Full recommendations with fewer cross-splits. | Full flow with softer calibration language. |
+| **Strong** | Full range, momentum, and scenario comparison allowed. | Full analysis and the audience-evidence layer allowed. | Full creation genome. | Full recommendations. | Full flow. |
+| **Deep** | Multi-dimensional splits allowed. | Full analysis, the audience-evidence layer, and What-If allowed when relevant. | Full creation genome with temporal shifts. | Full recommendations with cross-cluster logic. | Full flow with stronger historical calibration. |
+
+Upgrade condition must be explicit when a skill degrades. Example:
+
+```text
+再累積 5 篇有 metrics 的貼文並跑一次 /refresh，就可以從 Weak 升到 Usable 的比較集判斷。
+```
+
+---
+
 ## Dataset-level gates
 
 Beyond the per-task count above, apply these gates at the dataset level:

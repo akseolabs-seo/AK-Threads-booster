@@ -2,7 +2,7 @@
 
 > Shared policy for keeping AK-Threads-Booster usable on low-allowance agents.
 
-Version: 2.0.0
+Version: 2.2.1
 
 ---
 
@@ -22,7 +22,8 @@ Read `threads_booster_config.json` if present. If a key is absent, use:
     "compiled_memory": "prefer"
   },
   "analyze": {
-    "output_mode": "brief"
+    "output_mode": "brief",
+    "what_if": "ask"
   }
 }
 ```
@@ -78,7 +79,7 @@ If the run is headless or cannot ask, default to low token mapping. This protect
 |---|---|
 | `brief` | Output only red lines, decision summary, pointed changes, highest-upside comparisons, AI-tone density, and reference strength. |
 | `standard` | Output the normal analysis sections, but keep each section compact. |
-| `full` | Output the complete 11-section report from `skills/analyze/references/output-format.md`. |
+| `full` | Output the complete report from `skills/analyze/references/output-format.md`. |
 
 ## Compiled Memory Files
 
@@ -93,6 +94,7 @@ Expected location: `compiled/` in the working directory.
 - `exemplar_bank.md` - a capped set of representative posts.
 - `recent_window.md` - recent posts and repetition risk.
 - `voice_fingerprint.md` / `voice_fingerprint.json` - deterministic voice-pattern cache for `/voice` and `/draft`, including engagement weighting, temporal shifts, cognitive-layer seeds, anti-voice candidates, and calibration anchors.
+- `reader_personas.md` / `reader_personas.json` - objective comment-type distribution over the user's real comments. Audience-evidence input for `/analyze`, not Brand Voice rules.
 
 These files are derived views. They are never the source of truth.
 
@@ -114,6 +116,36 @@ If any check fails:
 
 When compiled memory and tracker disagree, the tracker wins. Report the mismatch briefly and rebuild compiled memory before using that compiled claim again.
 
+## Audience Evidence Runtime Rules
+
+The Audience Evidence layer runs inside `/analyze` only on a pre-publish audience question ("會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾"). It is a set of evidence checks — red-lines, historical similarity, comment-type distribution, optional What-If, and a short psychology note — not a simulation. Runtime depth and evidence gates both apply.
+
+| Runtime | Audience Evidence behavior |
+|---|---|
+| `lite` | Off except for a qualitative one-line note if the user explicitly asks "會不會爆". |
+| `standard` | Run on request: historical similarity + comment-type distribution + a <=3-line psychology note. Show What-If only when the comparable set is >=5. |
+| `deep` | Run fully on request: full comparison sets, comment-type distribution by cluster, What-If, and the psychology note. |
+
+Even when high-token mode maps `runtime.compiled_memory = "off"`, `/analyze` may still read `compiled/reader_personas.*` as the comment-type distribution index, then verify important buckets against tracker comments. This is an index exception, not a claim that compiled memory overrides source files.
+
+Load `knowledge/_shared/audience-intelligence.md` first, then follow `skills/analyze/references/audience-evidence.md`.
+
+If `compiled/reader_personas.*` is missing, stale, or below Weak evidence, skip the distribution and output a short psychology note only, marking Audience Evidence as skipped in the Audit Tag.
+
+If tracker/comment evidence is Directional, do not output numeric-looking audience scores or a "會爆" verdict. Use a qualitative note only. Never invent sample comments or claim causal lift.
+
+## Adaptive Depth Dispatch
+
+When the user re-runs `/analyze` or `/predict` on a revised version of the same post, classify the change before spending tokens:
+
+| Tier | Trigger | Behavior |
+|---|---|---|
+| Full Run | New post or similarity below 50% | Run the complete flow. |
+| Partial Rerun | Same post with changed hook, ending, paragraph structure, CTA, or key claim | Reuse stable comparison context and rerun only affected dimensions. |
+| Quick Check | Wording, punctuation, or light tone edits only; similarity above 80% | Rerun red-line spot check and AI-tone scan only. |
+
+If no reliable previous analysis exists in the current session, default to Full Run. Never silently reuse stale results across different topic clusters.
+
 ## reason + strip_when
 
 | Component | Reason | Strip when |
@@ -121,3 +153,5 @@ When compiled memory and tracker disagree, the tracker wins. Report the mismatch
 | Runtime depth modes | Lets low-allowance agents avoid loading full history and deep knowledge on routine runs. | Agent pricing/context limits stop being a practical constraint, or telemetry shows users consistently choose `deep`. |
 | Compiled memory preference | Historical comparison sets are mostly deterministic and can be precomputed with provenance. | Tracker moves to a queryable store with native retrieval and cheap filtered reads. |
 | Brief analyze output | Output tokens are a meaningful part of total cost; many runs only need the decision layer. | Users consistently request full reports, or UI-level collapsible sections make output tokens cheap. |
+| Audience Evidence runtime gate | Prevents the audience-evidence layer from running when evidence is thin or the user only needs a quick check. | The comment-type distribution and historical-similarity read become cheap enough to always run without a gate. |
+| Adaptive depth dispatch | Saves token cost on small revisions and makes reruns faster. | The platform provides native diff-aware rerun caching, or user behavior shows rerun savings are not meaningful. |

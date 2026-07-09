@@ -17,6 +17,8 @@ Outputs:
     compiled/recent_window.md
     compiled/voice_fingerprint.json
     compiled/voice_fingerprint.md
+    compiled/reader_personas.json
+    compiled/reader_personas.md
 
 The tracker remains the source of truth. These files are derived runtime caches.
 """
@@ -41,6 +43,11 @@ try:
     from build_voice_distillation import write_outputs as write_voice_outputs
 except ModuleNotFoundError:
     from scripts.build_voice_distillation import write_outputs as write_voice_outputs
+
+try:
+    from build_reader_personas import write_outputs as write_reader_persona_outputs
+except ModuleNotFoundError:
+    from scripts.build_reader_personas import write_outputs as write_reader_persona_outputs
 
 
 WORD_RE = re.compile(r"[A-Za-z0-9_\-\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af\u0e00-\u0e7f]+")
@@ -126,6 +133,10 @@ def compare_ratio(recent_value: Optional[float], baseline_value: Optional[float]
     if recent_value is None or baseline_value is None or baseline_value <= 0:
         return None
     return recent_value / baseline_value
+
+
+def clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
 
 
 def semantic_cluster(post: Dict[str, Any]) -> Optional[str]:
@@ -230,7 +241,7 @@ def tracker_hash(path: Path) -> str:
 def shared_meta(tracker_path: Path, posts: List[Dict[str, Any]]) -> Dict[str, Any]:
     level, notes = confidence_level(posts)
     return {
-        "schema_version": "2.0.0",
+        "schema_version": "2.2.1",
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "source_tracker": tracker_path.name,
         "source_tracker_hash": tracker_hash(tracker_path),
@@ -442,6 +453,7 @@ def account_state_summary(posts: List[Dict[str, Any]]) -> Dict[str, Any]:
     fatigue_count = sum(1 for p in recent if str(freshness_value(p, "fatigue_risk") or "").lower() in {"medium", "high"})
     ai_hits = sum(ai_tone_hits(post_text(p)) for p in recent)
     total_words = sum(max(word_count(post_text(p)), 1) for p in recent)
+    momentum_score, momentum_reason = momentum_factor(posts)
 
     view_ratio = compare_ratio(recent_view_median, historical_view_median)
     reply_ratio = compare_ratio(recent_reply_rate, historical_reply_rate)
@@ -481,9 +493,79 @@ def account_state_summary(posts: List[Dict[str, Any]]) -> Dict[str, Any]:
         "cluster_counts": cluster_counts,
         "fatigue_count": fatigue_count,
         "ai_hits": ai_hits,
+        "momentum_score": momentum_score,
+        "momentum_reason": momentum_reason,
         "priorities": priorities,
         "risks": risks,
     }
+
+
+def percentile(sorted_values: List[int], pct: float) -> Optional[float]:
+    values = [v for v in sorted_values if v is not None and v > 0]
+    if not values:
+        return None
+    values = sorted(values)
+    if len(values) == 1:
+        return float(values[0])
+    pos = (len(values) - 1) * pct
+    lower = int(pos)
+    upper = min(lower + 1, len(values) - 1)
+    if lower == upper:
+        return float(values[lower])
+    weight = pos - lower
+    return float(values[lower] * (1 - weight) + values[upper] * weight)
+
+
+def momentum_factor(posts: List[Dict[str, Any]]) -> Tuple[float, str]:
+    scored = [p for p in posts if views(p) > 0]
+    if len(scored) < 5:
+        return 0.0, "not enough posts with views for momentum"
+    recent = recent_posts(scored, 5)
+    baseline_views = median_nonzero(views(p) for p in scored)
+    baseline_likes = median_nonzero(metric(p, "likes") for p in scored)
+    baseline_replies = median_nonzero(replies(p) for p in scored)
+    baseline_shares = median_nonzero(shares(p) for p in scored)
+    baselines = {
+        "views": baseline_views,
+        "likes": baseline_likes,
+        "replies": baseline_replies,
+        "shares": baseline_shares,
+    }
+    weights = [1.0, 0.75, 0.55, 0.4, 0.3]
+    weighted = []
+    for index, post in enumerate(recent):
+        ratios = []
+        values = {
+            "views": views(post),
+            "likes": metric(post, "likes") or 0,
+            "replies": replies(post),
+            "shares": shares(post),
+        }
+        for key, baseline in baselines.items():
+            if baseline and baseline > 0:
+                ratios.append(values[key] / baseline)
+        if ratios:
+            weighted.append((statistics.mean(ratios) - 1.0) * weights[index])
+    if not weighted:
+        return 0.0, "not enough comparable metric baselines for momentum"
+    raw = sum(weighted) / sum(weights[: len(weighted)])
+    score = clamp(raw * 0.35, -0.3, 0.3)
+    latest = sort_key(recent[0])
+    now = datetime.now(timezone.utc)
+    days_since_latest = (now - latest).days if latest.year > 1900 else None
+    if days_since_latest is not None and days_since_latest >= 7:
+        decay = clamp(1.0 - ((days_since_latest - 6) * 0.12), 0.0, 1.0)
+        score *= decay
+    share_boost_posts = [p for p in recent if shares(p) > 0 and baseline_shares and shares(p) >= baseline_shares * 1.5]
+    if score > 0 and len(share_boost_posts) >= 2:
+        score = clamp(score + 0.05, -0.3, 0.3)
+    direction = "above" if score > 0.03 else "below" if score < -0.03 else "near"
+    reason = f"recent 5-post weighted metrics are {direction} account median"
+    if days_since_latest is not None and days_since_latest >= 7:
+        reason += f"; decayed toward zero because latest post is {days_since_latest} days old"
+    if share_boost_posts:
+        reason += "; recent share/repost signal adds confidence"
+    return round(score, 4), reason
 
 
 def format_ratio(value: Optional[float]) -> str:
@@ -514,6 +596,7 @@ def render_account_state(meta: Dict[str, Any], posts: List[Dict[str, Any]]) -> s
         f"- Recent reach vs baseline: {format_ratio(state['view_ratio'])}",
         f"- Recent reply-rate vs baseline: {format_ratio(state['reply_ratio'])}",
         f"- Recent share-rate vs baseline: {format_ratio(state['share_ratio'])}",
+        f"- Momentum score: {state['momentum_score']:+.2f} ({state['momentum_reason']})",
         f"- Recent semantic clusters: {top_clusters}",
         f"- Freshness pressure count: {state['fatigue_count']}",
         "",
@@ -722,6 +805,7 @@ def write_outputs(tracker_path: Path, output_dir: Path) -> None:
     (output_dir / "exemplar_bank.md").write_text(render_exemplar_bank(meta, posts), encoding="utf-8", newline="\n")
     (output_dir / "recent_window.md").write_text(render_recent_window(meta, posts), encoding="utf-8", newline="\n")
     write_voice_outputs(tracker_path, output_dir)
+    write_reader_persona_outputs(tracker_path, output_dir)
 
 
 def main() -> int:

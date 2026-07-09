@@ -1,7 +1,7 @@
 ---
 name: ak-threads-booster
 description: "Threads growth operating system for topic selection, drafting, analysis, prediction, review, and tracker refresh based on the user's own post history."
-version: "2.0.0"
+version: "2.2.1"
 allowed-tools: Read, Glob, Grep
 ---
 
@@ -24,11 +24,14 @@ It is not a viral-post guarantee engine. It is a decision system:
 
 Classify the user's request first, then open and follow one primary module unless the task clearly needs a short sequence.
 
+`skills/registry.yaml` is the self-describing registry for sub-skill metadata, triggers, supported capabilities, and degradation tier. Use it when available. The route list below remains the low-token fallback and must stay semantically aligned with the registry.
+
 Each sub-skill is located via `Glob **/skills/<name>/SKILL.md` so resolution works regardless of where the plugin is installed. Do not assume an absolute path or environment variable.
 
 - Setup / import / initialize / backfill history -> Glob `**/skills/setup/SKILL.md`
 - Refresh tracker / update metrics / scrape own profile -> Glob `**/skills/refresh/SKILL.md`
 - Analyze a finished post / inspect / AK-review / optimize / improve / 檢查 / 優化 / 診斷 a post the user has written -> Glob `**/skills/analyze/SKILL.md`
+- Pre-publish audience check / 會不會爆 / 測試爆率 / 哪版比較好 / 虛擬觀眾 -> Glob `**/skills/analyze/SKILL.md`
 - Draft / write from a topic / 起草 / 寫文 (user has **not** written anything yet; generate from a topic) -> Glob `**/skills/draft/SKILL.md`
 - Predict likely 24-hour performance / expectation check -> Glob `**/skills/predict/SKILL.md`
 - Review actual post performance / compare against prediction -> Glob `**/skills/review/SKILL.md`
@@ -79,6 +82,8 @@ Low-token runtime also looks for derived compiled memory in `compiled/`:
 - `compiled/recent_window.md`
 - `compiled/voice_fingerprint.md`
 - `compiled/voice_fingerprint.json`
+- `compiled/reader_personas.md`
+- `compiled/reader_personas.json`
 
 These files are runtime caches only. `threads_daily_tracker.json` remains the source of truth. If compiled memory is missing, stale, or contradicts the tracker, fall back to the tracker and recommend rebuilding compiled memory.
 
@@ -106,6 +111,15 @@ Compiled memory files under `compiled/` are rebuilt views, not hand-edited state
 ## Shared Knowledge
 
 Red-line (R) and signal (S) definitions live in `knowledge/_shared/red-lines.md` — the single source of truth for both `/analyze` and `/draft`. Do not inline R-lists in sub-skill SKILL.md files.
+
+The Audience Evidence layer lives in `knowledge/_shared/audience-intelligence.md`. It runs inside `/analyze` on pre-publish audience questions ("會不會爆", "哪版比較好", "虛擬觀眾") and layers evidence, strongest first:
+
+- red-line scan, then historical post similarity against comparable posts with real metrics.
+- comment-type distribution from `compiled/reader_personas.*` — an objective count of how this audience actually comments, not personas.
+- What-If (only when the comparable set is >=5) and a <=3-line psychology note.
+- `compiled/reader_personas.*` are audience-response evidence, not Brand Voice rules.
+
+It is not an audience survey and not a simulation. It never invents sample comments and never claims a viral guarantee. When evidence is thin it degrades to a short qualitative note.
 
 Next-post direction lives in `knowledge/_shared/next-move-engine.md`. Any "next move" recommendation must pass red-line filtering first, name the S signal it is trying to strengthen, and avoid becoming a formula bank or case-study imitation.
 

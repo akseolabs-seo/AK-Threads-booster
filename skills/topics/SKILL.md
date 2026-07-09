@@ -1,7 +1,7 @@
 ---
 name: topics
 description: "Mine insights from comments and historical data to recommend the next worthwhile topics. Trigger words: 'topics', 'topic', '選題', '寫什麼'."
-version: "2.0.0"
+version: "2.1.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch
 ---
 
@@ -47,6 +47,8 @@ Search the working directory for:
 If the tracker is missing, tell the user to run `/setup` first.
 
 Before loading history or knowledge, resolve `runtime.token_mode` per `knowledge/_shared/runtime-budget.md`. If absent or `"ask"`, ask whether this run should use low-token or high-token mode and show the pros/cons. Low-token uses compiled memory + quick cards; high-token reads deeper tracker and knowledge context.
+
+Apply `knowledge/data-confidence.md` Behavior Gates after data acquisition. If the level is `Directional`, provide generic ideas with a clear upgrade condition instead of claiming account-specific topic proof. If the level is `Weak`, rely more on comment demand than performance patterns.
 
 ---
 
@@ -126,6 +128,8 @@ Generate candidates using:
 
 Before finalizing recommendations, check each candidate with WebSearch.
 
+Before WebSearch, read `threads_freshness.log` when present. If the same `web_search_query` has a non-error result with `expires_at` still in the future, reuse it and mark the candidate as a cache hit in the output. Do not reuse entries without `expires_at`, with `status = "error"`, or with a different query.
+
 Classify each candidate:
 
 - **Green** - recommend as-is
@@ -141,7 +145,7 @@ If WebSearch is unavailable, clearly mark every topic as `freshness_external: un
 Each `/topics` run must append one JSON line per checked candidate to `threads_freshness.log`:
 
 ```json
-{"ts":"<ISO>","run_id":"<uuid4>","skill":"topics","candidate":"<topic slug>","status":"performed|unavailable|skipped_by_user","verdict":"green|yellow|red","web_search_query":"<query or null>"}
+{"schema_version":"1.1.0","ts":"<ISO>","expires_at":"<ISO + 24h or null>","run_id":"<uuid4>","skill":"topics","candidate":"<topic slug>","status":"performed|unavailable|skipped_by_user|cache_hit|error","verdict":"green|yellow|red","web_search_query":"<query or null>","cache_hit":false}
 ```
 
 Do not mark a search as `performed` if it did not run.
@@ -161,6 +165,7 @@ Recommend 3-5 topics. For each one, include:
 - Estimated range: [Directional only when data is thin]
 - External freshness: Green / Yellow with reframe / Unverified
 - Self-repetition risk: None / Recent / High
+- Cache: Hit / Miss / Not checked
 - Suggested angle: [1-2 viable angles]
 - Notes: [concept-library reminder, comment demand note, or freshness caution]
 ```

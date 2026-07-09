@@ -1,7 +1,7 @@
 ---
 name: draft
 description: "Select a topic and generate a draft based on the user's Brand Voice. Draft quality depends on Brand Voice completeness. Trigger words: 'draft', 'write', '起草', '寫文'."
-version: "2.0.0"
+version: "2.1.0"
 allowed-tools: Read, Write, Grep, Glob, WebSearch, WebFetch
 ---
 
@@ -29,6 +29,8 @@ Load `knowledge/_shared/principles.md` before drafting. Follow discovery order i
 - `data-confidence.md`
 
 Load full `psychology.md`, `algorithm.md`, or `ai-detection.md` only in `deep` mode, when a red-line/self-repetition call is ambiguous, or when the user asks for a deep rationale.
+
+Apply `knowledge/data-confidence.md` Behavior Gates after loading user data. If data is Weak or Directional, do not claim strong historical calibration. If data is Directional, make clear the draft is guided mainly by safety rules and the user's supplied topic, not account-specific performance evidence.
 
 ---
 
@@ -121,7 +123,7 @@ Before drafting, apply `knowledge/_shared/next-move-engine.md` when available. N
 
 Mirror the user's language in the delivery note. If the user writes in Chinese, avoid unnecessary English jargon and explain internal IDs such as `S2` in Chinese. If the user writes in English, professional English terms are fine; still explain AK-specific IDs the first time.
 
-Deliver: (1) the draft, (2) a short note on the writing logic, (3) a reminder to edit, (4) a suggestion to run `/analyze` after editing. If the voice baseline was weak, say so clearly.
+Deliver: (1) the draft, (2) a short note on the writing logic, (3) a reminder to edit, (4) a suggestion to run `/analyze` after editing. If the user wants an audience read ("會不會爆"), point them to `/analyze`, which runs the audience-evidence layer. If the voice baseline was weak, say so clearly.
 
 ### Step 6: Proactive Improvement Questions (mode-gated)
 

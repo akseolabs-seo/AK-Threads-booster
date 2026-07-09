@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "schema_version": "2.0.0",
+    "schema_version": "2.2.1",
     "purpose": "Schema notes for compiled memory files generated from threads_daily_tracker.json.",
     "source_of_truth": "threads_daily_tracker.json",
     "generated_files": [
@@ -13,7 +13,9 @@
       "compiled/exemplar_bank.md",
       "compiled/recent_window.md",
       "compiled/voice_fingerprint.md",
-      "compiled/voice_fingerprint.json"
+      "compiled/voice_fingerprint.json",
+      "compiled/reader_personas.json",
+      "compiled/reader_personas.md"
     ]
   },
   "shared_metadata": {
@@ -69,9 +71,10 @@
     ]
   },
   "account_state_md": {
-    "purpose": "Three-axis diagnosis for low-token runtime: algorithm state, audience psychology state, and anti-AI state.",
+    "purpose": "Four-axis diagnosis for low-token runtime: algorithm state, audience psychology state, anti-AI state, and account momentum.",
     "rules": [
       "Derived from tracker metrics, topic freshness, originality-risk fields, and lightweight AI-tone pattern checks.",
+      "Momentum score is a bounded multiplier hint in [-0.30, +0.30], not a guarantee.",
       "Must not override knowledge/_shared/red-lines.md.",
       "User-facing output should mirror the user's language; explain AK-specific IDs such as S2 or R5 the first time they appear."
     ]
@@ -106,6 +109,36 @@
       "anti_voice_seed",
       "draft_quick_reference_seed",
       "source_excerpt_index"
+    ]
+  },
+  "reader_personas": {
+    "purpose": "Objective comment-type distribution over the user's real non-author comments. Audience-evidence input for /analyze, not Brand Voice rules.",
+    "files": {
+      "reader_personas_json": "Counted comment-type distribution with per-bucket share, confidence, real representative comments, per-topic breakdown, and a metric-derived silent-save signal.",
+      "reader_personas_md": "Human-readable low-token runtime summary."
+    },
+    "rules": [
+      "Every bucket count and representative quote comes from real comments; no invented traits, triggers, or dropoffs.",
+      "Buckets are keyword-grounded comment types (teach_me, agreement, skepticism, case_addition, other) plus a metric-derived silent_save signal.",
+      "If comments are sparse, confidence_level must be Directional or Weak and /analyze must skip the distribution and use a short psychology note.",
+      "Never present buckets as reader personas and never invent sample comments.",
+      "Must not be copied into brand_voice.md as voice rules."
+    ],
+    "top_level_keys": [
+      "_meta",
+      "overall_distribution",
+      "by_topic",
+      "silent_save_signal"
+    ],
+    "distribution_row_keys": [
+      "comment_type",
+      "label",
+      "count",
+      "share_pct",
+      "confidence",
+      "representative_comment_ids",
+      "representative_comments",
+      "source_post_ids"
     ]
   },
   "next_move_queue_md": {

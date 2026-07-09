@@ -8,6 +8,8 @@ Some agents may load `SKILL.md` directly. If you are reading `AGENTS.md`, use th
 
 Pick one primary sub-skill based on intent, then open the matching file and follow its workflow. Do not answer from this file alone when a sub-skill applies.
 
+`skills/registry.yaml` is the self-describing registry for sub-skill metadata, triggers, supported capabilities, and degradation tier. Use it when available. The table below remains the low-token fallback and must stay semantically aligned with the registry.
+
 | User intent | Open this file |
 |---|---|
 | First-time setup / import history / migrate legacy tracker | `skills/setup/SKILL.md` |
@@ -15,6 +17,7 @@ Pick one primary sub-skill based on intent, then open the matching file and foll
 | Mine comments and history to pick next topic | `skills/topics/SKILL.md` |
 | Draft a post from topic + Brand Voice | `skills/draft/SKILL.md` |
 | Decision-first analysis on a finished post | `skills/analyze/SKILL.md` |
+| Pre-publish audience check / 會不會爆 / 測試爆率 / 哪版比較好 / 虛擬觀眾 | `skills/analyze/SKILL.md` |
 | 24-hour performance prediction | `skills/predict/SKILL.md` |
 | Post-publish review and prediction-vs-actual | `skills/review/SKILL.md` |
 | Daily refresh (API if token present, browser automation if not) | `skills/refresh/SKILL.md` |
@@ -34,6 +37,7 @@ Before executing a sub-skill, read:
 - `knowledge/_shared/discovery.md`
 - `knowledge/_shared/config.md`
 - `knowledge/_shared/next-move-engine.md` when recommending what kind of post should come next
+- `knowledge/_shared/audience-intelligence.md` when running any pre-publish audience check ("會不會爆", "哪版比較好")
 
 For low-token runtime, also read:
 
@@ -69,6 +73,8 @@ Low-token derived memory may exist under `compiled/`:
 - `compiled/recent_window.md`
 - `compiled/voice_fingerprint.md`
 - `compiled/voice_fingerprint.json`
+- `compiled/reader_personas.md`
+- `compiled/reader_personas.json`
 
 Compiled memory is a runtime cache only. If it is missing, stale, or contradicts `threads_daily_tracker.json`, the tracker wins.
 
@@ -83,7 +89,7 @@ Compiled memory is a runtime cache only. If it is missing, stale, or contradicts
 
 ## Analyze Shortcut
 
-Most content-inspection requests route to `skills/analyze/SKILL.md`. That file is the source of truth for the full flow and output format. In low-token mode, use `analyze.output_mode` from `threads_booster_config.json` and `knowledge/_shared/runtime-budget.md`; do not reproduce the full 11-section report unless output mode is `full` or the user asks for depth.
+Most content-inspection requests route to `skills/analyze/SKILL.md`. That file is the source of truth for the full flow and output format. In low-token mode, use `analyze.output_mode` from `threads_booster_config.json` and `knowledge/_shared/runtime-budget.md`; do not reproduce the full report unless output mode is `full` or the user asks for depth.
 
 ## Boundary Reminders
 
@@ -91,3 +97,6 @@ Most content-inspection requests route to `skills/analyze/SKILL.md`. That file i
 - Tracker exists but derived files are missing: continue in tracker-only fallback mode and say confidence is lower.
 - No tracker at all: ask for fallback historical data; do not fabricate data-backed claims.
 - `brand_voice.md` is a composition driver only in `/draft`; other skills use it as observation-only.
+- The Audience Evidence layer lives in `knowledge/_shared/audience-intelligence.md` and runs inside `/analyze` on pre-publish audience questions.
+- It uses `compiled/reader_personas.*` (an objective comment-type distribution) plus historical post similarity — audience-response evidence, not Brand Voice, and never copied into `brand_voice.md` as writing rules.
+- It never invents sample comments, never scores a "會爆" verdict from thin evidence, and never claims causal lift or a viral guarantee.

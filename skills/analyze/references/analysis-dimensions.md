@@ -63,6 +63,30 @@ Anchor in the user's history whenever possible:
 
 ---
 
+## Step 4.5: Audience Evidence
+
+Runs only when the user asks a pre-publish audience question — "會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", or similar. Load `knowledge/_shared/audience-intelligence.md`, then follow `references/audience-evidence.md`.
+
+Purpose: give an evidence-anchored read of how the draft is likely to land, without simulating readers or self-scoring.
+
+Layer, strongest evidence first:
+
+- red-line scan (a hit caps upside)
+- historical post similarity — comparable posts with real metrics and why the draft is stronger/weaker/different
+- comment-type distribution from `compiled/reader_personas.*` — how this audience actually comments on comparable posts, per topic cluster where data allows
+- What-If (only when comparable set >=5) — one intervention, historical analogy, never causal
+- a <=3-line psychology note: likely stop point, likely share blocker, one uncertainty
+
+Rules:
+
+- Use `compiled/reader_personas.json` / `.md` before tracker comments.
+- If the distribution is missing, stale, or below Weak evidence, skip it and output the psychology note only.
+- Do not invent sample comments; predict comment types instead.
+- Do not claim causal lift or a viral guarantee.
+- Add Audience Evidence status (skipped / distribution shown) to the Audit Tag when relevant.
+
+---
+
 ## Step 5: Dimension 3 — Algorithm Alignment Check
 
 Load canonical red-line and signal definitions from `knowledge/_shared/red-lines.md` (Glob `**/knowledge/_shared/red-lines.md`). Do not inline an R-list — that file is the single source of truth shared with `/draft`.
@@ -72,6 +96,19 @@ Run three rounds:
 - **Round 1: Red Line Scan** — walk the Round 1 table (R1, R2, R3, R4, R5, R6, R7, R10, R11). Warn directly on any hit, using the canonical warning format defined in `red-lines.md`.
 - **Round 2: Suppression Risk Scan** — walk the Round 2 table (R8, R9, R12 stacking) plus unnumbered risks (topic freshness decay, freshness-budget / cluster fatigue, low stranger-fit, low shareability). When R12 applies, raise it **in addition to** the individual risks, not instead of them.
 - **Round 3: Signal Assessment** — walk the Round 3 table (S1, S2, S3, S6, S7, S8, S9, S14). Use advisory tone only — signals are diagnostic, not commands.
+
+---
+
+## Step 5.5: What-If Projection
+
+Load `references/what-if.md` when the user asks whether a proposed change is worth making, or when the top issue has a clear single intervention.
+
+Rules:
+
+- Use historical analogy / comparison-set shifting only.
+- Project one intervention at a time.
+- Do not call the result causal lift.
+- Refuse precise numeric shifts when comparable set is too small.
 
 ---
 

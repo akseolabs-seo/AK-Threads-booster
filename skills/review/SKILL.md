@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Post-publish feedback loop: collect actual metrics, compare against predictions, update the tracker, refresh style conclusions carefully, and learn from deviations."
-version: "2.0.0"
+version: "2.2.1"
 allowed-tools: Read, Write, Edit, Grep, Glob
 ---
 
@@ -67,6 +67,10 @@ In headless contexts (no user), default to discard. This keeps `/topics`, `/anal
 If `posts[i].prediction_snapshot` exists, build the comparison table and play-out notes per `references/output-format.md` (Prediction-vs-actual section).
 
 If no `prediction_snapshot` exists, skip this section cleanly and say so. Do not invent a prior prediction.
+
+Backtest is a simple predicted-range-vs-actual comparison: for each metric, note whether the actual value landed inside, above, or below the predicted range, and write a one-line calibration note on what to adjust next time.
+
+Do not overfit to one reviewed post. If the user explicitly says the skill got it wrong, route that as opt-in skill-level learning in Step 8.
 
 ### Step 3: Deviation Analysis
 

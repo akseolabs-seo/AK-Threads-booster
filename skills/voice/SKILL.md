@@ -1,7 +1,7 @@
 ---
 name: voice
 description: "Deep analysis of user's historical posts and comment replies to build a comprehensive Brand Voice profile. The more complete the Brand Voice, the closer /draft outputs match the user's actual style. Trigger words: 'brand voice', 'voice', '品牌聲音', '語感分析'"
-version: "2.0.0"
+version: "2.1.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -30,6 +30,7 @@ Search the user's working directory (use Glob):
 - `threads_daily_tracker.json` — historical post data (includes post content and comments)
 - `style_guide.md` — basic style guide (used as quantitative baseline)
 - `compiled/voice_fingerprint.md` and `compiled/voice_fingerprint.json` — deterministic voice fingerprint produced by `scripts/build_voice_distillation.py`
+- `compiled/reader_personas.md` and `compiled/reader_personas.json` — optional audience-response cache; read only to understand audience evidence, not to write voice rules
 
 If the tracker is not found, remind the user to run `/setup` first.
 
@@ -50,6 +51,14 @@ If the tracker is not found, remind the user to run `/setup` first.
 5. If `style_guide.md` exists, read it as a quantitative baseline.
 
 Classify the dataset with the shared rubric at `knowledge/data-confidence.md` (Glob `**/knowledge/data-confidence.md`). Report the level to the user before deep analysis starts and note which dimensions will be rough if the level is below Usable.
+
+Apply the Behavior Gates in `knowledge/data-confidence.md`:
+
+- `Directional`: produce preliminary observations only unless the user explicitly accepts thin evidence.
+- `Weak`: produce core dimensions only and avoid hard micro-rhythm or taboo claims.
+- `Usable` or better: full `/voice` flow is allowed with evidence labels.
+
+Audience-response data must not be written into `brand_voice.md` as voice rules. If useful, mention that the comment-type distribution exists under `compiled/reader_personas.*` and is used by `/analyze`'s audience-evidence layer, not by Brand Voice.
 
 ### Step 1.5: Evidence Weighting Rules
 
