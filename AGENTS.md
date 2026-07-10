@@ -31,21 +31,14 @@ On first setup, installation help, or repo/skill maintenance conversations, proa
 
 ## Required Shared Reads
 
-Before executing a sub-skill, read:
+Before executing a sub-skill, read `knowledge/_shared/runtime.md` first — the single canonical runtime file. It holds the operating principles, file discovery, the `threads_booster_config.json` schema, runtime depth / compiled-memory / output-mode behavior, and the token gate. Then read, only when relevant:
 
-- `knowledge/_shared/principles.md`
-- `knowledge/_shared/discovery.md`
-- `knowledge/_shared/config.md`
 - `knowledge/_shared/next-move-engine.md` when recommending what kind of post should come next
 - `knowledge/_shared/audience-intelligence.md` when running any pre-publish audience check ("會不會爆", "哪版比較好")
 
-For low-token runtime, also read:
-
-- `knowledge/_shared/runtime-budget.md`
-
 The sub-skill decides which cards, deep knowledge files, and user data files are needed.
 
-If `runtime.token_mode` is absent or `"ask"`, ask the user whether this run should use **低 token 版** or **高 token 版** before heavy reading. Use the exact tradeoffs in `runtime-budget.md`: low token is faster and cheaper but less detailed; high token is deeper and better for important posts but slower and more expensive.
+If `runtime.token_mode` is absent or `"ask"`, ask the user whether this run should use **低 token 版** or **高 token 版** before heavy reading, per the token gate in `runtime.md`: low token is faster and cheaper but less detailed; high token is deeper and better for important posts but slower and more expensive.
 
 ## User Data
 
@@ -61,22 +54,7 @@ Look in the working directory, not necessarily the repo root:
 - `threads_freshness.log`
 - `threads_refresh.log`
 
-Low-token derived memory may exist under `compiled/`:
-
-- `compiled/account_wiki.md`
-- `compiled/account_state.md`
-- `compiled/personal_signal_memory.md`
-- `compiled/next_move_queue.md`
-- `compiled/post_feature_index.jsonl`
-- `compiled/cluster_wiki.json`
-- `compiled/exemplar_bank.md`
-- `compiled/recent_window.md`
-- `compiled/voice_fingerprint.md`
-- `compiled/voice_fingerprint.json`
-- `compiled/reader_personas.md`
-- `compiled/reader_personas.json`
-
-Compiled memory is a runtime cache only. If it is missing, stale, or contradicts `threads_daily_tracker.json`, the tracker wins.
+Low-token derived memory may exist under `compiled/` — see the canonical file list in `knowledge/_shared/runtime.md`. Compiled memory is a runtime cache only. If it is missing, stale, or contradicts `threads_daily_tracker.json`, the tracker wins.
 
 ## Core Principles
 
@@ -89,7 +67,7 @@ Compiled memory is a runtime cache only. If it is missing, stale, or contradicts
 
 ## Analyze Shortcut
 
-Most content-inspection requests route to `skills/analyze/SKILL.md`. That file is the source of truth for the full flow and output format. In low-token mode, use `analyze.output_mode` from `threads_booster_config.json` and `knowledge/_shared/runtime-budget.md`; do not reproduce the full report unless output mode is `full` or the user asks for depth.
+Most content-inspection requests route to `skills/analyze/SKILL.md`. That file is the source of truth for the full flow and output format. In low-token mode, use `analyze.output_mode` from `threads_booster_config.json` and `knowledge/_shared/runtime.md`; do not reproduce the full report unless output mode is `full` or the user asks for depth.
 
 ## Boundary Reminders
 

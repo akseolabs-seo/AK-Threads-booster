@@ -2,9 +2,28 @@
 
 Runtime note: `analyze.output_mode` controls how much of this format is emitted.
 
-- `brief` emits Sections 1, 2, 3, 4, a compact Section 11 density line, and Section 12. Audience Evidence appears only when the user asks a pre-publish audience question.
+- `brief` (default) emits the skeleton below and stops.
 - `standard` emits all sections, but each section stays compact.
 - `full` emits the complete format below.
+
+---
+
+## Brief mode — emit this, then STOP
+
+In `brief` mode, output only these, in order, then **STOP HERE — do not emit any section past this block:**
+
+1. **Algorithm Red Lines** — list only triggered red lines, or `No red lines triggered.`
+2. **Decision Summary** — strongest upside driver, main expansion blocker, follower-fit vs stranger-fit read.
+3. **Proposed Changes (Pointed)** — each item as Where / Issue / Suggested change / Why / Priority (full rules in Section 3 below). If solid: `No pointed changes required.`
+4. **Highest-Upside Comparisons** — the 1–2 comparisons that most affect expansion.
+5. **AI-Tone Detection** — the compact density line only (triggered items X, density Low/Medium/High).
+6. **Audit Tag / Reference Strength** — per Section 12 below.
+
+Add **Audience Evidence** (Section 8 form) only if the user asked a pre-publish audience question. Everything below is for `standard` / `full` only.
+
+---
+
+## Standard / full format
 
 Present the analysis in exactly this section order.
 
@@ -166,7 +185,7 @@ Example:
 
 ## 13. Questions for You (discussion-mode-gated)
 
-Gated by `analyze.discussion_mode` from `threads_booster_config.json`. Canonical semantics (prompting, persistence): `knowledge/_shared/config.md`.
+Gated by `analyze.discussion_mode` from `threads_booster_config.json`. Canonical semantics (prompting, persistence): `knowledge/_shared/runtime.md`.
 
 `/analyze` is read-only for the config file. If the user says "always on / always off" here, acknowledge for this run and point them to `/draft` (which has write permission) or manual edit.
 

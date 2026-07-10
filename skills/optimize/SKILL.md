@@ -15,7 +15,7 @@ Ships with this skill. No external meta-skill required. Every proposed edit requ
 
 ## Principles & Knowledge
 
-Load `knowledge/_shared/principles.md` and `knowledge/_shared/compound-log-format.md` (the log schema). No skill-specific knowledge files beyond those.
+Load `knowledge/_shared/runtime.md` (operating principles, file discovery) and `knowledge/_shared/compound-log-format.md` (the log schema). No skill-specific knowledge files beyond those.
 
 Core rules:
 
@@ -32,7 +32,7 @@ Glob in the working directory and the skill root:
 
 - `threads_skill_learnings.log` — the compound log written by `/review`
 - `skills/*/SKILL.md` + `skills/*/references/*.md` — sub-skill rule surface
-- `knowledge/_shared/*.md` — shared rules (red-lines, discovery, principles, config, compound log format)
+- `knowledge/_shared/*.md` — shared rules (runtime, red-lines, next-move-engine, compound log format)
 
 If `threads_skill_learnings.log` is missing or empty, tell the user there is nothing to optimize yet and stop cleanly.
 

@@ -1,7 +1,7 @@
 ---
 name: ak-threads-booster
 description: "Threads growth operating system for topic selection, drafting, analysis, prediction, review, and tracker refresh based on the user's own post history."
-version: "2.2.1"
+version: "2.3.0"
 allowed-tools: Read, Glob, Grep
 ---
 
@@ -125,9 +125,9 @@ It is not an audience survey and not a simulation. It never invents sample comme
 
 Next-post direction lives in `knowledge/_shared/next-move-engine.md`. Any "next move" recommendation must pass red-line filtering first, name the S signal it is trying to strengthen, and avoid becoming a formula bank or case-study imitation.
 
-Runtime depth, compiled-memory behavior, and output-mode defaults live in `knowledge/_shared/runtime-budget.md`. In `lite` and `standard`, use `knowledge/cards/*` before full `knowledge/*.md` files.
+Operating principles, file discovery, the `threads_booster_config.json` schema, runtime depth / compiled-memory / output-mode behavior, and the token gate all live in one place: `knowledge/_shared/runtime.md` (the single canonical runtime file, load first). In `lite` and `standard`, use `knowledge/cards/*` before full `knowledge/*.md` files.
 
-If `runtime.token_mode` is absent or `"ask"`, ask the user to choose **低 token 版** or **高 token 版** before heavy reading. The question must clearly state the tradeoff: low token is faster and cheaper but less detailed; high token is deeper but slower and more expensive.
+If `runtime.token_mode` is absent or `"ask"`, ask the user to choose **低 token 版** or **高 token 版** before heavy reading, per the token gate in `runtime.md`. The question must clearly state the tradeoff: low token is faster and cheaper but less detailed; high token is deeper but slower and more expensive.
 
 Compound loop schema — `threads_skill_learnings.log` — is defined in `knowledge/_shared/compound-log-format.md`. `/review` writes misses to it; `/optimize` reads it, proposes rule changes, and appends `supersedes` entries when the user approves edits. No other sub-skill touches the log.
 
@@ -137,7 +137,7 @@ When guidance conflicts, use this order:
 
 1. This main `SKILL.md` — routing and global discipline
 2. Sub-skill `skills/<name>/SKILL.md` — module-specific workflow
-3. `knowledge/_shared/*.md` — definitions referenced by multiple sub-skills (red-lines, config, discovery, principles, runtime-budget, compound-log-format)
+3. `knowledge/_shared/*.md` — definitions referenced by multiple sub-skills (runtime, red-lines, next-move-engine, audience-intelligence, compound-log-format)
 4. `knowledge/*.md` — deeper knowledge bases (psychology, algorithm, ai-detection, data-confidence, chrome-selectors)
 5. `templates/*` — shape templates (tracker, style-guide, concept-library, FAILSAFE)
 

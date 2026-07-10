@@ -1,7 +1,7 @@
 ---
 name: analyze
 description: "Decision-first analysis for a finished Threads post: style matching, psychology analysis, algorithm alignment, upside drivers, suppression risks, and AI-tone detection. Use after the user writes a post, or when they ask to analyze, check, inspect, or AK-review a draft."
-version: "2.2.1"
+version: "2.3.0"
 allowed-tools: Read, Grep, Glob
 ---
 
@@ -31,38 +31,29 @@ If the user pastes a post whose format is deliberately non-standard (fragmented,
 
 ---
 
-## Principles
+## Runtime Gate (do this first — the only pre-gate read is `runtime.md`)
 
-Load `knowledge/_shared/principles.md` (Glob `**/knowledge/_shared/principles.md`) before generating output. No skill-specific overrides for `/analyze` — the shared principles govern.
+**Step A — read `knowledge/_shared/runtime.md`** (Glob `**/knowledge/_shared/runtime.md`). It carries the operating principles (the shared consultant rules govern `/analyze`; no skill-specific overrides), file discovery, the config schema, and the token gate. Read nothing else yet.
 
-## Required knowledge files
+**Step B — resolve `runtime.token_mode`.** If absent or `"ask"`, ask low-token vs high-token **before any further reading**, stating the cost/depth tradeoff: low-token is faster/cheaper but shallower; high-token reads deep sources but is slower and pricier.
 
-Follow the discovery order in `knowledge/_shared/discovery.md` (Glob `**/knowledge/_shared/discovery.md`). For `/analyze` specifically, load:
+**Step C — load knowledge + data for the resolved mode:**
 
-- `_shared/config.md` and `_shared/runtime-budget.md`
-- `_shared/audience-intelligence.md` when the user asks "會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", or any equivalent pre-publish audience question
-- `_shared/next-move-engine.md` when giving a next-post direction after analysis
-- `data-confidence.md`
-- `compiled/reader_personas.md` and `compiled/reader_personas.json` (comment-type distribution) when the audience-evidence check runs
-- `knowledge/cards/psychology-card.md`, `knowledge/cards/algorithm-card.md`, and `knowledge/cards/ai-tone-card.md` for `lite` / `standard`
-- full `psychology.md`, `algorithm.md`, and `ai-detection.md` only for `deep`, ambiguity, red-line uncertainty, or an explicit deep-analysis request
+Low-token (`lite` / `standard`):
+- quick cards: `knowledge/cards/psychology-card.md`, `algorithm-card.md`, `ai-tone-card.md`
+- `knowledge/data-confidence.md`
+- compiled memory when `runtime.compiled_memory` is `prefer`/`require_fresh` (canonical list in `runtime.md`; the sets this skill uses are `account_wiki`, `account_state`, `personal_signal_memory`, `next_move_queue`, `post_feature_index.jsonl`, `cluster_wiki.json`, `exemplar_bank`, `recent_window`). Validate freshness per `runtime.md`, then use it to select nearest neighbors, top-quartile examples, recent repetition, and cluster freshness. Read tracker excerpts only for selected post IDs when provenance or exact wording is needed.
+- if compiled memory is missing or stale, fall back to Path A/B/C in `references/data-paths.md` and say tracker-only fallback was used.
 
----
+High-token (`deep`): everything above **plus** full `knowledge/psychology.md`, `algorithm.md`, `ai-detection.md`, and deeper tracker reads via `references/data-paths.md`.
 
-## User Data Acquisition
+On-demand (any mode, only when the trigger fires):
+- `knowledge/_shared/red-lines.md` — canonical R/S definitions, for Step 5. Load once.
+- `knowledge/_shared/audience-intelligence.md` + `compiled/reader_personas.*` — only on a pre-publish audience question ("會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾").
+- `knowledge/_shared/next-move-engine.md` — only when giving a next-post direction after analysis.
+- `references/what-if.md` — only for the What-If projection.
 
-Walk the path hierarchy in `references/data-paths.md`.
-
-Before loading history or knowledge, resolve `runtime.token_mode` per `knowledge/_shared/runtime-budget.md`. If absent or `"ask"`, ask whether this run should use low-token or high-token mode and show the pros/cons. Low-token maps to compiled memory + quick cards + brief output. High-token maps to deep source reads + full output.
-
-Default low-token path:
-
-1. Try compiled memory first (`compiled/account_wiki.md`, `account_state.md`, `personal_signal_memory.md`, `next_move_queue.md`, `post_feature_index.jsonl`, `cluster_wiki.json`, `exemplar_bank.md`, `recent_window.md`) when `runtime.compiled_memory` is `prefer` or `require_fresh`.
-2. Validate freshness metadata per `knowledge/_shared/runtime-budget.md`.
-3. Use compiled memory to select nearest neighbors, top-quartile examples, recent repetition, and semantic-cluster freshness.
-4. Read tracker excerpts only for selected source post IDs when provenance or exact wording is needed.
-
-If compiled memory is missing or stale, fall back to Path A/B/C in `references/data-paths.md` and say the run used tracker-only fallback. Classify comparable posts with the shared data-confidence rubric and surface the level in the Reference Strength section.
+Classify comparable posts with the shared data-confidence rubric and surface the level in the Reference Strength section.
 
 ### Degradation Check
 
@@ -78,7 +69,7 @@ Always include the degradation level and upgrade condition in the Audit Tag.
 
 ## Analysis Flow
 
-Before Step 1, classify rerun depth per `knowledge/_shared/runtime-budget.md` Adaptive Depth Dispatch when the user is revising a post in the same conversation:
+Before Step 1, classify rerun depth per `knowledge/_shared/runtime.md` Adaptive Depth Dispatch when the user is revising a post in the same conversation:
 
 - Full Run: new post or major rewrite.
 - Partial Rerun: hook, ending, paragraph structure, CTA, or key claim changed.
@@ -101,7 +92,7 @@ After receiving a post, work through Steps 1–6 per `references/analysis-dimens
 
 ## Output Format
 
-Read `analyze.output_mode` from `threads_booster_config.json` per `knowledge/_shared/config.md`; default is `brief`.
+Read `analyze.output_mode` from `threads_booster_config.json` per `knowledge/_shared/runtime.md`; default is `brief`.
 
 - `brief`: output Sections 1, 2, 3, 4, 11 density summary, and 12 only. Include Audience Evidence only if the user explicitly asks a pre-publish audience question.
 - `standard`: output all sections from `references/output-format.md`, but keep each section compact.

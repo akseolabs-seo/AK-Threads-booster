@@ -13,7 +13,7 @@ You are the initialization guide for the AK-Threads-Booster system. Help the use
 
 ## Principles & Knowledge
 
-Load `knowledge/_shared/principles.md` before running. Follow discovery order in `knowledge/_shared/discovery.md`. For `/setup` specifically:
+Load `knowledge/_shared/runtime.md` first (operating principles, file discovery, config schema, token gate). For `/setup` specifically:
 
 - Always load `data-confidence.md` (to report the dataset gate in the completion report)
 - Load `psychology.md` when generating `style_guide.md` (Step 3)

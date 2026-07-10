@@ -1,7 +1,7 @@
 # AK-Threads-Booster Eval Rubric
 
-Version: 2.2.1
-Last updated: 2026-05-19
+Version: 2.3.0
+Last updated: 2026-07-10
 
 Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if every applicable item is Pass. Failures are logged by category so COMPOUND can spot recurring gaps.
 

@@ -1,6 +1,6 @@
 # Discussion Mode — Steps 3c and 6 (`/draft`)
 
-Both Step 3c (discuss research) and Step 6 (proactive improvement questions) are gated by `draft.discussion_mode`. Canonical semantics of `ask` / `always_on` / `always_off`, including how to prompt and persist, live in `knowledge/_shared/config.md`.
+Both Step 3c (discuss research) and Step 6 (proactive improvement questions) are gated by `draft.discussion_mode`. Canonical semantics of `ask` / `always_on` / `always_off`, including how to prompt and persist, live in `knowledge/_shared/runtime.md`.
 
 **Safety carve-out**: regardless of mode, always surface fact-check conflicts and `[confirm with user]` personal-fact items. These are safety checks, not discussion.
 

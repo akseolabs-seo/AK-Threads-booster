@@ -42,7 +42,7 @@ Use this exact structure for the final Post-Publish Feedback Report. Omit subsec
 - If `personal_fact_conflicts` were flagged at draft time, check whether they affected how the post landed.
 
 ### Questions for You (discussion-mode-gated)
-Gated by `review.discussion_mode`. Canonical semantics: `knowledge/_shared/config.md`. `/review` does not write the config file — if the user chooses a persistent mode here, point them to `/draft` or manual edit.
+Gated by `review.discussion_mode`. Canonical semantics: `knowledge/_shared/runtime.md`. `/review` does not write the config file — if the user chooses a persistent mode here, point them to `/draft` or manual edit.
 
 When the section runs, append 2-3 specific questions that would sharpen the next post. Examples:
   - "This post beat baseline by [X]%. Do you want me to lock in the hook pattern for the next 3 posts, or treat it as a one-off?"

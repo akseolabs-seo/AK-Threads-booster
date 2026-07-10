@@ -2,6 +2,31 @@
 
 What changed in AK體, in plain language.
 
+## 2.3.0 — 2026-07-10 — 2.0 大改版彙整（五階段）
+
+這是一次跨五個階段的整併發布。前四階段各自把 `SKILL.md` 版號留給本階段統一 bump；第五階段做 token 成本大改造並統一升到 `2.3.0`（主 `SKILL.md` + `analyze` / `predict` / `review` / `draft` / `topics` 子技能 + `registry.yaml` + eval rubric 同步）。
+
+1. **虛擬觀眾 → evidence-based Audience Layer**：移除沒有資料或程式支撐的「12 個虛擬讀者 agent / Reader Panel / Hook Lab / Experience Log / Discourse 假留言」整套自評結構（每跑一次要載入約 700 行、天生 sycophantic、無校準）。改成 `/analyze` 的 Audience Evidence 層：紅線掃描 → 歷史貼文相似度（真實 metrics）→ 留言型態分佈（`build_reader_personas.py` 產出的客觀統計）→ What-If（可比集 ≥5 才給）→ ≤3 行心理註記；資料太薄就只給短註記。
+
+2. **演算法知識庫大更新**（依證據層級：操作者第一手觀察 > 官方 > 產業媒體 > 歷史資料）：修正原本有害的 R6 連結紅線（Mosseri 已確認連結降權修好，含連結約 +17%，只管低品質連結目的地）；觸及模型改寫成 stranger-first（粉絲曝光壓縮，主推陌生人 + 互動過未追蹤層，新增 cold-reader test）；新增 A3 海巡策略；連載/系列格式警告（Day N、上下集在 stranger-first 下被降權）；FB 時代 MSI 洩露計分降級為歷史附錄；新增 `operator-observations.md` 操作者觀察通道 + `/topics` 每月演算法同步。
+
+3. **品牌聲音保真度修復**：`build_voice_distillation.py` 新增 Chinese-aware lexicon 抽取（CJK n-gram + 句尾語氣詞頻率 + 真實 opener/closer + 嵌入英文詞），取代原本把整串中文當一個 token 的 count=1 噪音；`/draft` 改成範例驅動作文（載入 3–5 篇逐字貼文當 few-shot、指紋降為檢查清單）；新增與紅線閘門同級的最終 Voice Fidelity Gate + AI-tone 白名單（用戶自己高互動貼文中被證實的特徵豁免 AI-tone 標記）。
+
+4. **閉合學習迴路**：`/review` 一直在寫的校準欄位現在被 `build_compiled_memory.py` 讀進 `compiled/personal_signal_memory.md` 的 Calibration Memory + `account_state.md` 的 Calibration State；新增 `build_signal_overrides.py` 產出帳號級 S 信號權重證偽層（`compiled/signal_weight_overrides.*`）；`/predict` 新增 Step 3.6 override-first：某信號在本帳號 contradicts 通用權重且 n≥10 時以帳號數據為準並在輸出明說。`/topics`、`next-move-engine`、`algorithm.md` 同步 override-first 指引。
+
+5. **Token 大改造**：把四個互相重疊的 runtime scaffolding 檔（`principles.md` 28 + `discovery.md` 94 + `config.md` 91 + `runtime-budget.md` 157 = 370 行，compiled 檔清單重複列了 6 次）合併成單一 `knowledge/_shared/runtime.md`（185 行，含唯一權威的 compiled 檔清單），維護用的 `reason`/`strip_when` 表搬到 runtime 永不載入的 `docs/MAINTENANCE.md`。每個分析型子技能改成 **gate-first**：第一個動作就是讀 `runtime.md` → 解析 `token_mode`（缺省就問低/高 token 並說明成本）→ 才載入分模式的知識/資料清單，任何知識清單都不再排在 gate 之上。去重：`algorithm-card.md` 移除 R1–R12 重述改指回 `red-lines.md`；`analyze/references/output-format.md` 改成 brief-first + 明確 STOP marker（brief 模式只讀約 34 行而非整份 198 行）；`topics/SKILL.md` 222→150 行（月同步與新鮮度細節搬進 references）；`draft/SKILL.md` 162→116 行（聲音構成細節搬進 `references/voice-composition.md`）。
+
+   **實測固定 read-chain（standard 模式，同方法對照）**：
+
+   | 技能 | 改版前（HEAD） | 改版後 | 節省 | 審計基準 |
+   |---|---|---|---|---|
+   | `/draft` | 1,348 行 | 1,061 行 | −287（−21%） | ~1,324 |
+   | `/analyze` | 1,398 行 | 1,204 行 | −194（−14%） | ~1,448 |
+
+   brief 模式的 `/analyze` 另因 output-format 的 STOP marker 再省約 160 行。所有 `SKILL.md` ≤150 行（`topics` 150、主 `SKILL.md` 148）。全套 33 個 Python 測試通過。
+
+---
+
 ## 2026-07-10 - 閉合學習迴路：校準記憶 + 帳號級信號權重證偽層
 
 `/review` 一直在寫校準欄位（`review_state.deviation_summary` / `calibration_notes` / `validated_signals.*_notes`），但**沒有任何模組讀它**——預測失準後，下一次預測用一模一樣的方法。同時 `algorithm.md` 的信號權重（分享是按讚 3-5 倍等）是**通用宣稱**，從沒拿你自己帳號的數據驗證過。這次把兩個洞都補上：

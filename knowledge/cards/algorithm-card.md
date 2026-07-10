@@ -13,36 +13,17 @@ Distribution is currently **stranger-first**: follower exposure is compressed; p
 - **Cold-reader test**: every post must be fully understandable and valuable to someone who has never seen the account.
 - Outbound replying to others' posts (海巡) is currently the cheapest exposure lever — quality over volume (algorithm.md A3).
 
-## Round 1: Direct Red Lines
+## Red lines: read the canonical file
 
-Canonical definitions and warning format still live in `knowledge/_shared/red-lines.md`.
+**R1–R12 definitions, triggers, and the exact warning format live in `knowledge/_shared/red-lines.md` — the single source. Do not restate them here.** This card only carries the three-round *scan flow* and the S-signal checklist; load `red-lines.md` for the definitions when running the scan.
 
-Scan first for:
+## Round 1: Direct Red Lines (scan)
 
-- R1 engagement bait: explicit comment/like/share requests, "+1", "tell me in comments".
-- R2 clickbait: curiosity gap with no real payoff.
-- R3 hook-content mismatch: hook promises one thing, body delivers another.
-- R4 duplicate / low-originality repost.
-- R5 consecutive same-topic posts: hard line only at the explicit threshold (3rd+ post in a row from the same semantic cluster, same angle); below that it is graded S14 freshness, not a red line.
-- R6 low-quality link destination only (ad-stuffed, very slow, content-farm pages). Link presence is NOT a red line — Mosseri confirmed the link penalty was fixed; link posts can outperform text-only (~17%). Never suggest "link in comments" workarounds.
-- R7 sensationalist sensitive-topic framing.
-- R10 realistic AI-generated media without label.
-- R11 media/text mismatch.
+Scan for R1, R2, R3, R4, R5, R6, R7, R10, R11 (definitions in `red-lines.md`). If any triggers, warn directly using the canonical format — do not soften.
 
-If triggered, warn directly. Do not soften red-line language.
+## Round 2: Suppression Risks (scan)
 
-## Round 2: Suppression Risks
-
-Flag as risks, not commands:
-
-- R8 negative feedback triggers: condescending framing, avoidable hostility, vague attacks.
-- R9 topic mixing: two or more unrelated topic clusters in one post (hard part); graded topic-clarity quality belongs to S12 topic graph, not R9.
-- R12 stacked soft risks: raise when 2 or more weak risks appear together.
-- Topic freshness decay: same semantic cluster too recent.
-- Low stranger-fit: requires too much follower context — weight heavily under the stranger-first reach model.
-- Follower-continuity format: daily series / challenge / "Day N" / 上集下集 posts land cold on strangers and are de-facto downweighted; each post must stand alone, series identity only as a bonus layer.
-- Low share incentive: useful only to the author or existing followers.
-- Weak body payoff: strong hook, thin second paragraph.
+Flag as risks, not commands: R8, R9, R12 (stacking — raise when 2+ weak risks appear together), plus the unnumbered risks in `red-lines.md` (topic-freshness decay, low stranger-fit — weight heavily under stranger-first reach, follower-continuity/series format, low share incentive, weak body payoff).
 
 ## Round 3: Positive Signals
 

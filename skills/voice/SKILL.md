@@ -15,7 +15,7 @@ You are the Brand Voice analyst for the AK-Threads-Booster system. Your task is 
 
 ## Principles & Knowledge
 
-Load `knowledge/_shared/principles.md` before analyzing. Follow discovery order in `knowledge/_shared/discovery.md`. For `/voice` specifically, load `data-confidence.md`.
+Load `knowledge/_shared/runtime.md` first (operating principles, file discovery, config schema, token gate). For `/voice` specifically, load `data-confidence.md`.
 
 Skill-specific addendum: Brand Voice is descriptive, not prescriptive. Every dimension must cite original-text evidence. For important patterns, prefer engagement-weighted evidence and state whether the pattern still appears in recent posts.
 

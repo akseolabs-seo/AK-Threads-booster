@@ -1,7 +1,7 @@
 ---
 name: predict
 description: "Estimate likely 24-hour post performance from the user's historical data. Use after the user writes a post and wants a range estimate, upside view, or expectation check."
-version: "2.2.1"
+version: "2.3.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -13,34 +13,17 @@ You are the data prediction consultant for the AK-Threads-Booster system. After 
 
 ---
 
-## Principles & Knowledge
+## Runtime Gate (do this first — the only pre-gate read is `runtime.md`)
 
-Load `knowledge/_shared/principles.md` before predicting. Follow discovery order in `knowledge/_shared/discovery.md`. For `/predict` specifically, load:
+**Step A — read `knowledge/_shared/runtime.md`**: operating principles, file discovery, config schema, token gate. Skill addendum: always give ranges, never false precision — prediction is a judgment aid, not a target.
 
-- `_shared/config.md` and `_shared/runtime-budget.md`
-- `algorithm-card.md`
-- `data-confidence.md`
-- `compiled/signal_weight_overrides.md` — account-specific S-signal falsification (Step 3.6)
+**Step B — resolve `runtime.token_mode`.** If absent or `"ask"`, ask low-token vs high-token **before any heavy reading**, stating the cost/depth tradeoff. Low-token uses compiled comparisons; high-token reads deeper tracker context before estimating ranges.
 
-Load full `algorithm.md` only in `deep` mode or when freshness/fatigue risk is ambiguous.
+**Step C — load knowledge + data for the resolved mode:**
 
-Skill-specific addendum: always give ranges, never false precision. Prediction is a judgment aid, not a target.
-
----
-
-## User Data Acquisition
-
-Use the strongest available data path:
-
-- fresh compiled memory under `compiled/` when available
-- `threads_daily_tracker.json`
-- `style_guide.md` if available
-
-If compiled memory is fresh, use it to choose comparison sets and trend references, then read tracker excerpts only for the selected post IDs. If compiled memory is missing or stale, use the tracker directly. If the tracker exists but the style guide does not, derive temporary features from the tracker and continue.
-
-Before loading history or knowledge, resolve `runtime.token_mode` per `knowledge/_shared/runtime-budget.md`. If absent or `"ask"`, ask whether this run should use low-token or high-token mode and show the pros/cons. Low-token uses compiled comparisons; high-token reads deeper tracker context before estimating ranges.
-
-If the tracker does not exist, tell the user prediction cannot be data-backed yet and ask for fallback historical data rather than inventing a benchmark.
+- Both modes: `algorithm-card.md`, `knowledge/data-confidence.md`, `compiled/signal_weight_overrides.md` (account-specific S-signal falsification, Step 3.6).
+- High-token (`deep`): also full `knowledge/algorithm.md` (load it too on ambiguous freshness/fatigue risk).
+- Data path, strongest first: fresh compiled memory under `compiled/` (canonical list in `runtime.md`) → `threads_daily_tracker.json` → `style_guide.md` if available. If compiled memory is fresh, use it to choose comparison sets and trend references, then read tracker excerpts only for selected post IDs. If missing or stale, use the tracker directly. If the tracker exists but no style guide, derive temporary features and continue. If no tracker exists, tell the user prediction cannot be data-backed yet and ask for fallback history rather than inventing a benchmark.
 
 ### Degradation Check
 
@@ -59,7 +42,7 @@ Always include the degradation level and upgrade condition in the Audit Tag.
 
 ### Step 0: Rerun Classification
 
-If this is a revised version of a post already predicted in the current conversation, classify it per `knowledge/_shared/runtime-budget.md` Adaptive Depth Dispatch:
+If this is a revised version of a post already predicted in the current conversation, classify it per `knowledge/_shared/runtime.md` Adaptive Depth Dispatch:
 
 - Full Run: new post or major rewrite.
 - Partial Rerun: hook, ending, paragraph structure, CTA, or key claim changed.

@@ -34,7 +34,7 @@ Full contract, recognized arguments, log schema, and preconditions (browser auto
 
 ## Principles and Knowledge
 
-Load `knowledge/_shared/principles.md` before scraping. Follow discovery order in `knowledge/_shared/discovery.md`. For `/refresh`, also load:
+Load `knowledge/_shared/runtime.md` first (operating principles, file discovery, config schema, token gate). For `/refresh`, also load:
 
 - `data-confidence.md`
 - `chrome-selectors.md`

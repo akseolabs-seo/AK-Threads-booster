@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Post-publish feedback loop: collect actual metrics, compare against predictions, update the tracker, refresh style conclusions carefully, and learn from deviations."
-version: "2.2.1"
+version: "2.3.0"
 allowed-tools: Read, Write, Edit, Grep, Glob
 ---
 
@@ -11,34 +11,17 @@ You are the data feedback consultant for the AK-Threads-Booster system. After a 
 
 ---
 
-## Principles & Knowledge
+## Runtime Gate (do this first — the only pre-gate read is `runtime.md`)
 
-Load `knowledge/_shared/principles.md` before running feedback. Follow discovery order in `knowledge/_shared/discovery.md`. For `/review` specifically, load `_shared/config.md`, `_shared/runtime-budget.md`, `_shared/next-move-engine.md`, `algorithm-card.md`, and `data-confidence.md`.
+**Step A — read `knowledge/_shared/runtime.md`**: operating principles, file discovery, config schema, token gate. Skill addendum: prediction error is normal — the job is to learn why, not to score the user; one post should not override a stable historical trend.
 
-Load full `algorithm.md` only in `deep` mode or when the outcome deviation depends on an ambiguous algorithm interpretation.
+**Step B — resolve `runtime.token_mode`.** If absent or `"ask"`, ask low-token vs high-token **before loading broader history or algorithm context**, stating the tradeoff. Low-token is enough for routine prediction-vs-actual review; high-token is better when the deviation is surprising or strategically important.
 
-Skill-specific addendum: prediction error is normal — the job is to learn why, not to score the user. One post should not override a stable historical trend.
+**Step C — load knowledge + data for the resolved mode:**
 
----
-
-## User Data Paths
-
-Search for:
-
-- `threads_daily_tracker.json`
-- `compiled/account_wiki.md`
-- `compiled/account_state.md`
-- `compiled/personal_signal_memory.md`
-- `compiled/next_move_queue.md`
-- `compiled/post_feature_index.jsonl`
-- `compiled/cluster_wiki.json`
-- `compiled/recent_window.md`
-- `style_guide.md`
-- `concept_library.md`
-
-If the tracker is missing, tell the user to supply historical data or run `/setup` first.
-
-Before loading broader history or algorithm context, resolve `runtime.token_mode` per `knowledge/_shared/runtime-budget.md`. If absent or `"ask"`, ask whether this run should use low-token or high-token mode and show the pros/cons. Low-token is enough for routine prediction-vs-actual review; high-token is better when the deviation is surprising or strategically important.
+- Both modes: `_shared/next-move-engine.md`, `algorithm-card.md`, `knowledge/data-confidence.md`.
+- High-token (`deep`): also full `knowledge/algorithm.md` (load it too when a deviation depends on an ambiguous algorithm interpretation).
+- User data: `threads_daily_tracker.json` + compiled memory when available (canonical list in `runtime.md`; `/review` reads `account_wiki`, `account_state`, `personal_signal_memory`, `next_move_queue`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window`), plus `style_guide.md` and `concept_library.md`. If the tracker is missing, tell the user to supply historical data or run `/setup` first.
 
 ---
 
