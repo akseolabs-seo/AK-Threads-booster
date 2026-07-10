@@ -2,7 +2,7 @@
 
 Single source of truth for red-line (R) and signal (S) definitions used by `/analyze` and `/draft`. If you are updating a red line, update it **here** — do not patch per-sub-skill copies.
 
-Version: 1.0.0
+Version: 1.1.0
 
 ---
 
@@ -27,7 +27,7 @@ Trigger any of these and warn the user directly.
 | R3 | Hook-content mismatch | Hook and body are on different topics, or the hook promises X and body delivers Y |
 | R4 | Obvious repost / low-quality original | Post is a near-duplicate of a recent post by the same user or a known source, with only minor edits |
 | R5 | Consecutive same-topic posting | Third or later post in a row from the same semantic cluster without a deliberate series framing |
-| R6 | Low-quality external links | Links to clickbait aggregators, content farms, or sites known to be demoted by Meta |
+| R6 | Low-quality link destination | Link points to a clickbait aggregator, content farm, ad-stuffed page, or very slow page. **Link presence itself is NOT a red line**: Mosseri confirmed (2025→2026) the old link-ranking penalty was fixed; link posts can outperform text-only (~17%). Never advise hiding links or "link in comments" workarounds — those are obsolete |
 | R7 | Sensationalist framing of sensitive topics | Health, suicide, violence, politics framed for shock value rather than substantive treatment |
 | R10 | Unlabeled AI content | AI-generated media or text presented as the user's own without disclosure |
 | R11 | Image-text mismatch | Attached image does not relate to the post text, or image is used as bait |
@@ -56,7 +56,8 @@ Also flag (not R-numbered but treated at this tier):
 
 - Topic freshness decay versus the last 5–10 posts
 - Topic freshness budget / semantic-cluster fatigue
-- Low stranger-fit (understandable to followers but weak for non-followers)
+- Low stranger-fit (understandable to followers but weak for non-followers) — weight this heavily: distribution is currently stranger-first with compressed follower reach (operator-observed 2026-07, see `knowledge/_shared/operator-observations.md`)
+- Follower-continuity format (daily series / challenge / "Day N" / 上集下集 posts that only make sense if you saw earlier posts — de-facto downweighted under stranger-first distribution; each post must stand alone)
 - Low shareability (useful to read, weak reason to forward)
 
 ---

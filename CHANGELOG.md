@@ -2,6 +2,24 @@
 
 What changed in AK體, in plain language.
 
+## 2026-07-10 - 演算法知識庫大更新：修正連結紅線、改寫觸及模型、加入操作者觀察通道
+
+知識庫先前凍結在 2026-03，其中一條規則已經有害。這次依新的證據層級（操作者第一手觀察 > 官方聲明 > 產業媒體 > 歷史/洩露資料）全面更新：
+
+- **R6 連結規則修正（原本有害）**：舊版叫大家「能不放連結就不放」。Mosseri 已確認（2025→2026）連結降權問題修好了，含連結貼文實測比純文字約好 17%。R6 改為只管「低品質連結目的地」（廣告頁 / 慢頁 / content farm），「連結放留言區」的舊招明確標記為過時。`red-lines.md`、`algorithm-card.md`、`next-move-engine.md`、`build_compiled_memory.py` 同步。
+- **觸及模型改寫成 stranger-first（operator-observed 2026-07）**：粉絲曝光被壓縮，分發主推陌生人 + 「互動過但沒追蹤」層（最容易轉粉的池子）。新增 cold-reader test 作為構成硬要求。誠實標注這與 2024-11 connected reach rebalancing 報導相反——平台又變了，dated 操作者觀察勝出。
+- **新增 A3 海巡策略**：主動回覆別人的貼文是現階段最便宜的曝光槓桿（操作者觀察 + Mosseri 說法收斂，質重於量）。next-move-engine 新增「主動回覆擴散」move；tracker 新增選填 `account.outbound_reply_activity`（additive optional，schema_version 依模板規則不 bump）；`/review` 會問並記錄。
+- **連載格式警告**：每日更新型系列 / 挑戰文（Day N、上集下集）在 stranger-first 下實質被降權——冷讀者看不懂 Day 17。放在 S14 旁作獨立格式警告，每篇文必須獨立成立。
+- **FB 時代材料降級**：2018 MSI 洩露計分（5+ 字留言 = 30 Like、reshare 5→1.5）與 14 項 News Feed 專利移到「九、附錄：歷史脈絡（未在 Threads 驗證）」，載重規則改引 Mosseri 的 Threads 專屬聲明（分享權重 3-5x、回覆是排序信號）。
+- **矛盾去重**：R5（硬線，明確門檻：連續第 3 篇同語意群同切角）與 S14（分級新鮮度）分工統一；R9（硬線：主題混雜）與 S12（分級：主題辨識品質）分工統一；敏感主題表只留 R7 一份（S9 指回）；「帶 topic 拿更多 views」只留 S12 一份。
+- **新增 `knowledge/_shared/operator-observations.md`**：操作者第一手觀察的正式通道（dated 條目、tier 規則、active/superseded 狀態），`/topics` 與 `/review` 負責採集。首批三則 2026-07 觀察。
+- **`/topics` 新增每月演算法同步**：每月首跑或用戶說「更新演算法」時，提議（不強制）WebSearch 檢查 @mosseri / Meta newsroom / 產業媒體，dated findings 寫回 operator-observations.md 並標出與現有規則的衝突。
+- 證據索引改依 tier 排列，補連結修復來源（Social Media Today / Engadget / Influencer Marketing Hub）與 Your Algo（TechCrunch 2026-06）；Dear Algo 條目標記已折疊。
+
+版本：`SKILL.md` 版號本階段不動，留給 Phase 5 統一 bump。
+
+---
+
 ## 2026-07-10 - Strip 虛擬觀眾：改成 evidence-based 的 Audience Evidence Layer
 
 把之前那套「虛擬觀眾 / Reader Panel / Hook Lab / Experience Log / Discourse Simulation」整組拿掉。

@@ -10,7 +10,14 @@ Regardless of import path, the result must be a valid `threads_daily_tracker.jso
   "account": {
     "handle": "@example",
     "source": "api",
-    "timezone": "Asia/Bangkok"
+    "timezone": "Asia/Bangkok",
+    "outbound_reply_activity": [
+      {
+        "date": "ISO date",
+        "reply_count": null,
+        "notes": null
+      }
+    ]
   },
   "posts": [
     {
@@ -132,6 +139,7 @@ Regardless of import path, the result must be a valid `threads_daily_tracker.jso
 ## Optional enriched fields
 
 - `hook_type` · `ending_type` · `emotional_arc` · `word_count` · `paragraph_count` · `posting_time_slot` · `performance_windows` · `snapshots` · `prediction_snapshot` · `algorithm_signals` · `psychology_signals` · `review_state` · `source`
+- Account-level optional: `account.outbound_reply_activity` — array of `{date, reply_count, notes}` buckets recording outbound replies to other people's posts (海巡). `/review` asks about and appends to it; additive optional field, so `schema_version` stays 1 per the template bump rule.
 
 If enriched fields are missing, leave them `null` and allow downstream modules to derive temporary values.
 

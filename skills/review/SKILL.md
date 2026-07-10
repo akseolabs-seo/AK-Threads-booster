@@ -62,6 +62,8 @@ In headless contexts (no user), default to discard. This keeps `/topics`, `/anal
 
 **Method B — Tracker-backed metrics.** Read existing tracker data and update the relevant performance window if newer data is available. If the user has API access, prefer a tracker kept fresh via `scripts/update_snapshots.py` — it appends `snapshots[]` and updates the closest `performance_windows` checkpoint automatically.
 
+**Outbound reply activity (海巡).** Ask briefly whether the user did outbound replying to others' posts since the last review, and record it in the tracker's optional `account.outbound_reply_activity` (date-bucketed counts + a short note). Over time this lets `/review` correlate 海巡 activity with reach under the stranger-first distribution (see `knowledge/algorithm.md` A3). If the user reports any platform behavior change firsthand (reach pattern shift, a format suddenly dying, replies driving new traffic), capture it as a dated tier-1 entry in `knowledge/_shared/operator-observations.md`.
+
 ### Step 2: Compare Prediction vs Actual
 
 If `posts[i].prediction_snapshot` exists, build the comparison table and play-out notes per `references/output-format.md` (Prediction-vs-actual section).

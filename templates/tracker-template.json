@@ -3,12 +3,19 @@
   "_meta": {
     "schema_version_notes": "Bump on breaking changes (required field added, field renamed, field type changed). Additive optional fields do not bump.",
     "generated_by": "ak-threads-booster",
-    "template_version": "1.0.0"
+    "template_version": "1.1.0"
   },
   "account": {
     "handle": "@your_threads_handle",
     "source": "api",
-    "timezone": "Asia/Bangkok"
+    "timezone": "Asia/Bangkok",
+    "outbound_reply_activity": [
+      {
+        "date": "2026-07-10",
+        "reply_count": null,
+        "notes": "Optional. Date-bucketed outbound replies to other people's posts (海巡). /review correlates this with reach."
+      }
+    ]
   },
   "posts": [
     {

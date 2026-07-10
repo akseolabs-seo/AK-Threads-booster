@@ -1,6 +1,6 @@
 # Next Move Engine
 
-Version: 1.0.0
+Version: 1.1.0
 
 Use this when `/topics`, `/draft`, `/analyze`, or `/review` needs to recommend what kind of post should come next.
 
@@ -94,8 +94,18 @@ Use when the account needs better discussion quality without turning into engage
 Use when the account needs stranger-fit and shareability, and the topic still has freshness budget.
 
 - Targets: S1 DM-sharing potential, S3 dwell time, S9 recommendability to strangers, S14 topic freshness budget
-- Avoid: R3 hook-content mismatch, R4 low-originality, R5 consecutive same-topic posting, R6 low-quality external links, R9 topic mixing
+- Avoid: R3 hook-content mismatch, R4 low-originality, R5 consecutive same-topic posting, R6 low-quality link destination, R9 topic mixing
 - Human texture: one clear retellable point plus personal judgment; avoid generic AI checklist structure
+- Note: including a link is fine and can help when the destination is high quality — the old "avoid links / link in comments" advice is obsolete (see `red-lines.md` R6)
+
+### 主動回覆擴散（海巡）
+
+Use when reach is compressed or the account needs new-audience exposure cheaply. Under the current stranger-first distribution (operator-observed 2026-07, see `operator-observations.md`), outbound replies to others' posts are the cheapest exposure lever — Mosseri: the fastest-growing creators reply roughly as much as they post.
+
+- Targets: S9 recommendability to strangers (primary — replies surface the account to new audiences), S7 semantic consistency (reply inside your topic clusters), S8 trust graph
+- Avoid: R1 engagement bait (no spammy copy-paste reply patterns — low-effort volume replying is itself a red-line risk), R8 negative feedback trigger
+- Human texture: add a case, a respectful counterpoint, or an extension — push the other person's post one step forward; quality over volume
+- This is an account-level activity, not a post: log it in the tracker's `account.outbound_reply_activity` so `/review` can correlate it with reach
 
 ## User-Facing Language
 
