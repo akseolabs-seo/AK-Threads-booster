@@ -20,6 +20,7 @@ Load `knowledge/_shared/principles.md` before predicting. Follow discovery order
 - `_shared/config.md` and `_shared/runtime-budget.md`
 - `algorithm-card.md`
 - `data-confidence.md`
+- `compiled/signal_weight_overrides.md` — account-specific S-signal falsification (Step 3.6)
 
 Load full `algorithm.md` only in `deep` mode or when freshness/fatigue risk is ambiguous.
 
@@ -68,17 +69,7 @@ If no reliable previous prediction exists, default to Full Run.
 
 ### Step 1: Extract Post Features
 
-Extract:
-
-- content type
-- hook type
-- topic tags
-- word count
-- paragraph count
-- emotional arc
-- ending type
-- likely shareability
-- likely comment depth
+Extract: content type, hook type, topic tags, word count, paragraph count, emotional arc, ending type, likely shareability, likely comment depth.
 
 ### Step 2: Build Historical Comparison Sets
 
@@ -90,35 +81,17 @@ Use up to three sets:
 
 Prefer `compiled/account_state.md`, `compiled/post_feature_index.jsonl`, `compiled/cluster_wiki.json`, and `compiled/recent_window.md` to construct these sets. Fall back to tracker scanning only when compiled memory is unavailable or stale.
 
-Match primarily on:
-
-1. content type
-2. hook type
-3. topic
-4. word count band
-5. emotional arc
+Match primarily on: content type, hook type, topic, word count band, emotional arc.
 
 ### Step 3: Trend Analysis
 
-Analyze:
-
-- last 10 posts versus overall average
-- growth / plateau / decline
-- recent anomalies
-- whether the current topic has freshness or fatigue risk
-- whether semantically similar posts have recently consumed the topic freshness budget
+Analyze the last 10 posts versus overall average; growth / plateau / decline; recent anomalies; whether the current topic has freshness or fatigue risk; whether semantically similar posts have recently consumed the topic freshness budget.
 
 Use `compiled/cluster_wiki.json` for the first pass. Verify against tracker freshness fields when the prediction depends heavily on a specific cluster.
 
 ### Step 3.5: Momentum Factor
 
-Read `compiled/account_state.md` for `Momentum score` when available. If compiled state is stale or missing, estimate from tracker:
-
-1. Take the recent 5 posts.
-2. Compare views, likes, replies, and shares against account median.
-3. Apply exponential decay so newer posts matter more.
-4. Map to `[-0.30, +0.30]`.
-5. If no post in the last 7 days, pull the score toward zero.
+Read `compiled/account_state.md` for `Momentum score` when available. If compiled state is stale or missing, estimate from the recent 5 posts: compare views, likes, replies, and shares against account median; apply exponential decay so newer posts matter more; map to `[-0.30, +0.30]`; if no post in the last 7 days, pull toward zero.
 
 Apply momentum as a bounded adjustment to the baseline range only after the base comparison-set range is built:
 
@@ -126,153 +99,26 @@ Apply momentum as a bounded adjustment to the baseline range only after the base
 adjusted = base * (1 + momentum_factor)
 ```
 
-Conservative and optimistic ranges may move with the same sign but should use a smaller absolute adjustment when uncertainty is high.
+Conservative and optimistic ranges may move with the same sign but should use a smaller absolute adjustment when uncertainty is high. State the factor plainly, e.g. `Momentum factor: +8% — recent posts are running above account median.`
 
-State the factor plainly:
+### Step 3.6: Apply Signal Weight Overrides (account data beats universal weights)
 
-```text
-Momentum factor: +8% — recent posts are running above account median.
-```
+Before you lean on any universal S-signal weight from `algorithm.md` (e.g. "shares are 3-5x a like", "topic-tagged posts get more views", "replies are a strong positive signal") when reasoning about upside, read `compiled/signal_weight_overrides.md` and the Calibration Memory section of `compiled/personal_signal_memory.md`.
+
+- If an override says a signal **`contradicts`** the universal weight **with `n >= 10`**, trust the account data over `algorithm.md` for this prediction, and **say so in the output** — e.g. 「在你的帳號上，私訊分享信號未顯示放大效果 (n=14)，所以我沒有因為這篇有轉發潛力就上調預估」. Record it in the Audit Tag `Signal overrides applied` line.
+- If an override says **`supports`** with sufficient n, the universal weight is confirmed for this account — use it normally.
+- If an override says **`insufficient`** (or `global_status: insufficient`), the universal weight applies; do not claim an account-specific effect.
+- If Calibration Memory shows a systematic prediction bias (e.g. "predictions over-estimate reach for cluster X"), nudge the baseline in the corrective direction and name the adjustment.
+
+This is the falsification layer: it keeps the prediction honest against this account instead of repeating a universal claim that this account's data does not reproduce.
 
 ### Step 4: Output Prediction
 
-Use this format:
-
-```text
-## Prediction Report
-
-### Similar Historical Posts
-| Post Summary | Match Dimensions | Views | Likes | Replies | Reposts | Shares |
-|-------------|------------------|-------|-------|---------|---------|--------|
-
-### 24-Hour Prediction
-| Metric | P25 / Min | P50 / Median | P75 / Max |
-|--------|--------------|----------|------------|
-| Views  | X            | X        | X          |
-| Likes  | X            | X        | X          |
-| Replies| X            | X        | X          |
-| Reposts| X            | X        | X          |
-| Shares | X            | X        | X          |
-
-### Upside Drivers
-- [1-3 strongest reasons this could beat baseline]
-
-### Uncertainty Factors
-- [What makes the estimate less stable]
-
-### Audit Tag / Reference Strength
-- Historical posts available: X
-- Comparable posts used: Y
-- Data path: [compiled memory / full tracker / tracker only / temporary fallback]
-- Method: quantile | min-max | directional
-- Momentum factor: X
-- Degradation: none | Weak | Directional
-- Depth: full | partial | quick
-```
-
-### Range logic
-
-- If comparable posts >= 8: use P25 / P50 / P75. Label as `method: quantile`.
-- If comparable posts 5-7: use min / median / max. Label as `method: min-max` and mark stability low.
-- If comparable posts < 5: degrade to directional only. Do not output fake precise numbers.
-
-Bandwidth is a confidence signal:
-
-- bandwidth < 30% of median: high confidence
-- bandwidth 30-60%: medium confidence
-- bandwidth > 60%: high uncertainty
-
-### Step 4.5: Scenario Comparison
-
-If the user provides two versions of a post, build a comparison set for each version and output a side-by-side prediction table.
-
-Rules:
-
-- Do not call the difference causal.
-- Use `approximation_mode: "comparison_set_shift"`.
-- If either version has fewer than 5 comparable posts, compare directionally only.
-- Include the same Audit Tag fields for both versions.
+Produce the report exactly per `references/output-format.md` (report template, range logic, bandwidth-as-confidence, and Step 4.5 scenario comparison).
 
 ### Step 5: Persist the Prediction
 
-After showing the prediction to the user, offer to persist it so `/review` can later compare predicted vs actual.
-
-If the user confirms (or if a post ID is known), write the prediction into the tracker:
-
-1. Locate the post in `threads_daily_tracker.json`:
-   - If the post is already published and has an ID, match by `id`.
-   - If the post is a pre-publish draft, create a placeholder entry with:
-     - `id: "pending-<short-slug>"`
-     - `created_at: null`
-     - `pending_expires_at: <ISO now + 7 days>` — lets `/review` and `/refresh` sweep abandoned drafts
-     - `source.import_path: "prediction-placeholder"`
-     - the draft text in `text`
-   - The entry will be rewritten when the post is actually published, or swept if `pending_expires_at` passes with no publish.
-2. Set `posts[i].prediction_snapshot` to:
-
-```json
-{
-  "predicted_at": "<ISO timestamp>",
-  "data_path": "full tracker | tracker only | temporary fallback",
-  "comparable_posts_used": <int>,
-  "confidence_level": "Directional | Weak | Usable | Strong | Deep",
-  "method": "quantile | min-max | directional",
-  "sample_size": <int>,
-  "bandwidth_pct": {
-    "views": 0.35,
-    "likes": 0.28
-  },
-  "momentum_factor": 0.12,
-  "approximation_mode": "none | comparison_set_shift",
-  "ranges": {
-    "views":    { "conservative": X, "baseline": X, "optimistic": X },
-    "likes":    { "conservative": X, "baseline": X, "optimistic": X },
-    "replies":  { "conservative": X, "baseline": X, "optimistic": X },
-    "reposts":  { "conservative": X, "baseline": X, "optimistic": X },
-    "shares":   { "conservative": X, "baseline": X, "optimistic": X }
-  },
-  "upside_drivers": ["..."],
-  "uncertainty_factors": ["..."]
-}
-```
-
-3. Update `last_updated` to the current ISO timestamp.
-4. Preserve all other fields on the post.
-
-**Why `quotes` is excluded from `ranges`:** `metrics.quotes` exists in the tracker schema but is intentionally not predicted here. Quote volume is too sparse and too topic-dependent to yield a stable prediction band. Do not add a `quotes` key to `ranges` without explicit user confirmation.
-
-### Step 5.1: Overwrite Confirmation
-
-If `posts[i].prediction_snapshot` already exists, do not silently replace it. Show the user a side-by-side summary:
-
-```text
-## Existing prediction found
-- predicted_at: <old ISO>
-- confidence: <old level>
-- baseline views: <old X> → proposed <new X>
-
-Replace the stored prediction? (yes / no / keep-both)
-```
-
-- `yes` → overwrite.
-- `no` → abort persistence; leave the tracker untouched; the new prediction stays in the conversation only.
-- `keep-both` → move the existing snapshot to `posts[i].prediction_snapshot_history[]` (create the array if missing) before writing the new one.
-
-In headless or non-interactive contexts, default to `no` — never overwrite without explicit confirmation.
-
-### Step 5.2: Backup Before Write
-
-Before writing the mutated tracker back to disk, copy the current file to `threads_daily_tracker.json.bak-<ISO>` in the same directory (ISO timestamp compact form, e.g., `20260418T143012Z`). Keep only the 5 most recent backups — delete older ones.
-
-Reason: prediction writes mutate a user-owned data file. A stale backup is recoverable; a silently corrupted tracker is not.
-
-If the backup write fails, abort the tracker write and tell the user which error occurred. Do not proceed with a risky write when rollback is not possible.
-
-If the tracker cannot be located or is read-only, skip persistence and tell the user the prediction exists only in the conversation. They can paste it back into `/review` manually.
-
-### Step 5.3: Rebuild Compiled Memory After Persistence
-
-If `/predict` writes a pending placeholder or updates `prediction_snapshot`, rebuild compiled memory with `scripts/build_compiled_memory.py --tracker ./threads_daily_tracker.json`. If rebuild fails, keep the tracker write and report that low-token runtime is stale until compiled memory is rebuilt.
+After showing the prediction, offer to persist it so `/review` can later compare predicted vs actual. Follow `references/prediction-snapshot-schema.md` for the exact `prediction_snapshot` shape and the full persistence procedure (Steps 5.1 overwrite confirmation, 5.2 backup-before-write, 5.3 rebuild compiled memory). Key rules: `prediction_snapshot` is owned exclusively by `/predict`; never overwrite an existing snapshot without confirmation; back up the tracker before writing; rebuild compiled memory after a successful write so the calibration loop stays current.
 
 ---
 

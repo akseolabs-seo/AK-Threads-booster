@@ -124,6 +124,8 @@ Generate candidates using:
 - semantic-neighborhood fit
 - concept-library extension opportunities
 
+**Signal weight overrides (account data beats universal weights).** When ranking candidates by expected signal payoff (share potential, reply depth, topic-tag reach), read `compiled/signal_weight_overrides.md` first. Where a signal `contradicts` its `algorithm.md` universal weight with sufficient n, trust the account data and say so — do not recommend a topic mainly because a universal weight says a signal amplifies reach when this account's data shows it does not. `compiled/signal_weight_overrides.*` is the single source for this; do not re-derive the association here.
+
 ### Step 3.5: External Freshness Filter
 
 Before finalizing recommendations, check each candidate with WebSearch.

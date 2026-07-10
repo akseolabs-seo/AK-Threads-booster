@@ -59,6 +59,12 @@ This file stores personal account signals only. It must not become:
 
 Use it as a compact memory of what repeatedly seems to matter for this account.
 
+## Signal Weight Overrides
+
+Read `compiled/signal_weight_overrides.md` when ranking moves by which S signal they strengthen.
+
+`algorithm.md`'s signal weights (shares 3-5x a like, replies as a strong positive signal, topic tags for reach) are **defaults**. When an override says a signal `contradicts` its universal weight with sufficient n on this account, trust the account data and say so — do not push a move whose whole rationale is amplifying a signal that this account's own data shows does not amplify reach. This file is the single source for the account-specific direction; do not re-derive the association inside a move. When `global_status` is `insufficient` (small account), the universal weights apply.
+
 ## Queue Files
 
 Read `compiled/next_move_queue.md` when available.

@@ -19,6 +19,8 @@ Outputs:
     compiled/voice_fingerprint.md
     compiled/reader_personas.json
     compiled/reader_personas.md
+    compiled/signal_weight_overrides.json
+    compiled/signal_weight_overrides.md
 
 The tracker remains the source of truth. These files are derived runtime caches.
 """
@@ -48,6 +50,11 @@ try:
     from build_reader_personas import write_outputs as write_reader_persona_outputs
 except ModuleNotFoundError:
     from scripts.build_reader_personas import write_outputs as write_reader_persona_outputs
+
+try:
+    from build_signal_overrides import write_outputs as write_signal_override_outputs
+except ModuleNotFoundError:
+    from scripts.build_signal_overrides import write_outputs as write_signal_override_outputs
 
 
 WORD_RE = re.compile(r"[A-Za-z0-9_\-\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af\u0e00-\u0e7f]+")
@@ -241,7 +248,7 @@ def tracker_hash(path: Path) -> str:
 def shared_meta(tracker_path: Path, posts: List[Dict[str, Any]]) -> Dict[str, Any]:
     level, notes = confidence_level(posts)
     return {
-        "schema_version": "2.3.0",
+        "schema_version": "2.4.0",
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "source_tracker": tracker_path.name,
         "source_tracker_hash": tracker_hash(tracker_path),
@@ -619,6 +626,15 @@ def render_account_state(meta: Dict[str, Any], posts: List[Dict[str, Any]]) -> s
             lines.append(f"- {risk_id}: {label} - {reason}")
     else:
         lines.append("- No obvious compiled red-line pressure. Still scan the actual draft before publishing.")
+    cal = calibration_memory(posts)
+    lines.extend([
+        "",
+        "## Calibration State",
+        f"- {cal['account_line']}",
+        f"- Reviewed posts: {cal['reviewed_count']}; prediction-vs-actual pairs: {cal['compared_count']}.",
+        "- Full calibration detail is in `compiled/personal_signal_memory.md` (Calibration Memory) and "
+        "`compiled/signal_weight_overrides.md`.",
+    ])
     lines.extend([
         "",
         "## Runtime Notes",
@@ -677,8 +693,121 @@ def signal_memory_lines(posts: List[Dict[str, Any]]) -> Dict[str, List[str]]:
     return {"algorithm": algorithm, "psychology": psychology, "anti_ai": anti_ai}
 
 
+def is_reviewed(post: Dict[str, Any]) -> bool:
+    rs = post.get("review_state")
+    if not isinstance(rs, dict):
+        return False
+    if rs.get("last_reviewed_at") or rs.get("deviation_summary") or rs.get("calibration_notes"):
+        return True
+    vs = rs.get("validated_signals") or {}
+    return isinstance(vs, dict) and any(v for v in vs.values())
+
+
+def prediction_baseline(post: Dict[str, Any], metric_name: str = "views") -> Optional[float]:
+    ps = post.get("prediction_snapshot")
+    if not isinstance(ps, dict):
+        return None
+    ranges = (ps.get("ranges") or {}).get(metric_name)
+    if not isinstance(ranges, dict):
+        return None
+    baseline = ranges.get("baseline")
+    return float(baseline) if isinstance(baseline, (int, float)) else None
+
+
+def prediction_vs_actual_direction(post: Dict[str, Any]) -> Optional[int]:
+    """+1 if actual views beat predicted baseline, -1 if below, 0 if ~equal, None if not comparable."""
+    baseline = prediction_baseline(post, "views")
+    actual = metric(post, "views")
+    if baseline is None or actual is None or baseline <= 0:
+        return None
+    ratio = actual / baseline
+    if ratio >= 1.15:
+        return 1
+    if ratio <= 0.85:
+        return -1
+    return 0
+
+
+def calibration_memory(posts: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Aggregate what /review has written back: prediction-vs-actual drift and verbatim notes.
+
+    Honesty rule: a systematic deviation is only reported when >= 3 posts lean the same
+    way; otherwise the state is 'insufficient reviewed data (n=X)'.
+    """
+    reviewed = [p for p in posts if is_reviewed(p)]
+    compared = [(p, prediction_vs_actual_direction(p)) for p in posts]
+    compared = [(p, d) for p, d in compared if d is not None]
+
+    n_over = sum(1 for _, d in compared if d < 0)    # predictions over-estimated reach
+    n_under = sum(1 for _, d in compared if d > 0)    # predictions under-estimated reach
+    n_inside = sum(1 for _, d in compared if d == 0)
+    n_total = len(compared)
+
+    if n_total == 0:
+        account_line = "No prediction-vs-actual pairs yet (need posts with both a prediction_snapshot and actual metrics)."
+    elif n_over >= 3 and n_over > n_under:
+        account_line = (
+            f"Predictions systematically OVER-estimate reach: {n_over}/{n_total} reviewed posts landed "
+            f"below predicted baseline views. Bias the next baseline down / widen the downside."
+        )
+    elif n_under >= 3 and n_under > n_over:
+        account_line = (
+            f"Predictions systematically UNDER-estimate reach: {n_under}/{n_total} reviewed posts beat "
+            f"predicted baseline views. Bias the next baseline up / widen the upside."
+        )
+    else:
+        account_line = (
+            f"No systematic prediction bias yet — insufficient reviewed data (n={n_total}: "
+            f"{n_over} below / {n_inside} inside / {n_under} above baseline). Need >= 3 posts leaning the same way."
+        )
+
+    cluster_dirs: Dict[str, List[int]] = defaultdict(list)
+    for post, direction in compared:
+        cluster_dirs[semantic_cluster(post) or "uncategorized"].append(direction)
+    cluster_lines: List[str] = []
+    for cluster, dirs in sorted(cluster_dirs.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        over = sum(1 for d in dirs if d < 0)
+        under = sum(1 for d in dirs if d > 0)
+        if over >= 3 and over > under:
+            cluster_lines.append(f"predictions over-estimate reach for cluster `{cluster}` ({over}/{len(dirs)} below baseline)")
+        elif under >= 3 and under > over:
+            cluster_lines.append(f"predictions under-estimate reach for cluster `{cluster}` ({under}/{len(dirs)} above baseline)")
+
+    reviewed_sorted = sorted(reviewed, key=sort_key, reverse=True)
+    deviation_notes = [
+        (p.get("id"), str((p.get("review_state") or {}).get("deviation_summary")).strip())
+        for p in reviewed_sorted
+        if (p.get("review_state") or {}).get("deviation_summary")
+    ]
+    calibration_notes: List[Tuple[Any, str]] = []
+    for post in reviewed_sorted:
+        for note in (post.get("review_state") or {}).get("calibration_notes") or []:
+            if str(note).strip():
+                calibration_notes.append((post.get("id"), str(note).strip()))
+    validated_notes: List[Tuple[Any, str, str]] = []
+    for post in reviewed_sorted:
+        vs = (post.get("review_state") or {}).get("validated_signals") or {}
+        for key, val in vs.items():
+            if val and str(val).strip():
+                validated_notes.append((post.get("id"), key, str(val).strip()))
+
+    return {
+        "reviewed_count": len(reviewed),
+        "compared_count": n_total,
+        "n_over": n_over,
+        "n_under": n_under,
+        "n_inside": n_inside,
+        "account_line": account_line,
+        "cluster_lines": cluster_lines,
+        "deviation_notes": deviation_notes[:5],
+        "calibration_notes": calibration_notes[:6],
+        "validated_notes": validated_notes[:6],
+    }
+
+
 def render_personal_signal_memory(meta: Dict[str, Any], posts: List[Dict[str, Any]]) -> str:
     memory = signal_memory_lines(posts)
+    cal = calibration_memory(posts)
     lines = [
         "# Personal Signal Memory",
         "",
@@ -697,6 +826,25 @@ def render_personal_signal_memory(meta: Dict[str, Any], posts: List[Dict[str, An
     lines.append("")
     lines.append("## Anti-AI Signals")
     lines.extend(f"- {line}" for line in memory["anti_ai"])
+    lines.append("")
+    lines.append("## Calibration Memory")
+    lines.append("> What `/review` has learned: where predictions systematically miss, and the account-specific")
+    lines.append("> notes written back to the tracker. A systematic deviation needs >= 3 reviewed posts leaning the")
+    lines.append("> same way; otherwise it reports insufficient reviewed data.")
+    lines.append("")
+    if cal["reviewed_count"] == 0 and cal["compared_count"] == 0:
+        lines.append("- No reviewed posts yet. This section populates after `/review` writes `review_state` and compiled memory is rebuilt.")
+    else:
+        lines.append(f"- Prediction-vs-actual: {cal['account_line']}")
+        for cluster_line in cal["cluster_lines"]:
+            lines.append(f"- Cluster deviation: {cluster_line}")
+        for pid, note in cal["deviation_notes"]:
+            lines.append(f"- Deviation note (`{pid}`): {note}")
+        for pid, note in cal["calibration_notes"]:
+            lines.append(f"- Calibration note (`{pid}`): {note}")
+        for pid, key, note in cal["validated_notes"]:
+            lines.append(f"- Validated signal (`{pid}` / {key}): {note}")
+    lines.append("- For per-signal weight falsification (S1/S2/S6/S12/A3), read `compiled/signal_weight_overrides.md`.")
     lines.extend([
         "",
         "## Runtime Notes",
@@ -815,6 +963,7 @@ def write_outputs(tracker_path: Path, output_dir: Path) -> None:
     (output_dir / "recent_window.md").write_text(render_recent_window(meta, posts), encoding="utf-8", newline="\n")
     write_voice_outputs(tracker_path, output_dir)
     write_reader_persona_outputs(tracker_path, output_dir)
+    write_signal_override_outputs(tracker_path, output_dir)
 
 
 def main() -> int:

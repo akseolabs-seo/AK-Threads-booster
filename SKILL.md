@@ -84,6 +84,8 @@ Low-token runtime also looks for derived compiled memory in `compiled/`:
 - `compiled/voice_fingerprint.json`
 - `compiled/reader_personas.md`
 - `compiled/reader_personas.json`
+- `compiled/signal_weight_overrides.md`
+- `compiled/signal_weight_overrides.json`
 
 These files are runtime caches only. `threads_daily_tracker.json` remains the source of truth. If compiled memory is missing, stale, or contradicts the tracker, fall back to the tracker and recommend rebuilding compiled memory.
 

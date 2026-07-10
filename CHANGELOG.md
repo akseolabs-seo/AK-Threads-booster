@@ -2,6 +2,23 @@
 
 What changed in AK體, in plain language.
 
+## 2026-07-10 - 閉合學習迴路：校準記憶 + 帳號級信號權重證偽層
+
+`/review` 一直在寫校準欄位（`review_state.deviation_summary` / `calibration_notes` / `validated_signals.*_notes`），但**沒有任何模組讀它**——預測失準後，下一次預測用一模一樣的方法。同時 `algorithm.md` 的信號權重（分享是按讚 3-5 倍等）是**通用宣稱**，從沒拿你自己帳號的數據驗證過。這次把兩個洞都補上：
+
+- **校準記憶被消費（`scripts/build_compiled_memory.py`）**：新增讀取 `review_state` 三類欄位 + `prediction_snapshot` vs 實際觸及。輸出到 `compiled/personal_signal_memory.md` 新增的「Calibration Memory」段落（系統性偏差，例如「cluster X 的預測一律高估觸及」），以及 `compiled/account_state.md` 的「Calibration State」一行。**誠實聚合**：同方向 ≥3 篇已審貼文才報系統性偏差，否則報「insufficient reviewed data (n=X)」。schema_version 2.3.0 → 2.4.0（`build_compiled_memory.py`、`build_voice_distillation.py`、schema 文件同步）。
+- **帳號級信號權重覆寫（新 `scripts/build_signal_overrides.py`）**：對每個可從 tracker 量測的 S 信號代理（S1 分享/轉發、S2 深留言、S6 圖文、S12 主題標記、S12b 單一主題、A3 海巡），把貼文切成「訊號有/無」或「高/低於中位」，比較中位 views，報方向 + 幅度 + n。**Guards**：總貼文 < 30 → 全域 insufficient、套用通用權重；單信號任一側 < 10 篇 → 該信號 insufficient。輸出 `compiled/signal_weight_overrides.json` + `.md`，每信號列出通用宣稱、帳號觀察方向、supports/contradicts/insufficient、n、as-of。誠實標注是關聯非因果。由 `build_compiled_memory.py` 末尾一併呼叫（同 `build_reader_personas.py` 模式）。新增測試 `scripts/tests/test_signal_overrides.py`（植入 replies>中位→3x views 的關聯驗 supports；5 篇語料驗 insufficient 路徑），5 個 case 全過，全套 33 tests 通過。
+- **runtime 讀取覆寫（override-first）**：
+  - `skills/predict/SKILL.md` 新增 Step 3.6：套用通用 S 權重前先讀 `compiled/signal_weight_overrides.*` 與 Calibration Memory；某信號 contradicts 且 n≥10 時，以帳號數據為準並在輸出明說（「在你的帳號上，X 信號未顯示放大效果 (n=14)」）。同時把 ~40 行 `prediction_snapshot` schema 與持久化細節純搬到 `references/prediction-snapshot-schema.md`、輸出模板搬到 `references/output-format.md`，SKILL.md 從 284 行縮到 130 行（無語意變動）。
+  - `skills/topics/SKILL.md` + `knowledge/_shared/next-move-engine.md`：各加一段 override-first 指引，指向覆寫檔為唯一來源，不重複邏輯。
+  - `knowledge/algorithm.md` 信號區標頭加註：通用權重是 DEFAULT，樣本足夠時由 `compiled/signal_weight_overrides.*` 帳號數據覆寫——這是讓知識庫誠實的證偽迴路。
+  - `skills/review/SKILL.md` Step 4 明說校準寫入會在下次 rebuild 進 compiled memory，被 `/predict`、`/topics` 讀回，閉合迴路。
+- **一致性**：`SKILL.md` Working Data、`templates/compiled-memory-schema.json`（bump 2.4.0 + 新增 `signal_weight_overrides` 區塊）同步；`registry.yaml` 不列 compiled 檔，無需動。
+
+版本：`SKILL.md` 版號本階段不動，留給 Phase 5 統一 bump。
+
+---
+
 ## 2026-07-10 - 品牌聲音保真度修復：中文詞彙抽取、範例驅動起草、最終聲音守門
 
 `/draft` 產出「不像用戶本人」的三個已驗證根因，全部修掉：
