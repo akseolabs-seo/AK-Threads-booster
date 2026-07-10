@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "schema_version": "2.2.1",
+    "schema_version": "2.3.0",
     "purpose": "Schema notes for compiled memory files generated from threads_daily_tracker.json.",
     "source_of_truth": "threads_daily_tracker.json",
     "generated_files": [
@@ -98,17 +98,25 @@
       "Engagement weighting is an evidence priority signal, not a verdict on authenticity.",
       "Temporal-shift signals should prevent old patterns from becoming hard /draft rules.",
       "Anti-voice candidates are not hard taboos until supported by evidence or Manual Refinements.",
-      "Manual Refinements in brand_voice.md outrank every compiled signal."
+      "Manual Refinements in brand_voice.md outrank every compiled signal.",
+      "The lexicon block carries Chinese-aware signal (character n-grams, sentence-final particles, embedded Latin terms, verbatim opener/closer sentences); /voice writes it into the Signature Words inventory instead of count=1 whole-run tokens."
     ],
     "top_level_keys": [
       "_meta",
       "engagement_model",
       "voice_fingerprint",
+      "lexicon",
       "temporal_shift",
       "cognitive_layer_seed",
       "anti_voice_seed",
       "draft_quick_reference_seed",
       "source_excerpt_index"
+    ],
+    "lexicon_keys": [
+      "distinctive_ngrams (gram, tf, df — CJK character 2/3/4-grams passing the document-frequency threshold, ranked by term frequency with all-stopword grams suppressed)",
+      "sentence_final_particles (total_sentences + per-particle count and per_100_sentences)",
+      "embedded_english_terms (Latin-script terms in CJK context, with counts)",
+      "verbatim_openers / verbatim_closers (real first/last sentences from the highest-engagement posts, as copy anchors)"
     ]
   },
   "reader_personas": {

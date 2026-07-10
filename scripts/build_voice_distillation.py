@@ -34,6 +34,37 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 
 WORD_RE = re.compile(r"[A-Za-z0-9_\-\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af\u0e00-\u0e7f]+")
+
+# --- Chinese-aware lexicon extraction (Fix A) --------------------------------
+# A contiguous CJK run has no spaces, so WORD_RE treats it as one token. The
+# lexicon layer below works on CJK runs directly: character n-grams, sentence-
+# final particles, embedded Latin terms, and verbatim opener/closer sentences.
+CJK_RUN_RE = re.compile(r"[\u4e00-\u9fff]+")
+# Latin-script terms kept in CJK context, e.g. LCP, SEO, WebP, E-E-A-T, self-host.
+LATIN_TERM_RE = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[.\-&][A-Za-z0-9]+)*")
+# Sentence boundaries for the per-100-sentence particle normalization.
+SENTENCE_SPLIT_RE = re.compile(r"[\u3002\uff01\uff1f!?\n]+")
+# Clause boundaries: particles are measured at the end of each clause segment,
+# including before natural commas.
+CLAUSE_SPLIT_RE = re.compile(r"[\u3002\uff01\uff1f!?\n\uff0c,\u3001\uff1b;\uff1a:]+")
+
+# Sentence/clause-final particles \u2014 the strongest discriminative signal for a
+# Chinese personal voice. Measured as the final character of a clause segment.
+SENTENCE_FINAL_PARTICLES = (
+    "\u5566", "\u5594", "\u55b2", "\u5537", "\u8036", "\u6b38", "\u8a92", "\u5427", "\u5440", "\u554a", "\u561b",
+    "\u9f41", "\u54a7", "\u5167", "\u634f", "\u9912", "\u54e6", "\u56c9", "\u5462", "\u5504", "\u54a9", "\u563f", "\u5662",
+)
+PARTICLE_SET = set(SENTENCE_FINAL_PARTICLES)
+
+# N-gram sizes extracted from CJK runs.
+NGRAM_SIZES = (2, 3, 4)
+# High-frequency function characters. An n-gram made up ONLY of these is
+# suppressed as low-signal noise when ranking distinctive n-grams.
+CJK_STOPWORD_CHARS = set(
+    "\u7684\u4e86\u662f\u6211\u4f60\u4ed6\u5979\u5b83\u5011\u5730\u5f97\u7740\u8457\u5728\u6709\u548c\u8207\u8ddf\u5c31\u90fd\u4e5f\u4e0d\u6c92\u5f88\u592a\u9019\u90a3\u500b\u4e4b\u5176"
+    "\u800c\u4f46\u4e26\u4e14\u6216\u9084\u6703\u8981\u80fd\u53ef\u4ee5\u628a\u88ab\u8b93\u5c0d\u65bc\u70ba\u4ee5\u53ca\u5230\u5f9e\u5411\u5982\u679c\u56e0\u6240\u7136\u5f8c"
+    "\u4ec0\u9ebc\u600e\u9ebc\u9019\u6a23\u90a3\u6a23\u81ea\u5df1\u77e5\u9053\u89ba\u5f97\u5011\u4e00"
+)
 SENTENCE_RE = re.compile(r"[^。！？!?.\n]+[。！？!?.]?")
 EMOJI_RE = re.compile(
     "["
@@ -369,7 +400,143 @@ def phrase_inventory(posts: List[Dict[str, Any]]) -> Dict[str, Any]:
         "code_switching": {
             "posts_with_mixed_latin_cjk": code_switch_posts,
             "usage_pct": round(code_switch_posts / max(len(posts), 1) * 100, 1),
+            "top_embedded_terms": embedded_english_terms(posts, limit=20),
         },
+    }
+
+
+# --- Lexicon extraction (Fix A) ----------------------------------------------
+
+def cjk_ngrams_in_text(text: str, sizes: Tuple[int, ...] = NGRAM_SIZES) -> List[str]:
+    """Character-level n-grams inside each contiguous CJK run."""
+    grams: List[str] = []
+    for run in CJK_RUN_RE.findall(text):
+        for n in sizes:
+            if len(run) < n:
+                continue
+            for i in range(len(run) - n + 1):
+                grams.append(run[i : i + n])
+    return grams
+
+
+def is_stopword_gram(gram: str) -> bool:
+    return all(char in CJK_STOPWORD_CHARS for char in gram)
+
+
+def distinctive_ngrams(posts: List[Dict[str, Any]], limit: int = 30) -> List[Dict[str, Any]]:
+    """Frequency + document-frequency filtered CJK n-grams, ranked by TF.
+
+    Keeps only n-grams appearing in at least `df_threshold` posts (>=3 posts,
+    or ~10% for small corpora), drops all-stopword grams, then ranks by term
+    frequency. This replaces the count=1 noise from treating a CJK run as one
+    token.
+    """
+    tf: Counter = Counter()
+    df: Counter = Counter()
+    text_posts = 0
+    for post in posts:
+        text = post_text(post)
+        if not text:
+            continue
+        text_posts += 1
+        grams = cjk_ngrams_in_text(text)
+        for gram in grams:
+            tf[gram] += 1
+        for gram in set(grams):
+            df[gram] += 1
+    if text_posts == 0:
+        return []
+    df_threshold = 3 if text_posts >= 30 else max(2, math.ceil(text_posts * 0.10))
+    rows = [
+        {"gram": gram, "tf": freq, "df": df[gram], "n": len(gram)}
+        for gram, freq in tf.items()
+        if df[gram] >= df_threshold and not is_stopword_gram(gram)
+    ]
+    rows.sort(key=lambda row: (-row["tf"], -row["df"], -row["n"], row["gram"]))
+    return rows[:limit]
+
+
+def particle_stats(posts: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Sentence/clause-final particle frequency, normalized per 100 sentences."""
+    counts: Counter = Counter()
+    total_sentences = 0
+    for post in posts:
+        text = post_text(post)
+        if not text:
+            continue
+        sentences = [s for s in SENTENCE_SPLIT_RE.split(text) if s.strip()]
+        total_sentences += len(sentences)
+        for clause in CLAUSE_SPLIT_RE.split(text):
+            stripped = EMOJI_RE.sub("", clause).strip()
+            if not stripped:
+                continue
+            if stripped[-1] in PARTICLE_SET:
+                counts[stripped[-1]] += 1
+    particles = [
+        {
+            "particle": particle,
+            "count": count,
+            "per_100_sentences": (
+                round(count / total_sentences * 100, 2) if total_sentences else 0.0
+            ),
+        }
+        for particle, count in counts.most_common()
+    ]
+    return {"total_sentences": total_sentences, "particles": particles}
+
+
+def embedded_english_terms(posts: List[Dict[str, Any]], limit: int = 20) -> List[Dict[str, Any]]:
+    """Latin-script terms embedded in CJK-containing posts, with counts."""
+    counts: Counter = Counter()
+    for post in posts:
+        text = post_text(post)
+        if not text or not CJK_RUN_RE.search(text):
+            continue
+        for term in LATIN_TERM_RE.findall(text):
+            if len(term) < 2:
+                continue
+            counts[term] += 1
+    return [{"term": term, "count": count} for term, count in counts.most_common(limit)]
+
+
+def verbatim_boundaries(posts: List[Dict[str, Any]], limit: int = 10) -> Dict[str, Any]:
+    """Verbatim first and last sentences from the highest-engagement posts."""
+    openers: List[Dict[str, Any]] = []
+    closers: List[Dict[str, Any]] = []
+    seen_open: set = set()
+    seen_close: set = set()
+    for post in sorted(posts, key=engagement_score, reverse=True):
+        text = post_text(post)
+        if not text:
+            continue
+        sentences = split_sentences(text)
+        if not sentences:
+            continue
+        first = sentences[0].strip()
+        last = sentences[-1].strip()
+        if first and first not in seen_open and len(openers) < limit:
+            seen_open.add(first)
+            openers.append({"id": post.get("id"), "score": engagement_score(post), "sentence": first[:160]})
+        if last and last not in seen_close and len(closers) < limit:
+            seen_close.add(last)
+            closers.append({"id": post.get("id"), "score": engagement_score(post), "sentence": last[:160]})
+    return {"first_sentences": openers, "last_sentences": closers}
+
+
+def lexicon(posts: List[Dict[str, Any]]) -> Dict[str, Any]:
+    boundaries = verbatim_boundaries(posts)
+    return {
+        "distinctive_ngrams": distinctive_ngrams(posts),
+        "sentence_final_particles": particle_stats(posts),
+        "embedded_english_terms": embedded_english_terms(posts),
+        "verbatim_openers": boundaries["first_sentences"],
+        "verbatim_closers": boundaries["last_sentences"],
+        "instruction": (
+            "distinctive_ngrams, sentence_final_particles, and embedded_english_terms are real "
+            "frequency counts (not count=1 noise). verbatim_openers/closers are copy-anchor "
+            "sentences from the highest-engagement posts. `/voice` writes these into "
+            "brand_voice.md as the Signature Words inventory; `/draft` treats them as a checklist."
+        ),
     }
 
 
@@ -539,7 +706,7 @@ def shared_meta(tracker_path: Path, posts: List[Dict[str, Any]]) -> Dict[str, An
     text_count = sum(1 for post in posts if post_text(post))
     metric_count = sum(1 for post in posts if engagement_score(post) > 0)
     return {
-        "schema_version": "2.2.1",
+        "schema_version": "2.3.0",
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "source_tracker": tracker_path.name,
         "source_tracker_hash": tracker_hash(tracker_path),
@@ -580,6 +747,7 @@ def build_voice_fingerprint(tracker_path: Path) -> Dict[str, Any]:
                 "phrases": phrase_inventory(high_posts),
             },
         },
+        "lexicon": lexicon(posts),
         "temporal_shift": temporal_shift(posts),
         "cognitive_layer_seed": {
             "belief_candidate_sentences": belief_candidates(posts),
@@ -629,6 +797,50 @@ def render_inventory_table(items: List[Dict[str, Any]]) -> List[str]:
     return lines
 
 
+def render_lexicon(lex: Dict[str, Any]) -> List[str]:
+    lines: List[str] = ["", "## Lexicon (Signature Words, Particles, Code-Switching)"]
+    ngrams = lex.get("distinctive_ngrams", [])
+    if ngrams:
+        lines.extend([
+            "",
+            "### Distinctive CJK n-grams",
+            "| N-gram | Frequency | Posts |",
+            "|---|---:|---:|",
+        ])
+        for row in ngrams[:20]:
+            lines.append(f"| `{row['gram']}` | {row['tf']} | {row['df']} |")
+    else:
+        lines.extend(["", "### Distinctive CJK n-grams", "- No n-gram cleared the document-frequency threshold. Corpus may be too small or too varied."])
+    particles = lex.get("sentence_final_particles", {})
+    plist = particles.get("particles", [])
+    if plist:
+        lines.extend([
+            "",
+            f"### Sentence-final particles (over {particles.get('total_sentences', 0)} sentences)",
+            "| Particle | Count | Per 100 sentences |",
+            "|---|---:|---:|",
+        ])
+        for row in plist[:15]:
+            lines.append(f"| `{row['particle']}` | {row['count']} | {fmt_value(row['per_100_sentences'])} |")
+    else:
+        lines.extend(["", "### Sentence-final particles", "- No sentence-final particles detected in this corpus."])
+    terms = lex.get("embedded_english_terms", [])
+    if terms:
+        lines.extend(["", "### Embedded English / Latin terms"])
+        lines.append("- " + ", ".join(f"`{term['term']}` ({term['count']})" for term in terms[:20]))
+    openers = lex.get("verbatim_openers", [])
+    if openers:
+        lines.extend(["", "### Verbatim opener examples (highest engagement)"])
+        for row in openers[:8]:
+            lines.append(f"- `{row.get('id') or 'unknown'}` (score {row.get('score')}): {row.get('sentence')}")
+    closers = lex.get("verbatim_closers", [])
+    if closers:
+        lines.extend(["", "### Verbatim closer examples (highest engagement)"])
+        for row in closers[:8]:
+            lines.append(f"- `{row.get('id') or 'unknown'}` (score {row.get('score')}): {row.get('sentence')}")
+    return lines
+
+
 def render_markdown(data: Dict[str, Any]) -> str:
     meta = data["_meta"]
     all_voice = data["voice_fingerprint"]["all_posts"]
@@ -674,6 +886,7 @@ def render_markdown(data: Dict[str, Any]) -> str:
     lines.extend(render_inventory_table(all_voice["ending_inventory"]))
     lines.extend(["", "## High-Engagement Opening Inventory"])
     lines.extend(render_inventory_table(high_voice["opening_inventory"]))
+    lines.extend(render_lexicon(data.get("lexicon", {})))
     lines.extend(["", "## Cognitive Layer Seed"])
     candidates = data["cognitive_layer_seed"]["high_engagement_belief_candidate_sentences"][:20]
     if candidates:

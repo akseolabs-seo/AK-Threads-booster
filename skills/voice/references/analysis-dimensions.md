@@ -110,12 +110,16 @@ Use deterministic counts from the fingerprint for mechanical features. Use model
 
 Build a concrete, countable inventory — this is what makes `/draft` output recognizable.
 
-- Top 15–20 content words or short phrases that appear disproportionately often (with counts)
-- Opener phrases (first 3–5 words of posts)
-- Closer phrases (last 3–5 words of posts)
-- Transition words the user actually uses (vs ones they avoid)
-- Function words / tics that are part of the voice (e.g., "其實", "說真的", "老實說", "honestly", "look,")
-- Punctuation signatures ("!", "?", "…", emoji — and when)
+**Source the counts from the `lexicon` block of `compiled/voice_fingerprint.json` / `.md`, not from raw whole-run tokens.** Chinese has no spaces, so a contiguous CJK run counts as one token; the old `phrases.content_words` list is noise for Chinese (count=1). Use the lexicon instead:
+
+- `lexicon.distinctive_ngrams` — top character 2/3/4-grams by frequency, with `tf` (term frequency) and `df` (how many posts). These are the real recurring phrases (e.g. `說真的我`, `其實我`). List the top 15–20 with counts.
+- `lexicon.sentence_final_particles` — per-particle count and `per_100_sentences` (e.g. 啦 / 欸 / 吧 / 喔). Sentence-final particles are the strongest discriminative signal for a personal Chinese voice; always report them when present.
+- `lexicon.embedded_english_terms` — the actual Latin-script terms the user keeps in English inside Chinese (e.g. `LCP`, `SEO`, `E-E-A-T`), with counts. Record these verbatim; `/draft` should keep them in English too.
+- `lexicon.verbatim_openers` / `lexicon.verbatim_closers` — real first/last sentences from the highest-engagement posts. Quote 3–5 as reusable opener/closer templates.
+- Transition words the user actually uses (`phrases.transition_words`) vs ones they avoid.
+- Punctuation signatures (`phrases.punctuation`: "!", "?", "…", emoji — and when).
+
+For non-CJK (English/Latin) voices, `phrases.content_words` remains meaningful; use it alongside the lexicon.
 
 ## 2.13 Cultural and Linguistic Register
 

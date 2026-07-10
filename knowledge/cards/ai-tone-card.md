@@ -30,6 +30,18 @@ Use this for `lite` and `standard` runtime. Load `knowledge/ai-detection.md` onl
 - Medium: 1 definite or 3-5 possible items.
 - High: 2+ definite patterns, or the whole structure reads templated.
 
+## Voice Whitelist (check before flagging)
+
+A pattern that is **confirmed in the user's own high-engagement posts is the user's voice, not AI tone** — do not flag it. The whitelist source is the voice fingerprint: `brand_voice.md` → Voice Fingerprint / lexicon (distinctive n-grams, sentence-final particles, verbatim openers/closers, engagement-validated quirks), or `compiled/voice_fingerprint.json` when `brand_voice.md` is thin.
+
+This especially exempts the "Possible AI-Tone Patterns" above when they are engagement-validated:
+
+- Repeated rhetorical questions → not a flag if the user's high-engagement posts use them.
+- Even paragraph lengths → not a flag if that is the user's measured rhythm.
+- Philosophical ending → not a flag if the user's high-engagement closers do this.
+
+Flag these only when they do **not** match the fingerprint. When no fingerprint is available, treat them as "possible" and say the whitelist could not be checked. In `/draft`, this whitelist protects the user's quirks through the Reduce-AI-Tone pass and the final Voice Fidelity Gate.
+
 ## Report Discipline
 
 Flag only materially noticeable patterns. Do not rewrite unless the user explicitly asks. Name the sentence or phrase that triggered the flag.

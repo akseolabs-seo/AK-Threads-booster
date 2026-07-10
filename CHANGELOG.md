@@ -2,6 +2,24 @@
 
 What changed in AK體, in plain language.
 
+## 2026-07-10 - 品牌聲音保真度修復：中文詞彙抽取、範例驅動起草、最終聲音守門
+
+`/draft` 產出「不像用戶本人」的三個已驗證根因，全部修掉：
+
+- **根因 A — 抽取器對中文壞掉（`scripts/build_voice_distillation.py`）**：中文沒有空格，`WORD_RE` 把整串 CJK 當成一個 token，導致「Signature Words」全是 count=1 噪音，且完全沒有 n-gram、沒有語氣詞、opener/closer 用字元切片。新增 Chinese-aware 抽取層：
+  - `distinctive_ngrams`：CJK 字元 2/3/4-gram，帶 tf（詞頻）+ df（出現貼文數），過濾門檻 ≥3 篇（小語料用 ~10%），全停用詞 gram 抑制，依詞頻排名。
+  - `sentence_final_particles`：句尾語氣詞（啦 欸 吧 喔 啊 耶 嘛 齁 咧…）計數，正規化為每 100 句頻率——這是中文個人聲音最強的辨識信號。
+  - `verbatim_openers` / `verbatim_closers`：從最高互動貼文取真正的首句/末句當可複用範本。
+  - `embedded_english_terms`：捕捉嵌在中文裡的英文詞（LCP、SEO、E-E-A-T…）實際清單與計數，取代原本只存布林比率。
+  - 全部集中在新的 `lexicon` 頂層區塊，同步寫進 `.json` / `.md`。`templates/compiled-memory-schema.json`、`skills/voice/references/file-template.md`、`analysis-dimensions.md` 更新，讓 `/voice` 寫入真實 lexicon 而非 count=1 噪音。schema_version bump 2.2.1 → 2.3.0（`build_voice_distillation.py`、`build_compiled_memory.py`、schema 文件同步）。
+  - 新增測試 `scripts/tests/test_voice_distillation.py`（8 篇合成中文貼文，驗證植入的 n-gram、語氣詞、嵌入詞、真實 opener 都被抓到），11 個 case 全過。
+- **根因 B — `/draft` 用形容詞而非範例作文（`skills/draft/SKILL.md`）**：舊 Step 4 叫模型「套用開場模式、語氣錨點…」的抽象指令，把最豐富的逐字素材 `compiled/exemplar_bank.md` 降到第 8 優先「低 token 備援」。改成：生成前先載入 3–5 篇完整逐字貼文（互動加權 + 至少 1 篇近期）當 few-shot 範例，指示「照這些的寫法寫」——句長、語氣詞、斷行節奏、開場收尾；指紋 lexicon 降為檢查清單而非生成器。`exemplar_bank.md` 升為一級構成素材。
+- **根因 C — 聲音檢查跑在通用改寫之前，AI-tone 閘門抹掉用戶真實特徵**：在 algorithm/psychology/AI-tone 三個通用改寫之後，新增最終 **Voice Fidelity Gate**：對照 2–3 篇載入的範例，檢查句長、語氣詞是否消失、開場是否變成通用網紅腔、emoji 率、單行段落比、lexicon 命中；漂移就做最後一次 for-voice 改寫。此閘門與演算法紅線閘門同級（紅線擋不安全內容、聲音閘門擋不像本人），兩者不衝突——聲音改寫必須留在紅線內。另加**白名單機制**：在 `ai-tone-card.md` 與 `knowledge/ai-detection.md` 註明——在用戶自己高互動貼文中被證實的模式（反問句、平均段長、哲理收尾等）是本人聲音、豁免 AI-tone 標記，指紋是白名單來源。
+
+版本：`SKILL.md` 版號本階段不動，留給 Phase 5 統一 bump。
+
+---
+
 ## 2026-07-10 - 演算法知識庫大更新：修正連結紅線、改寫觸及模型、加入操作者觀察通道
 
 知識庫先前凍結在 2026-03，其中一條規則已經有害。這次依新的證據層級（操作者第一手觀察 > 官方聲明 > 產業媒體 > 歷史/洩露資料）全面更新：

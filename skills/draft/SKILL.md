@@ -72,11 +72,16 @@ Load in this order: `brand_voice.md` if present → `compiled/voice_fingerprint.
 2. `brand_voice.md` → `## Cognitive Core` — use this to choose stance, judgment frame, and argument shape
 3. `brand_voice.md` → `## /draft Quick-Reference Pack` — use this for opening, ending, voice anchors, and checklists
 4. `brand_voice.md` → `## Anti-Voice / Forbidden Zone` — do not cross hard rules; treat candidate rules as warnings
-5. `brand_voice.md` → `## Voice Fingerprint` and other generated sections — strong but not absolute
+5. `brand_voice.md` → `## Voice Fingerprint` and lexicon (distinctive n-grams, sentence-final particles, embedded terms, verbatim openers/closers) and other generated sections — strong but not absolute
 6. `compiled/voice_fingerprint.md` / `.json` — low-token deterministic fallback when `brand_voice.md` lacks the new sections or looks stale
 7. `style_guide.md` — baseline fallback
-8. `compiled/exemplar_bank.md` + `compiled/recent_window.md` — low-token pattern reference
-9. Targeted recent high-performing posts from the tracker — use only when compiled memory is missing, stale, or insufficient
+8. Targeted recent high-performing posts from the tracker — use only when compiled memory is missing, stale, or insufficient
+
+The list above is the **conflict-resolution order for stylistic instructions**. It is not the source of the actual writing texture. Verbatim exemplars are a separate, first-class input:
+
+- `compiled/exemplar_bank.md` — **required composition material, not a low-priority fallback.** These are complete, engagement-weighted verbatim posts. Step 4 loads 3–5 of them as few-shot exemplars and writes the new post the way they were written. Models imitate real text far better than they follow adjective lists, so the exemplars drive texture while the fingerprint lexicon acts as a checklist.
+- `compiled/recent_window.md` — supplies at least one recent verbatim post so the exemplars reflect current, not stale, voice.
+- Fallbacks when `exemplar_bank.md` is missing: `source_excerpt_index` in `brand_voice.md` / `voice_fingerprint`, then `posts_by_date.md` / targeted recent+high-performing posts from the tracker.
 
 Never override a Manual Refinement with a generated-section signal. If they conflict, Manual Refinements win — mention the conflict to the user in Step 3c.
 
@@ -109,15 +114,33 @@ Follow `references/research-fact-check.md`:
 
 Before drafting, apply `knowledge/_shared/next-move-engine.md` when available. Name the chosen move in the user's language, make sure it strengthens a specific S signal, and make sure it avoids the relevant R risks. Do not call the move a formula and do not force a template.
 
-**Brand Voice Alignment** — first apply the user's Cognitive Core: stance, judgment frame, and belief boundaries. Then apply the Quick-Reference Pack: opening pattern, ending pattern, voice anchors, and forbidden-zone checklist. Use natural catchphrases only when they fit; match pronoun habits, paragraph rhythm, register, and pacing. Prefer `brand_voice.md` over generic imitation.
+**Compose from exemplars, not adjectives (do this BEFORE generating).** Load 3–5 complete verbatim posts and hold them in front of you as few-shot models while you write:
 
-**Calibration Pair Check** — when `brand_voice.md` includes `## Calibration Pairs`, compare the draft against those pairs before delivery. The draft should be closer to the source-backed good examples than to the generic bad examples. Do not copy the source examples verbatim.
+- Source them from `compiled/exemplar_bank.md`. Pick engagement-weighted posts and include at least one recent post (cross-check `compiled/recent_window.md`). Prefer posts near this draft's topic/format when available.
+- Fallback if `exemplar_bank.md` is missing: `source_excerpt_index` in `brand_voice.md` / `voice_fingerprint.md`, then `posts_by_date.md` or targeted recent + high-performing posts from the tracker.
+- Keep the cost bounded: 3–5 posts, never the whole bank.
+- Instruction to yourself: **write the new post the way these were written** — sentence length, sentence-final particles, line-break rhythm, opener style, closer style, emoji rate, register. Imitate the texture of the real posts. Do not copy their content or reuse their specific facts.
+- The fingerprint lexicon (distinctive n-grams, particles, embedded English terms, verbatim openers/closers) is a **checklist to verify against**, not the generator. The exemplars drive the writing; the lexicon confirms the signature features are present.
+- First apply the user's Cognitive Core (stance, judgment frame, belief boundaries) to decide *what* to argue; let the exemplars decide *how* it sounds.
+
+**Calibration Pair Check** — when `brand_voice.md` includes `## Calibration Pairs`, compare the draft against those pairs. The draft should be closer to the source-backed good examples than to the generic bad examples. Do not copy the source examples verbatim. (This is a mid-sequence check; the final Voice Fidelity Gate below is the last-line defense.)
 
 **Algorithm Alignment** — load canonical red-lines from `knowledge/_shared/red-lines.md` (Glob `**/knowledge/_shared/red-lines.md`) plus `knowledge/cards/algorithm-card.md` in low-token runtime. Before delivering, self-check against the Round 1 table (R1–R7, R10, R11) and the Round 2 stacking rule (R12). If the draft would trigger any Round 1 red line, **do not deliver** — revise first. Never warn and ship anyway. For Round 2 risks (topic freshness, low stranger-fit, low shareability), minimize rather than eliminate; surface any remaining risk in the Step 5 delivery note.
 
 **Psychology Application** — use `psychology-card.md` by default to shape hook type, emotional arc, trust-building moments, and comment-trigger design. Use the full psychology knowledge base only in `deep` mode or when the card is not enough.
 
-**Reduce AI Tone** — use `ai-tone-card.md` by default. Vary paragraph length, avoid fixed AI phrases, avoid over-polished symmetry, avoid stacked quotable lines, avoid philosophical endings, leave some natural roughness.
+**Reduce AI Tone** — use `ai-tone-card.md` by default. Vary paragraph length, avoid fixed AI phrases, avoid over-polished symmetry, avoid stacked quotable lines, avoid philosophical endings, leave some natural roughness. **Whitelist:** patterns that are confirmed in the user's own high-engagement posts (present in the voice fingerprint lexicon / opener data — e.g. the user really does use rhetorical questions, particle-heavy endings, or even paragraph lengths) are the user's voice, not AI tone. Do not strip an engagement-validated quirk to satisfy a generic AI-tone rule; the fingerprint is the whitelist source.
+
+**Voice Fidelity Gate (final pass, after the algorithm/psychology/AI-tone rewrites).** The three rewrites above are generic and can sand off the user's voice — especially particles and rhythm. Re-check the finished draft against 2–3 of the loaded exemplars on concrete fingerprint axes:
+
+- average sentence length vs the exemplars' range
+- sentence-final particle presence (did 啦/欸/吧/喔… disappear?)
+- opener type (did it drift to a generic-influencer opener?)
+- emoji rate
+- single-line-paragraph ratio
+- lexicon hits (do the user's distinctive n-grams / embedded English terms appear?)
+
+If the draft drifted (particles vanished, sentences went uniformly long, opener turned generic), **revise for voice as the last pass.** This gate has **equal rank with the algorithm red-line gate**: the red-line gate blocks delivery on safety/suppression grounds; the Voice Fidelity Gate blocks delivery on "doesn't sound like the user" grounds. The two never conflict — the voice revision must stay inside the red lines and must not re-introduce any Round 1 violation. If sounding like the user would require crossing a red line, keep the red line and note the tension in the delivery note.
 
 ### Step 5: Deliver
 

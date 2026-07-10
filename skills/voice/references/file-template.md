@@ -68,7 +68,12 @@ Never overwrite a non-empty Manual Refinements section. This rule has no excepti
 [Analysis + original text evidence]
 
 ## Signature Words and Phrase Inventory
-[Counted list of recurring words/phrases, openers, closers, punctuation tics]
+[From compiled/voice_fingerprint.json `lexicon` block. For Chinese voices use `distinctive_ngrams` (character 2/3/4-grams with tf/df) — NOT raw content_words, which are count=1 noise for CJK. Include:
+- Top 15-20 distinctive n-grams with counts
+- Sentence-final particles (啦 / 欸 / 吧 / 喔 …) with per-100-sentence rates — mark which are engagement-validated (appear in high-engagement posts)
+- Embedded English/Latin terms kept in English (LCP, SEO, E-E-A-T) with counts
+- 3-5 verbatim opener sentences and 3-5 verbatim closer sentences from the highest-engagement posts
+- Punctuation tics]
 
 ## Cultural and Linguistic Register
 [Analysis + original text evidence]
@@ -92,7 +97,10 @@ Never overwrite a non-empty Manual Refinements section. This rule has no excepti
 [Claims, stances, or authority positions that /draft should not assume without user confirmation.]
 
 ## Voice Fingerprint
-[Deterministic voice features from compiled/voice_fingerprint.md: rhythm, opening/ending inventory, signature phrases, punctuation, code-switching, comment-reply patterns.]
+[Deterministic voice features from compiled/voice_fingerprint.md: rhythm, opening/ending inventory, lexicon (distinctive n-grams, sentence-final particles, embedded Latin terms, verbatim openers/closers), punctuation, code-switching, comment-reply patterns.]
+
+### Engagement-Validated Quirks
+[Patterns confirmed in the user's own high-engagement posts — from the lexicon and high_engagement_posts inventories. Flag these explicitly: they are the whitelist that exempts the user's real habits (e.g. rhetorical questions, particle-heavy endings, even paragraph lengths) from /draft's AI-tone gate. Include counts and source IDs.]
 
 ### Engagement-Weighted Patterns
 [Patterns that appear in high-engagement posts, with counts and source IDs.]
