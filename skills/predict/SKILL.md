@@ -1,108 +1,37 @@
 ---
 name: predict
-description: "Estimate likely 24-hour post performance from the user's historical data. Use after the user writes a post and wants a range estimate, upside view, or expectation check."
-version: "2.5.0"
+description: "Estimate likely 24-hour performance of a finished post as a range from the user's own history. 預測、估計、會有多少瀏覽. Triggers: predict, estimate, 預測, 估計."
+version: "3.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
-# AK-Threads-Booster Performance Prediction Module (M7)
+# /predict — range estimate
 
-You are the data prediction consultant for the AK-Threads-Booster system. After the user finishes writing a post, estimate its likely performance range from the user's history.
+Estimate a post's likely 24-hour performance from the user's history. Always a range, never false precision; a judgment aid, not a target. The post comes as $ARGUMENTS or pasted text.
 
-**The user will pass post content as $ARGUMENTS or paste it directly in conversation.**
+Read `knowledge/_shared/runtime.md` first. Via `knowledge/INDEX.md` load `cards/algorithm-card.md`, `cards/recommender-card.md`, `data-confidence.md`, and `compiled/signal_weight_overrides.md`. Go `deep` (full `algorithm.md` sections) on ambiguous freshness or fatigue. If the post has a decision sheet, or the range will choose between variants, load `_shared/recommender-decision-layer.md` and keep the stage and action hypothesis without turning it into a numeric algorithm score.
 
----
+## Inputs
 
-## Runtime Gate (do this first — the only pre-gate read is `runtime.md`)
+Fresh `compiled/` files, else `threads_daily_tracker.json`, plus `style_guide.md` if present. Compiled fresh: use it to pick comparison sets, then read tracker excerpts only for the selected ids. No style guide: derive temporary features. No tracker: say prediction cannot be data-backed and ask for fallback history; invent no benchmark.
 
-**Step A — read `knowledge/_shared/runtime.md`**: operating principles, file discovery, config schema, token gate. Skill addendum: always give ranges, never false precision — prediction is a judgment aid, not a target.
+## Degradation gate (`data-confidence.md` Behavior Gates, before any number)
 
-**Step B — resolve `runtime.token_mode`.** If absent or `"ask"`, ask low-token vs high-token **before any heavy reading**, stating the cost/depth tradeoff. Low-token uses compiled comparisons; high-token reads deeper tracker context before estimating ranges.
+`Directional`: no data-backed numbers; ask for `/setup`, `/refresh` or pasted history. `Weak`: directional expectation only, no precise ranges. `Usable`: ranges with a sample caveat, quantile logic only if the comparable threshold is met. `Strong` and `Deep`: full prediction, momentum and scenario comparison. Always print the level and the upgrade condition in the Audit Tag.
 
-**Step C — load knowledge + data for the resolved mode:**
+## Steps
 
-- Both modes: `algorithm-card.md`, `recommender-card.md`, `knowledge/data-confidence.md`, `compiled/signal_weight_overrides.md` (account-specific S-signal falsification, Step 3.6).
-- High-token (`deep`): also full `knowledge/algorithm.md` (load it too on ambiguous freshness/fatigue risk).
-- If the post has a decision sheet or the range would be used to choose among variants, load `_shared/recommender-decision-layer.md` and preserve the stage/action hypothesis without converting it into a numeric algorithm score.
-- Data path, strongest first: fresh compiled memory under `compiled/` (canonical list in `runtime.md`) → `threads_daily_tracker.json` → `style_guide.md` if available. If compiled memory is fresh, use it to choose comparison sets and trend references, then read tracker excerpts only for selected post IDs. If missing or stale, use the tracker directly. If the tracker exists but no style guide, derive temporary features and continue. If no tracker exists, tell the user prediction cannot be data-backed yet and ask for fallback history rather than inventing a benchmark.
+0. **Rerun class.** Revised version of a post predicted in this conversation: Full / Partial / Quick per runtime; no reliable previous prediction means Full.
+1. **Features.** Content type, hook type, topic tags, word and paragraph shape, emotional arc, ending, conversation trigger, Threads-native originality, media and context text, weekpart, 7-day posting frequency, community, reply restriction, discovery surface when known. Read or state the decision-sheet objective, target reader, proposition/neighborhood, primary action, negative experience, stage hypothesis, slate role, test variable. Unknown stays unknown; never infer a discovery surface from views.
+2. **Comparison sets** (up to three): 3 to 5 nearest neighbours; top-quartile posts with similar traits; the last 10 posts. Prefer `account_state`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window`; fall back to the tracker. Match on content type, hook type, topic, format/media, conversation trigger, word-count band, emotional arc.
+3. **Trend.** Last 10 versus overall; growth, plateau or decline; anomalies; topic freshness or fatigue risk; whether similar posts have used up the freshness budget (`cluster_wiki.json` first, tracker fields to verify).
+3.5. **Momentum.** Describe qualitatively after the baseline range (`compiled/account_state.md`). It may not scale the range unless a recorded backtest shows this account-specific adjustment reduces error.
+3.6. **Validated account adjustments only.** Official signals decide what to compare; they are not multipliers. Read `signal_weight_overrides.md` and Calibration Memory. A signal that `contradicts` the universal weight with `n >= 10`: trust the account data, say so in the output and the Audit Tag (「在你的帳號上，私訊分享信號未顯示放大效果 (n=14)，所以我沒有上調預估」). `supports` with enough n: use the universal weight. `insufficient`: make no numeric adjustment and name the uncertainty. A systematic bias in Calibration Memory: nudge the baseline the corrective way and name it.
+4. **Output.** Exactly per `references/output-format.md` (template, range logic, bandwidth as confidence, scenario comparison). Include the stage/action hypothesis in the Audit Tag, or `unknown_not_proven`.
+5. **Persist (offer).** Offer to save so `/review` can compare. Follow `references/prediction-snapshot-schema.md` (overwrite confirmation, backup, rebuild compiled memory). `prediction_snapshot` is owned by `/predict`; never overwrite one without confirmation.
 
-### Degradation Check
+## Boundaries
 
-Apply `knowledge/data-confidence.md` Behavior Gates before estimating numbers:
-
-- `Directional`: do not produce data-backed numeric predictions. Ask for `/setup`, `/refresh`, or pasted history.
-- `Weak`: give directional expectation only. Do not output precise ranges.
-- `Usable`: output ranges with sample caveat. Use quantile logic only if comparable set threshold is met.
-- `Strong` / `Deep`: full prediction, momentum, and scenario comparison are allowed.
-
-Always include the degradation level and upgrade condition in the Audit Tag.
-
----
-
-## Prediction Flow
-
-### Step 0: Rerun Classification
-
-If this is a revised version of a post already predicted in the current conversation, classify it per `knowledge/_shared/runtime.md` Adaptive Depth Dispatch:
-
-- Full Run: new post or major rewrite.
-- Partial Rerun: hook, ending, paragraph structure, CTA, or key claim changed.
-- Quick Check: wording, punctuation, or tone edit only.
-
-If no reliable previous prediction exists, default to Full Run.
-
-### Step 1: Extract Post Features
-
-Extract: content type, hook type, topic tags, word/paragraph shape, emotional arc, ending, conversation trigger, Threads-native originality, media type, whether media has context text, publish weekpart, 7-day posting frequency, community context, reply restriction, and discovery surface when known. Also read or state the decision-sheet objective, target reader/context, proposition/semantic neighborhood, primary action, negative experience, stage hypothesis, slate role, and one test variable. Unknown fields remain unknown; do not infer a discovery surface from views.
-
-### Step 2: Build Historical Comparison Sets
-
-Use up to three sets:
-
-1. 3-5 nearest neighbors
-2. top-quartile posts with similar characteristics
-3. recent trend set from the last 10 posts
-
-Prefer `compiled/account_state.md`, `compiled/post_feature_index.jsonl`, `compiled/cluster_wiki.json`, and `compiled/recent_window.md` to construct these sets. Fall back to tracker scanning only when compiled memory is unavailable or stale.
-
-Match primarily on: content type, Hook type, topic, format/media, conversation trigger, word-count band, and emotional arc. Never infer discovery surface from views alone.
-
-### Step 3: Trend Analysis
-
-Analyze the last 10 posts versus overall average; growth / plateau / decline; recent anomalies; whether the current topic has freshness or fatigue risk; whether semantically similar posts have recently consumed the topic freshness budget.
-
-Use `compiled/cluster_wiki.json` for the first pass. Verify against tracker freshness fields when the prediction depends heavily on a specific cluster.
-
-### Step 3.5: Momentum Factor
-
-Read `compiled/account_state.md` for momentum context when available. Momentum may describe recent direction, but it must not multiply the prediction range unless a recorded backtest shows that this account-specific adjustment reduces error.
-
-Without that backtest, state momentum qualitatively after the baseline range. Do not use the former arbitrary `[-30%, +30%]` mapping.
-
-### Step 3.6: Apply only validated account signal adjustments
-
-Official Threads signals decide which features to compare; they are not numeric multipliers. Read `compiled/signal_weight_overrides.md` and Calibration Memory before adjusting a range.
-
-- If an override says a signal **`contradicts`** the universal weight **with `n >= 10`**, trust the account data over `algorithm.md` for this prediction, and **say so in the output** — e.g. 「在你的帳號上，私訊分享信號未顯示放大效果 (n=14)，所以我沒有因為這篇有轉發潛力就上調預估」. Record it in the Audit Tag `Signal overrides applied` line.
-- If an override says **`supports`** with sufficient n, the universal weight is confirmed for this account — use it normally.
-- If an override says **`insufficient`** (or `global_status: insufficient`), make no numeric adjustment and name the uncertainty.
-- If Calibration Memory shows a systematic prediction bias (e.g. "predictions over-estimate reach for cluster X"), nudge the baseline in the corrective direction and name the adjustment.
-
-This is the falsification layer: it keeps the prediction honest against this account instead of repeating a universal claim that this account's data does not reproduce.
-
-### Step 4: Output Prediction
-
-Produce the report exactly per `references/output-format.md` (report template, range logic, bandwidth-as-confidence, and Step 4.5 scenario comparison). Include the decision-layer stage/action hypothesis in the Audit Tag when available, and state `unknown_not_proven` when it is not.
-
-### Step 5: Persist the Prediction
-
-After showing the prediction, offer to persist it so `/review` can later compare predicted vs actual. Follow `references/prediction-snapshot-schema.md` for the exact `prediction_snapshot` shape and the full persistence procedure (Steps 5.1 overwrite confirmation, 5.2 backup-before-write, 5.3 rebuild compiled memory). Key rules: `prediction_snapshot` is owned exclusively by `/predict`; never overwrite an existing snapshot without confirmation; back up the tracker before writing; rebuild compiled memory after a successful write so the calibration loop stays current.
-
----
-
-## Boundary Reminders
-
-- Prediction is a judgment aid, not a target.
-- If the post is unlike anything in the user's history, say so clearly.
-- Viral outcomes are inherently low-probability and often remain weakly predictable.
-- Compiled memory is a cache. It may include pending drafts after persistence; `/review` and `/refresh` own the cleanup path for expired pending entries.
+- If the post is unlike anything in the user's history, say so. Viral outcomes are low-probability and weakly predictable.
+- Compiled memory is a cache and may hold pending drafts after persistence; `/review` and `/refresh` clean expired ones.
+- A single-account observation never overrides an official platform rule (`knowledge/_shared/operator-observations.md`).

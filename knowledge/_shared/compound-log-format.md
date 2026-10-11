@@ -34,7 +34,7 @@ Only when **the user explicitly confirms** a skill-level miss. Examples:
 
 - User says "your /analyze told me to drop claim X, but after publishing it turned out keeping it would have helped."
 - User says "the freshness gate said Green but the topic was already saturated — I should have been warned."
-- User says "the brand_voice Manual Refinements didn't catch this drift, please add a rule."
+- User says "the brand_voice notes / never-list didn't catch this drift, please add a rule."
 
 Do **not** write entries based on the sub-skill's own guess that it did something wrong. Every entry must trace to a clear user signal in the conversation. `/review` is prohibited from fabricating learnings.
 
@@ -65,7 +65,7 @@ One JSON object per line, newline-terminated. All fields required unless marked 
 - `false_positive` — sub-skill flagged a problem that wasn't a problem (e.g. R1 triggered on a phrase that wasn't engagement bait).
 - `false_negative` — sub-skill missed a problem that was there (e.g. a hook/body mismatch slipped through).
 - `rule_gap` — existing rule is ambiguous or absent; sub-skill's behavior was technically compliant but the user disagrees with the outcome.
-- `voice_drift` — output drifted from `brand_voice.md` Manual Refinements in a way the rules should have caught.
+- `voice_drift` — output drifted from `brand_voice.md` notes or never-list in a way the rules should have caught.
 - `freshness_miss` — freshness gate decision proved wrong post-publish.
 - `prediction_miss` — `/predict` band was systematically off in a way that suggests a rule change, not just normal noise.
 - `other` — everything else. If `other` is used more than twice for the same pattern, promote it to a new category in the next version.

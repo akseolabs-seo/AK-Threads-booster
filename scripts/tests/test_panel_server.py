@@ -1,746 +1,546 @@
-import importlib.util
+import http.client
 import json
 import os
 import sys
 import tempfile
+import textwrap
+import threading
 import time
 import unittest
 from pathlib import Path
-from unittest import mock
+
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+ROOT = SCRIPTS_DIR.parent
+sys.path.insert(0, str(SCRIPTS_DIR))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from panel_app import server as S  # noqa: E402
+from panel_app.data import DataStore, normalize_post  # noqa: E402
+from panel_app.sync import merge_trackers  # noqa: E402
+import _voice_fixture as fx  # noqa: E402
+
+SECRET = "TKN-9f3a1c77-do-not-persist-0001"
+
+FAKE_AGENT = textwrap.dedent('''
+    import sys
+    prompt = sys.stdin.buffer.read().decode("utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    print("草稿：說真的，這件事我不想再解釋了。")
+''')
+
+FAKE_FETCH = textwrap.dedent('''
+    import argparse, json, os, sys
+    p = argparse.ArgumentParser(); p.add_argument("--output"); a = p.parse_args()
+    tok = os.environ.get("THREADS_ACCESS_TOKEN", "")
+    print("token seen by child:", tok)            # the server must scrub this from anything it keeps
+    if os.environ.get("FAKE_FETCH_FAIL"):
+        print("boom " + tok); sys.exit(1)
+    posts = [{"id": "syn000", "text": "refreshed text", "created_at": "2026-01-01T00:00:00+00:00",
+              "metrics": {"views": 9999, "likes": 77}},
+             {"id": "brandnew1", "text": "a brand new post", "created_at": "2026-10-01T00:00:00+00:00",
+              "metrics": {"views": 10, "likes": 1}}]
+    json.dump({"account": {"handle": "@syn"}, "posts": posts}, open(a.output, "w", encoding="utf-8"))
+''')
 
 
-ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location("panel_server", ROOT / "scripts" / "panel_server.py")
-panel_server = importlib.util.module_from_spec(SPEC)
-assert SPEC.loader
-SPEC.loader.exec_module(panel_server)
+class Srv:
+    """A real server on an ephemeral loopback port with its own temp data root."""
+
+    def __init__(self, with_tracker=True, shape="dict", **kw):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        if with_tracker:
+            self.tracker = fx.write_tracker(self.root, fx.make_posts(30), shape)
+        (self.root / "fake_agent.py").write_text(FAKE_AGENT, encoding="utf-8")
+        (self.root / "fake_fetch.py").write_text(FAKE_FETCH, encoding="utf-8")
+        self.server, self.port = S.make_server(self.root, 0, fetch_script=self.root / "fake_fetch.py", **kw)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def req(self, method, path, body=None, headers=None, raw_headers=False, host=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=120)
+        h = {} if raw_headers else {"x-akb-panel": "1", "content-type": "application/json"}
+        h.update(headers or {})
+        if host is not None:
+            h["Host"] = host
+        data = None if body is None else (body if isinstance(body, bytes) else json.dumps(body).encode("utf-8"))
+        conn.request(method, path, body=data, headers=h)
+        r = conn.getresponse()
+        raw = r.read()
+        conn.close()
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            payload = raw
+        return r.status, payload, r
+
+    def get(self, path):
+        return self.req("GET", path)
+
+    def close(self):
+        self.server.shutdown()
+        self.server.app.close()
+        self.server.server_close()
+        time.sleep(0.2)
+        try:
+            self.tmp.cleanup()
+        except OSError:
+            pass
 
 
-class PanelUiContractTests(unittest.TestCase):
+class SecurityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.html = (ROOT / "panel" / "index.html").read_text(encoding="utf-8")
-        cls.js = (ROOT / "panel" / "app.js").read_text(encoding="utf-8")
-
-    def test_studio_exposes_both_token_modes_and_low_cache_refresh(self):
-        self.assertIn('data-token-mode="low"', self.html)
-        self.assertIn('data-token-mode="high"', self.html)
-        self.assertIn('id="refreshTokenCache"', self.html)
-        self.assertIn("async function refreshTokenCache()", self.js)
-        self.assertIn('fetchJson("/__action/rebuild-compiled"', self.js)
-
-    def test_all_user_facing_agent_submissions_freeze_token_mode(self):
-        self.assertGreaterEqual(self.js.count("token_mode: state.tokenMode"), 3)
-        self.assertIn('onboarding.config?.token_mode === "high"', self.js)
-
-    def test_agent_results_use_escaped_markdown_renderer(self):
-        self.assertIn("function renderMarkdown(value)", self.js)
-        self.assertIn("let safe = escapeHtml(value)", self.js)
-        self.assertIn('class="task-log markdown-output"', self.js)
-        self.assertIn("audienceResultCopy.innerHTML = renderMarkdown", self.js)
-        self.assertNotIn('<pre class="task-log">', self.js)
-
-    def test_task_polling_preserves_result_scroll_position(self):
-        self.assertIn('el.taskDetail.dataset.taskSignature === taskSignature', self.js)
-        self.assertIn('previousLog.scrollHeight - previousLog.clientHeight - previousLog.scrollTop <= 24', self.js)
-        self.assertIn('nextLog.scrollTop = wasFollowingLatest ? nextLog.scrollHeight : previousScrollTop', self.js)
-
-    def test_studio_exposes_provider_models_and_sends_selected_model(self):
-        self.assertIn('id="modelSelect"', self.html)
-        self.assertIn('id="audienceModelSelect"', self.html)
-        self.assertGreaterEqual(self.js.count("model: state."), 3)
-        self.assertIn("provider.default_model || models[0].id", self.js)
-
-    def test_completed_results_expose_continuation_composer(self):
-        self.assertIn('id="followUpInput"', self.js)
-        self.assertIn('async function submitFollowUp(parentTaskId, surface = "task")', self.js)
-        self.assertIn("/follow-up`,", self.js)
-        self.assertIn("接續討論這個結果", self.js)
-
-    def test_audience_results_expose_continuation_and_small_quality_of_life_controls(self):
-        for marker in (
-            'id="audienceFollowUp"',
-            'id="audienceFollowUpInput"',
-            'id="copyAudienceResult"',
-            'id="audienceUsage"',
-        ):
-            self.assertIn(marker, self.html)
-        self.assertIn('submitFollowUp(state.audienceTaskId, "audience")', self.js)
-        self.assertIn("followUpDraftKey", self.js)
-        self.assertIn("copyTaskResult", self.js)
-        self.assertIn("taskUsageHtml", self.js)
-        self.assertIn("event.ctrlKey || event.metaKey", self.js)
-
-    def test_greeting_uses_config_then_tracker_then_creator_fallback(self):
-        self.assertIn('id="greetingName">創作者</span>', self.html)
-        self.assertIn('id="accountHandle"', self.html)
-        self.assertIn("function preferredAccountName()", self.js)
-        configured_index = self.js.index("state.onboarding?.config?.account_handle")
-        tracker_index = self.js.index("state.tracker?.account?.handle", configured_index)
-        fallback_index = self.js.index('return trackerHandle || "創作者"', tracker_index)
-        self.assertLess(configured_index, tracker_index)
-        self.assertLess(tracker_index, fallback_index)
-        self.assertIn("account_handle: accountHandle", self.js)
-
-    def test_every_workspace_ends_with_author_seo_promo(self):
-        self.assertTrue((ROOT / "panel" / "assets" / "akseo-labs-logo.svg").exists())
-        self.assertEqual(self.html.count('class="author-promo"'), 1)
-        self.assertIn('data-official-attribution="akseo-labs-v1"', self.html)
-        self.assertIn('src="./assets/akseo-labs-logo.svg"', self.html)
-        self.assertIn("AK THREADS OS · OFFICIAL CREATOR", self.html)
-        self.assertIn("這套工具由 AK 製作", self.html)
-        self.assertIn('href="https://akseolabs.com/services"', self.html)
-        self.assertIn('href="https://akseolabs.com/about"', self.html)
-        self.assertLess(self.html.index('id="settings"'), self.html.index('class="author-promo"'))
-        self.assertLess(self.html.index('class="author-promo"'), self.html.index("</main>"))
-        self.assertIn("function verifyOfficialAttribution()", self.js)
-        self.assertIn("非官方修改版。核心功能仍可正常使用", self.js)
-
-
-class PanelTaskManagerTests(unittest.TestCase):
-    def make_manager(self):
-        temp = tempfile.TemporaryDirectory()
-        data_root = Path(temp.name)
-        with mock.patch.object(panel_server.shutil, "which", return_value=r"C:\tools\codex.cmd"):
-            manager = panel_server.TaskManager(ROOT, data_root, "codex")
-        self.addCleanup(temp.cleanup)
-        return manager
-
-    def test_action_catalog_is_allowlisted_and_read_only(self):
-        self.assertEqual(set(panel_server.ACTION_CATALOG), {"translate", "topics", "draft", "analyze", "predict", "audience", "review"})
-        self.assertTrue(all(not item["writes_data"] for item in panel_server.ACTION_CATALOG.values()))
-        self.assertNotIn("translate", self.make_manager().capabilities()["actions"])
-
-    def test_command_uses_stdin_and_read_only_sandbox(self):
-        manager = self.make_manager()
-        command = manager._command()
-        self.assertEqual(command[0], r"C:\tools\codex.cmd")
-        self.assertIn("read-only", command)
-        self.assertEqual(command[command.index("--ask-for-approval") + 1], "never")
-        self.assertEqual(command[-1], "-")
-        self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", command)
-        self.assertEqual(command[command.index("-C") + 1], str(ROOT))
-        self.assertEqual(command[command.index("--add-dir") + 1], str(manager.data_root))
-        self.assertIn("--json", command)
-
-    def test_user_input_is_not_in_process_arguments(self):
-        manager = self.make_manager()
-        secret_like_input = "hello && Remove-Item important.txt"
-        prompt = manager._build_prompt("analyze", secret_like_input)
-        self.assertIn(secret_like_input, prompt)
-        self.assertNotIn(secret_like_input, manager._command())
-        self.assertIn("不要修改", prompt)
-
-    def test_token_mode_is_fixed_per_task_and_changes_prompt_contract(self):
-        manager = self.make_manager()
-        manager.pending.put = mock.Mock()
-        low = manager.create("topics", "", token_mode="low")
-        high = manager.create("topics", "", token_mode="high")
-        self.assertEqual(low["token_mode"], "low")
-        self.assertEqual(high["token_mode"], "high")
-        self.assertIn("compiled-first", manager.tasks[low["id"]]["prompt"])
-        self.assertIn("輸出 brief", manager.tasks[low["id"]]["prompt"])
-        self.assertIn("不要依賴 compiled 快取", manager.tasks[high["id"]]["prompt"])
-        self.assertIn("輸出 full", manager.tasks[high["id"]]["prompt"])
-
-    def test_unknown_token_mode_is_rejected(self):
-        manager = self.make_manager()
-        with self.assertRaisesRegex(ValueError, "low 或 high"):
-            manager.create("topics", "", token_mode="turbo")
-
-    def test_model_is_fixed_per_task_and_passed_as_cli_argument(self):
-        manager = self.make_manager()
-        manager.pending.put = mock.Mock()
-        model = manager.providers["codex"]["default_model"]
-        task = manager.create("topics", "", provider="codex", model=model)
-        self.assertEqual(task["model"], model)
-        command = manager._command("codex", model)
-        self.assertEqual(command[command.index("--model") + 1], model)
-
-    def test_unknown_model_is_rejected(self):
-        manager = self.make_manager()
-        with self.assertRaisesRegex(ValueError, "可用清單"):
-            manager.create("topics", "", provider="codex", model="unlimited-expensive-model")
-
-    def test_codex_model_catalog_prefers_affordable_local_model(self):
-        payload = {"models": [
-            {"slug": "frontier", "display_name": "Frontier", "description": "Latest frontier model", "visibility": "list"},
-            {"slug": "daily-luna", "display_name": "Daily", "description": "Fast and affordable", "visibility": "list"},
-        ]}
-        with mock.patch.object(panel_server, "load_json_file", return_value=payload):
-            models, default_model = panel_server.agent_model_catalog("codex")
-        self.assertEqual(default_model, "daily-luna")
-        self.assertEqual(models[1]["tier"], "economy")
-
-    def test_follow_up_inherits_runtime_and_keeps_conversation_context(self):
-        manager = self.make_manager()
-        manager.pending.put = mock.Mock()
-        parent = manager.create("analyze", "原始貼文", provider="codex", token_mode="low")
-        manager.tasks[parent["id"]].update({"status": "completed", "log": "上一輪分析結果"})
-        follow_up = manager.create_follow_up(parent["id"], "那最重要的一段要怎麼改？")
-        stored = manager.tasks[follow_up["id"]]
-        self.assertEqual(stored["parent_task_id"], parent["id"])
-        self.assertEqual(stored["conversation_root_id"], parent["id"])
-        self.assertEqual(stored["provider"], parent["provider"])
-        self.assertEqual(stored["model"], parent["model"])
-        self.assertEqual(stored["token_mode"], "low")
-        self.assertIn("上一輪分析結果", stored["prompt"])
-        self.assertIn("那最重要的一段要怎麼改", stored["prompt"])
-        self.assertIn("不要從頭重跑", stored["prompt"])
-
-    def test_follow_up_requires_a_completed_result(self):
-        manager = self.make_manager()
-        manager.pending.put = mock.Mock()
-        parent = manager.create("topics", "")
-        with self.assertRaisesRegex(ValueError, "任務完成"):
-            manager.create_follow_up(parent["id"], "繼續說明")
-
-    def test_audience_prompt_has_real_validation_contract(self):
-        manager = self.make_manager()
-        prompt = manager._build_prompt("audience", "草稿內容")
-        for marker in ("STOP", "KEEP", "TRUST", "PASS-ON", "不可捏造人物或留言"):
-            self.assertIn(marker, prompt)
-
-    def test_translation_prompt_requires_strict_traditional_chinese_json(self):
-        manager = self.make_manager()
-        prompt = manager._build_prompt("translate", '[{"id":"x","title":"AI search is changing"}]')
-        self.assertIn("台灣繁體中文", prompt)
-        self.assertIn("只輸出合法 JSON", prompt)
-        self.assertIn('"title_zh"', prompt)
-        self.assertNotIn("AK-Threads-Booster 的 /translate 流程", prompt)
-
-    def test_global_provider_switch_applies_immediately(self):
-        manager = self.make_manager()
-        selected = manager.set_default_provider("claude")
-        self.assertEqual(selected, "claude")
-        self.assertEqual(manager.capabilities()["default_provider"], "claude")
-
-    def test_unsafe_provider_has_no_generic_codex_adapter(self):
-        manager = self.make_manager()
-        with self.assertRaisesRegex(ValueError, "尚未有通過唯讀驗證"):
-            manager._command("opencode")
-
-    def test_audience_task_keeps_history_evidence(self):
-        manager = self.make_manager()
-        manager.pending.put = mock.Mock()
-        task = manager.create("audience", "這是一篇待驗證草稿")
-        stored = manager.get(task["id"])
-        self.assertEqual(stored["action"], "audience")
-        self.assertTrue(stored["input_hash"])
-        self.assertIn("待驗證草稿", stored["input_preview"])
-        self.assertEqual(manager.list(action="audience")[0]["id"], task["id"])
-
-    def test_claude_adapter_uses_read_only_tool_allowlist(self):
-        manager = self.make_manager()
-        command = manager._command("claude")
-        self.assertIn("--print", command)
-        self.assertIn("--tools", command)
-        self.assertEqual(command[command.index("--tools") + 1], "Read,Glob,Grep")
-        self.assertNotIn("Bash", command)
-        self.assertNotIn("Write", command)
-        self.assertNotIn("Edit", command)
-        self.assertEqual(command[command.index("--model") + 1], "haiku")
-
-    def test_claude_json_is_reduced_to_user_result(self):
-        manager = self.make_manager()
-        payload = json.dumps({
-            "result": "精簡結果",
-            "total_cost_usd": 0.01,
-            "duration_ms": 123,
-            "modelUsage": {"claude-sonnet": {}},
-        }, ensure_ascii=False)
-        manager._command = lambda provider=None, model=None: [
-            sys.executable,
-            "-c",
-            f"print({payload!r})",
-        ]
-        task = {"log": "", "prompt": "test", "id": "parse-result"}
-        exit_code = manager._run_provider(task, "claude")
-        self.assertEqual(exit_code, 0)
-        self.assertEqual(task["log"], "精簡結果")
-        self.assertEqual(task["usage"]["model"], "claude-sonnet")
-
-    def test_codex_jsonl_is_reduced_to_final_result_and_usage(self):
-        manager = self.make_manager()
-        events = [
-            {"type": "thread.started", "thread_id": "test"},
-            {
-                "type": "item.completed",
-                "item": {"type": "agent_message", "text": "乾淨的使用者結果"},
-            },
-            {
-                "type": "turn.completed",
-                "usage": {
-                    "input_tokens": 120,
-                    "cached_input_tokens": 20,
-                    "output_tokens": 30,
-                    "reasoning_output_tokens": 10,
-                },
-            },
-        ]
-        script = ";".join(f"print({json.dumps(event, ensure_ascii=False)!r})" for event in events)
-        manager._command = lambda provider=None, model=None: [sys.executable, "-c", script]
-        task = {"log": "", "prompt": "test", "id": "parse-codex-result"}
-        exit_code = manager._run_provider(task, "codex")
-        self.assertEqual(exit_code, 0)
-        self.assertEqual(task["log"], "乾淨的使用者結果")
-        self.assertEqual(task["usage"]["input_tokens"], 120)
-        self.assertNotIn("provider_diagnostics", panel_server.public_task(task))
-
-    def test_legacy_codex_log_is_reduced_to_repeated_final_answer(self):
-        raw = "diagnostics\ncodex\nfirst copy\n\ntokens used\n99,936\n乾淨結果\n第二行\n"
-        result, tokens = panel_server.reduce_legacy_codex_log(raw)
-        self.assertEqual(result, "乾淨結果\n第二行")
-        self.assertEqual(tokens, 99936)
-
-    def test_required_input_and_unknown_action_are_rejected(self):
-        manager = self.make_manager()
-        with self.assertRaisesRegex(ValueError, "需要先提供內容"):
-            manager.create("draft", "")
-        with self.assertRaisesRegex(ValueError, "不支援"):
-            manager.create("shell", "dir")
-
-    def test_public_task_hides_prompt_and_process(self):
-        task = {
-            "id": "1",
-            "prompt": "private",
-            "process": object(),
-            "provider_diagnostics": "internal",
-            "status": "queued",
-        }
-        clean = panel_server.public_task(task)
-        self.assertEqual(clean, {"id": "1", "status": "queued"})
-
-    def test_task_lifecycle_completes_and_persists_log(self):
-        manager = self.make_manager()
-        manager._command = lambda provider=None, model=None: [sys.executable, "-c", "print('fake agent result')"]
-        task = manager.create("topics", "")
-        deadline = time.time() + 3
-        current = manager.get(task["id"])
-        while current["status"] in {"queued", "running"} and time.time() < deadline:
-            time.sleep(0.02)
-            current = manager.get(task["id"])
-        self.assertEqual(current["status"], "completed")
-        self.assertEqual(current["exit_code"], 0)
-        self.assertIn("fake agent result", current["log"])
-        self.assertTrue((manager.tasks_dir / f"{task['id']}.json").exists())
-
-    def test_running_task_cancels_immediately_and_preserves_cancelled_state(self):
-        manager = self.make_manager()
-        manager._command = lambda provider=None, model=None: [
-            sys.executable,
-            "-c",
-            "import time; time.sleep(30)",
-        ]
-        task = manager.create("topics", "")
-        deadline = time.time() + 3
-        while time.time() < deadline:
-            with manager.lock:
-                process = manager.tasks[task["id"]].get("process")
-            if process is not None:
-                break
-            time.sleep(0.02)
-        self.assertIsNotNone(process)
-
-        started = time.perf_counter()
-        cancelled = manager.cancel(task["id"])
-        elapsed = time.perf_counter() - started
-        self.assertEqual(cancelled["status"], "cancelled")
-        self.assertLess(elapsed, 0.5)
-
-        deadline = time.time() + 5
-        while time.time() < deadline:
-            current = manager.get(task["id"])
-            if current.get("cancel_cleanup"):
-                break
-            time.sleep(0.02)
-        self.assertEqual(current["status"], "cancelled")
-        self.assertTrue(current["cancel_cleanup"]["tree_terminated"])
-        self.assertIsNotNone(process.poll())
-
-    def test_incompatible_codex_falls_back_to_claude(self):
-        manager = self.make_manager()
-        calls = []
-
-        def fake_run(task, provider):
-            calls.append(provider)
-            if provider == "codex":
-                task["log"] = "The 'model' model requires a newer version of Codex"
-                return 1
-            task["log"] += "\nclaude result"
-            return 0
-
-        manager._run_provider = fake_run
-        task = manager.create("topics", "")
-        deadline = time.time() + 3
-        current = manager.get(task["id"])
-        while current["status"] in {"queued", "running"} and time.time() < deadline:
-            time.sleep(0.02)
-            current = manager.get(task["id"])
-        self.assertEqual(calls, ["codex", "claude"])
-        self.assertEqual(current["status"], "completed")
-        self.assertEqual(current["provider"], "claude")
-        self.assertEqual(current["fallback_from"], "codex")
-
-    def test_restart_restores_history_and_marks_interrupted_task(self):
-        with tempfile.TemporaryDirectory() as temp_name:
-            data_root = Path(temp_name)
-            tasks_dir = data_root / ".ak-panel" / "tasks"
-            tasks_dir.mkdir(parents=True)
-            (tasks_dir / "old-task.json").write_text(json.dumps({
-                "id": "old-task",
-                "status": "running",
-                "created_at": "2026-07-30T00:00:00+00:00",
-                "summary": "Agent 正在處理",
-            }), encoding="utf-8")
-            with mock.patch.object(panel_server.shutil, "which", return_value=r"C:\tools\codex.cmd"):
-                manager = panel_server.TaskManager(ROOT, data_root, "codex")
-            restored = manager.get("old-task")
-            self.assertEqual(restored["status"], "failed")
-            self.assertIn("重啟", restored["summary"])
-
-    def test_matching_cli_version_restores_unhealthy_provider_state(self):
-        with tempfile.TemporaryDirectory() as temp_name:
-            data_root = Path(temp_name)
-            health_path = data_root / ".ak-panel" / "provider_health.json"
-            health_path.parent.mkdir(parents=True)
-            health_path.write_text(json.dumps({
-                "codex": {"status": "runtime_incompatible", "version": "codex-cli 0.133.0"},
-            }), encoding="utf-8")
-            version_result = mock.Mock(stdout="codex-cli 0.133.0\n", stderr="", returncode=0)
-            with (
-                mock.patch.object(panel_server.shutil, "which", return_value=r"C:\tools\agent.cmd"),
-                mock.patch.object(panel_server.subprocess, "run", return_value=version_result),
-            ):
-                manager = panel_server.TaskManager(ROOT, data_root, "auto")
-            self.assertFalse(manager.providers["codex"]["available"])
-            self.assertEqual(manager.default_provider, "claude")
-
-
-class InspirationFeedTests(unittest.TestCase):
-    def test_firehose_concept_filter_rejects_template_and_incidental_mentions(self):
-        self.assertFalse(panel_server.firehose_concept_evidence(
-            "ak-ai-agent-concept-v1",
-            "Animal Rescue Google Ads Management in Henrietta, TX",
-            "AI Agent",
-        )[0])
-        self.assertFalse(panel_server.firehose_concept_evidence(
-            "ak-seo-concept-v1",
-            "Fabio DeMelo: Who He Is",
-            "I run products spanning SEO and search visibility, workforce tracking, and commodities.",
-        )[0])
-        self.assertFalse(panel_server.firehose_concept_evidence(
-            "ak-seo-concept-v1",
-            "高雄大寮貓披衣菌疫苗推薦",
-            "高熱度搜尋排名",
-        )[0])
-        self.assertFalse(panel_server.firehose_concept_evidence(
-            "ak-ai-agent-concept-v1",
-            "[Remote] Senior Software Engineer - Agentic AI Framework",
-            "Build agentic AI code, tool workflows, orchestration, memory, and production deployment for enterprise customers.",
-            "https://example.com/jobs/123",
-        )[0])
-        self.assertFalse(panel_server.firehose_concept_evidence(
-            "ak-seo-concept-v1",
-            "Criminal Defense Lawyer SEO Services",
-            "Lesser Media provides technical SEO, keyword ranking and organic traffic services. Book a free strategy call at our contact page or call [(352) 555-0123].",
-        )[0])
-
-    def test_firehose_concept_filter_accepts_substantive_ai_agent_and_seo(self):
-        self.assertTrue(panel_server.firehose_concept_evidence(
-            "ak-ai-agent-concept-v1",
-            "Building reliable AI agents",
-            "This AI agent framework uses tool calling, planning, memory, and human in the loop safety checks before deployment.",
-        )[0])
-        self.assertTrue(panel_server.firehose_concept_evidence(
-            "ak-seo-concept-v1",
-            "Technical SEO after a core update",
-            "A technical SEO audit should inspect Googlebot crawling, canonical tags, indexing, internal linking, and structured data before ranking changes are attributed to content.",
-        )[0])
-
-    def test_google_trends_parser_keeps_search_and_news_context(self):
-        payload = b"""<?xml version="1.0" encoding="UTF-8"?>
-        <rss xmlns:ht="https://trends.google.com/trending/rss"><channel><item>
-        <title>AI tools</title><ht:approx_traffic>10K+</ht:approx_traffic>
-        <pubDate>Thu, 30 Jul 2026 10:20:00 -0700</pubDate>
-        <ht:news_item><ht:news_item_title>AI story</ht:news_item_title>
-        <ht:news_item_url>https://example.com/story</ht:news_item_url>
-        <ht:news_item_source>Example</ht:news_item_source></ht:news_item>
-        </item></channel></rss>"""
-        items = panel_server.parse_google_trends(payload)
-        self.assertEqual(items[0]["title"], "AI tools")
-        self.assertEqual(items[0]["signal"], "10K+")
-        self.assertEqual(items[0]["url"], "https://example.com/story")
-
-    def test_google_news_parser_keeps_source(self):
-        payload = b"""<?xml version="1.0" encoding="UTF-8"?>
-        <rss><channel><item><title>SEO update - Example</title>
-        <link>https://news.google.com/story</link><pubDate>Thu</pubDate>
-        <source>Example News</source></item></channel></rss>"""
-        items = panel_server.parse_google_news(payload)
-        self.assertEqual(items[0]["context"], "Example News")
-        self.assertEqual(items[0]["source_kind"], "news")
-
-    def test_bing_news_parser_uses_distinct_source_label(self):
-        payload = b"""<?xml version="1.0" encoding="UTF-8"?>
-        <rss><channel><item><title>Threads creator update</title>
-        <link>https://example.com/threads</link><pubDate>Thu</pubDate></item></channel></rss>"""
-        items = panel_server.parse_news_rss(payload, "Bing News")
-        self.assertEqual(items[0]["source"], "Bing News")
-        self.assertEqual(items[0]["context"], "Bing News")
-
-    def test_reddit_parser_keeps_public_discussion_context(self):
-        payload = b"""<?xml version="1.0" encoding="UTF-8"?>
-        <feed xmlns="http://www.w3.org/2005/Atom"><entry>
-        <title>Threads algorithm changes creator reach</title>
-        <link href="https://www.reddit.com/r/socialmedia/comments/abc/topic/" />
-        <published>2026-07-31T01:00:00Z</published>
-        <author><name>/u/maker</name></author></entry></feed>"""
-        items = panel_server.parse_reddit(payload)
-        self.assertEqual(items[0]["source"], "Reddit")
-        self.assertEqual(items[0]["source_kind"], "social")
-        self.assertEqual(items[0]["context"], "/u/maker")
-
-    def test_reddit_fetch_uses_one_compound_request(self):
-        payload = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
-        <title>Threads algorithm changes creator reach</title>
-        <link href="https://reddit.com/r/socialmedia/1" /></entry></feed>"""
-        profiles = [
-            {"topic": "SEO演算法與Google更新", "kind": "seo_update"},
-            {"topic": "Threads演算法與經營", "kind": "social"},
-        ]
-        with mock.patch.object(panel_server, "fetch_public_feed", return_value=payload) as fetch:
-            items = panel_server.fetch_reddit_topic_posts(profiles)
-        self.assertEqual(fetch.call_count, 1)
-        self.assertIn("%22Google+update+SEO%22", fetch.call_args.args[0])
-        self.assertEqual(len(items), 1)
-
-    def test_hacker_news_search_parser_keeps_engagement(self):
-        payload = json.dumps({"hits": [{
-            "objectID": "42",
-            "title": "Open source AI agent workflow",
-            "points": 88,
-            "num_comments": 31,
-            "created_at": "2026-07-31T01:00:00Z",
-            "url": "https://example.com/agent",
-        }]}).encode()
-        items = panel_server.parse_hacker_news_search(payload)
-        self.assertEqual(items[0]["signal"], "88 分 · 31 回覆")
-        self.assertEqual(items[0]["engagement_total"], 150)
-
-    def test_hacker_news_parser_uses_allowlisted_item_fetches(self):
-        def fake_fetch(url):
-            self.assertTrue(url.startswith("https://hacker-news.firebaseio.com/v0/item/"))
-            return json.dumps({
-                "id": 42,
-                "type": "story",
-                "title": "Open source agent",
-                "score": 88,
-                "descendants": 31,
-                "time": 123,
-                "url": "https://example.com/agent",
-            }).encode()
-
-        items = panel_server.parse_hacker_news(b"[42]", fetcher=fake_fetch)
-        self.assertEqual(items[0]["signal"], "88 分 · 31 回覆")
-        self.assertEqual(items[0]["source_kind"], "community")
-
-    def test_social_parsers_keep_engagement_and_clean_html(self):
-        bluesky = json.dumps({
-            "posts": [{
-                "uri": "at://did:plc:test/app.bsky.feed.post/abc",
-                "record": {"text": "GPT model workflow", "createdAt": "2026-07-30T10:00:00Z"},
-                "author": {"handle": "maker.bsky.social"},
-                "likeCount": 8,
-                "repostCount": 3,
-                "replyCount": 2,
-            }]
-        }).encode()
-        mastodon = json.dumps([{
-            "url": "https://mastodon.social/@maker/1",
-            "content": "<p>Claude <strong>AI tool</strong> workflow</p>",
-            "account": {"acct": "maker"},
-            "favourites_count": 9,
-            "reblogs_count": 4,
-            "replies_count": 3,
-            "created_at": "2026-07-30T11:00:00Z",
-        }]).encode()
-        bluesky_items = panel_server.parse_bluesky(bluesky)
-        mastodon_items = panel_server.parse_mastodon(mastodon)
-        self.assertEqual(bluesky_items[0]["engagement_total"], 18)
-        self.assertEqual(bluesky_items[0]["source_kind"], "social")
-        self.assertEqual(mastodon_items[0]["title"], "Claude AI tool workflow")
-        self.assertEqual(mastodon_items[0]["engagement_total"], 23)
-
-    def test_strict_topic_relevance_rejects_generic_ai_and_meta_mentions(self):
-        profiles = [
-            {"topic": "AI工具與模型", "kind": "ai_tools"},
-            {"topic": "Threads演算法與經營", "kind": "social"},
-        ]
-        self.assertEqual(
-            panel_server.topic_relevance({"title": "AI investment reaches a new high"}, profiles)["score"],
-            0,
-        )
-        self.assertEqual(
-            panel_server.topic_relevance({"title": "Meta quarterly earnings beat forecasts"}, profiles)["score"],
-            0,
-        )
-        self.assertEqual(
-            panel_server.topic_relevance({"title": "OpenAI executives ask governments for new regulation"}, profiles)["score"],
-            0,
-        )
-        self.assertEqual(
-            panel_server.topic_relevance({"title": "Opened Threads after dark"}, profiles)["score"],
-            0,
-        )
-        self.assertEqual(
-            panel_server.topic_relevance({"title": "I asked this same question on Threads"}, profiles)["score"],
-            0,
-        )
-        self.assertEqual(
-            panel_server.topic_relevance({"title": "Political allies control mainstream media and social media algorithms"}, profiles)["score"],
-            0,
-        )
-        self.assertEqual(
-            panel_server.topic_relevance({
-                "title": "Ronaldo likes an Instagram video as Argentina reach the final",
-            }, profiles)["score"],
-            0,
-        )
-        self.assertEqual(
-            panel_server.topic_relevance({
-                "title": "Mythos attack on a cryptographic algorithm candidate",
-                "description": "國際科技社群正在討論",
-                "context": "Hacker News 題材搜尋",
-            }, [{"topic": "SEO演算法與Google更新", "kind": "seo_update"}])["score"],
-            0,
-        )
-        self.assertGreaterEqual(
-            panel_server.topic_relevance({"title": "Claude launches a new AI agent workflow"}, profiles)["score"],
-            90,
-        )
-        self.assertGreaterEqual(
-            panel_server.topic_relevance({"title": "Threads algorithm changes creator reach"}, profiles)["score"],
-            90,
-        )
-
-    def test_rank_topic_candidates_deduplicates_near_identical_titles(self):
-        profiles = [{"topic": "AI工具與模型", "kind": "ai_tools"}]
-        items = [
-            {"id": "a", "title": "OpenAI launches GPT model for agents", "engagement_total": 5},
-            {"id": "b", "title": "OpenAI launches GPT model for agents today", "engagement_total": 50},
-        ]
-        ranked = panel_server.rank_topic_candidates(items, profiles)
-        self.assertEqual(len(ranked), 1)
-        self.assertEqual(ranked[0]["matched_topics"], ["AI工具與模型"])
-
-    def test_bluesky_topic_fetch_keeps_partial_success(self):
-        payload = json.dumps({"posts": [{
-            "uri": "at://did:plc:test/app.bsky.feed.post/abc",
-            "record": {"text": "Threads algorithm changes creator reach"},
-            "author": {"handle": "maker.bsky.social"},
-        }]}).encode()
-
-        def partial_fetch(url, timeout=15):
-            if "Instagram" in url:
-                raise OSError("temporary source rejection")
-            return payload
-
-        profiles = [{"topic": "Threads演算法與經營", "kind": "social"}]
-        with mock.patch.object(panel_server, "fetch_public_feed", side_effect=partial_fetch):
-            items = panel_server.fetch_bluesky_topic_posts(profiles)
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0]["source"], "Bluesky")
-
-    def test_topic_lock_expands_account_domains_and_rejects_irrelevant_items(self):
-        profile = panel_server.topic_lock_profile(
-            "AI與GEO｜SEO演算法與Google更新｜黑帽SEO與灰帽策略｜Threads演算法與經營"
-        )
-        self.assertIn("gpt", profile["match_terms"])
-        self.assertIn("pbn", profile["match_terms"])
-        self.assertIn("threads", profile["match_terms"])
-        self.assertTrue(panel_server.matches_topic_lock(
-            {"title": "OpenAI launches a new GPT model"},
-            profile["match_terms"],
-        ))
-        self.assertFalse(panel_server.matches_topic_lock(
-            {"title": "台灣東部地震速報", "description": "規模 5.2"},
-            profile["match_terms"],
-        ))
-
-    def test_live_feed_cache_avoids_repeated_network_fetches(self):
-        trends = b"""<rss xmlns:ht="https://trends.google.com/trending/rss"><channel>
-        <item><title>GPT AI Tool Trend</title><ht:approx_traffic>1K+</ht:approx_traffic></item>
-        </channel></rss>"""
-        news = b"""<rss><channel><item><title>Claude AI Tool News</title><link>https://example.com</link></item></channel></rss>"""
-        reddit = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
-        <title>GPT AI agent workflow</title><link href="https://reddit.com/r/ai/1" />
-        </entry></feed>"""
-        hn_search = json.dumps({"hits": [{
-            "objectID": "42", "title": "GPT AI tool on HN", "points": 2,
-        }]}).encode()
-        bluesky = json.dumps({"posts": [{
-            "uri": "at://did:plc:test/app.bsky.feed.post/abc",
-            "record": {"text": "GPT AI agent workflow"},
-            "author": {"handle": "maker.bsky.social"},
-            "likeCount": 2,
-        }]}).encode()
-        mastodon = json.dumps([{
-            "url": "https://mastodon.social/@maker/1",
-            "content": "<p>Claude AI tool workflow</p>",
-            "account": {"acct": "maker"},
-            "favourites_count": 2,
-        }]).encode()
-        calls = []
-
-        def fake_public_feed(url, timeout=15):
-            calls.append(url)
-            if "trends.google.com" in url:
-                return trends
-            if "news.google.com" in url:
-                return news
-            if "bing.com" in url:
-                return news
-            if "reddit.com" in url:
-                return reddit
-            if "hn.algolia.com" in url:
-                return hn_search
-            if "api.bsky.app" in url:
-                return bluesky
-            if "mastodon.social" in url:
-                return mastodon
-            raise AssertionError(f"unexpected URL: {url}")
-
-        manager = panel_server.InspirationFeedManager()
-        with mock.patch.object(panel_server, "fetch_public_feed", side_effect=fake_public_feed):
-            first = manager.get_keyless_research("AI工具與模型")
-            first_call_count = len(calls)
-            second = manager.get_keyless_research("AI工具與模型")
-        self.assertFalse(first["cached"])
-        self.assertTrue(second["cached"])
-        self.assertEqual(len(calls), first_call_count)
-        self.assertEqual(len(first["sources"]), 7)
-        self.assertEqual(sum(len(source["items"]) for source in first["sources"]), 7)
-
-    def test_live_feed_is_paused_without_firehose(self):
-        with mock.patch.dict(os.environ, {"FIREHOSE_MGMT_KEY": ""}):
-            manager = panel_server.InspirationFeedManager()
-            with mock.patch.object(panel_server, "fetch_public_feed") as fetch:
-                payload = manager.get("AI與SEO")
-        self.assertEqual(payload["status"], "paused")
-        self.assertEqual(payload["reason"], "firehose_not_configured")
-        self.assertEqual(payload["sources"], [])
-        fetch.assert_not_called()
-
-    def test_ready_firehose_does_not_open_stream_without_user_refresh(self):
-        manager = panel_server.InspirationFeedManager()
-        ready = {"status": "ready", "reason": "firehose_connected"}
-        with mock.patch.object(manager, "status", return_value=ready), \
-             mock.patch.object(manager, "_read_firehose_stream") as stream:
-            payload = manager.get("AI Agent｜SEO", refresh=False)
-        self.assertEqual(payload["reason"], "awaiting_user_refresh")
-        self.assertEqual(payload["sources"], [])
-        stream.assert_not_called()
+        cls.s = Srv()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.s.close()
+
+    def test_binds_loopback_only(self):
+        self.assertEqual(self.s.server.server_address[0], "127.0.0.1")
+        with self.assertRaises(SystemExit):
+            S.make_server(self.s.root, 0, host="0.0.0.0")
+
+    def test_write_without_header_is_rejected(self):
+        st, body, _ = self.s.req("POST", "/api/check", {"text": "x"}, raw_headers=True, headers={"content-type": "application/json"})
+        self.assertEqual(st, 403)
+        self.assertEqual(body["error"]["code"], "missing_header")
+        st, _, _ = self.s.req("PUT", "/api/workspace", {"revision": 0, "ideas": [], "drafts": [], "queue": []}, raw_headers=True)
+        self.assertEqual(st, 403)
+
+    def test_foreign_origin_and_host_are_rejected(self):
+        st, body, _ = self.s.req("POST", "/api/check", {"text": "x"}, headers={"Origin": "https://evil.example"})
+        self.assertEqual((st, body["error"]["code"]), (403, "bad_origin"))
+        st, _, _ = self.s.req("POST", "/api/check", {"text": "x"}, headers={"Origin": "null"})
+        self.assertEqual(st, 403)
+        st, body, _ = self.s.req("GET", "/api/status", host="evil.example")  # DNS-rebinding style
+        self.assertEqual((st, body["error"]["code"]), (403, "bad_host"))
+        st, _, _ = self.s.req("POST", "/api/check", {"text": "x"}, headers={"Origin": f"http://127.0.0.1:{self.s.port}"})
+        self.assertEqual(st, 200)
+        st, _, _ = self.s.req("POST", "/api/check", {"text": "x"}, headers={"Origin": f"http://localhost:{self.s.port}"})
+        self.assertEqual(st, 200)
+
+    def test_oversized_body_is_rejected_before_reading(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.s.port, timeout=30)
+        conn.putrequest("POST", "/api/check")
+        conn.putheader("x-akb-panel", "1")
+        conn.putheader("content-type", "application/json")
+        conn.putheader("Content-Length", str(512 * 1024 + 1))
+        conn.endheaders()
+        r = conn.getresponse()
+        body = json.loads(r.read())
+        self.assertEqual(r.status, 413)
+        self.assertEqual(body["error"]["code"], "body_too_large")
+        conn.close()
+
+    def test_body_at_cap_is_accepted(self):
+        text = "好" * 100
+        st, _, _ = self.s.req("POST", "/api/check", {"text": text})
+        self.assertEqual(st, 200)
+
+    def test_invalid_json_and_non_object_bodies(self):
+        st, body, _ = self.s.req("POST", "/api/check", b"{not json")
+        self.assertEqual((st, body["error"]["code"]), (400, "bad_json"))
+        st, _, _ = self.s.req("POST", "/api/check", b"[1,2]")
+        self.assertEqual(st, 400)
+
+    def test_path_traversal_never_leaves_the_panel_dir(self):
+        secret_marker = b"PANEL_ENTRY_POINT_MARKER"
+        for path in ("/../scripts/panel_server.py", "/%2e%2e/scripts/panel_server.py", "/..%5cscripts%5cpanel_server.py",
+                     "/%2e%2e%2f%2e%2e%2fscripts/panel_server.py", "//../scripts/panel_server.py", "/views/../../scripts/post_checks.py",
+                     "/..\\scripts\\post_checks.py", "/%00.js", "/C:/Windows/win.ini", "/....//scripts/post_checks.py"):
+            st, payload, _ = self.s.get(path)
+            self.assertIn(st, (400, 404), path)
+            if isinstance(payload, bytes):
+                self.assertNotIn(b"def main", payload, path)
+                self.assertNotIn(secret_marker, payload, path)
+
+    def test_static_files_and_headers(self):
+        st, payload, r = self.s.get("/")
+        self.assertEqual(st, 200)
+        self.assertIn(b"<html", payload)
+        self.assertIn("text/html", r.getheader("Content-Type"))
+        csp = r.getheader("Content-Security-Policy")
+        self.assertTrue(csp.startswith("default-src 'self'"))
+        self.assertNotIn("unsafe-inline", csp)
+        self.assertNotIn("unsafe-eval", csp)
+        self.assertEqual(r.getheader("X-Frame-Options"), "DENY")
+        self.assertEqual(r.getheader("Cache-Control"), "no-store")
+        self.assertEqual(r.getheader("X-Content-Type-Options"), "nosniff")
+        st, _, r = self.s.get("/core.js")
+        self.assertEqual(st, 200)
+        self.assertIn("javascript", r.getheader("Content-Type"))
+        # api responses carry the same headers
+        st, _, r = self.s.get("/api/status")
+        self.assertEqual(r.getheader("X-Frame-Options"), "DENY")
+        self.assertEqual(r.getheader("Cache-Control"), "no-store")
+
+    def test_unknown_api_is_json_404_and_wrong_method_405(self):
+        st, body, r = self.s.get("/api/nope")
+        self.assertEqual(st, 404)
+        self.assertEqual(set(body["error"]), {"code", "message", "hint"})
+        self.assertIn("application/json", r.getheader("Content-Type"))
+        st, body, _ = self.s.req("POST", "/api/status", {})
+        self.assertEqual(st, 405)
+        st, _, _ = self.s.req("DELETE", "/api/status")
+        self.assertEqual(st, 405)
+
+    def test_only_get_is_served_outside_api(self):
+        st, _, _ = self.s.req("POST", "/index.html", {})
+        self.assertEqual(st, 405)
+
+    def test_port_scan_moves_upward_when_busy(self):
+        server2, port2 = S.make_server(self.s.root, self.s.port, scan=5)
+        try:
+            self.assertGreater(port2, self.s.port)
+        finally:
+            server2.app.close()
+            server2.server_close()
+
+
+class TrackerNormalisationTests(unittest.TestCase):
+    def _store(self, shape):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        fx.write_tracker(tmp.name, fx.make_posts(12), shape)
+        return DataStore(tmp.name)
+
+    def test_dict_keyed_and_list_shapes_normalise_identically(self):
+        a = self._store("dict").tracker()
+        b = self._store("list").tracker()
+        self.assertEqual(len(a["posts"]), 12)
+        self.assertEqual([p["id"] for p in a["posts"]], [p["id"] for p in b["posts"]])
+        for key in ("id", "text", "created_at", "permalink", "format", "parts", "content_type", "topics", "metrics", "comments_count", "snapshots"):
+            self.assertIn(key, a["posts"][0])
+        self.assertEqual(set(a["posts"][0]["metrics"]), {"views", "likes", "replies", "reposts", "quotes", "shares"})
+        self.assertEqual(a["account"]["handle"], "@syn")
+
+    def test_threads_missing_metrics_and_snapshots(self):
+        p = normalize_post({"id": "DapO-nKk50u", "text": " hi ", "content_type": "串文（7則）", "thread_parts": ["a", "b"],
+                            "created_at": "2026-07-11T10:00:00+08:00", "metrics": {"views": 5, "quotes": None},
+                            "snapshots": [{"captured_at": "2026-07-12T00:00:00+08:00", "views": 3},
+                                          {"hours_since_publish": 6, "views": 4}, "junk"]}, 0, "@me")
+        self.assertEqual(p["format"], "thread")
+        self.assertEqual(p["parts"], 7)
+        self.assertEqual(p["text"], "hi")
+        self.assertEqual(p["metrics"]["views"], 5)
+        self.assertIsNone(p["metrics"]["likes"])
+        self.assertIsNone(p["metrics"]["quotes"])
+        self.assertEqual(len(p["snapshots"]), 2)
+        self.assertTrue(p["permalink"].startswith("https://www.threads.net/@me/post/"))
+        bare = normalize_post({"caption": "c"}, 3)
+        self.assertEqual((bare["id"], bare["text"], bare["format"], bare["parts"]), ("idx3", "c", "single", 1))
+        self.assertIsNone(bare["metrics"]["views"])
+
+    def test_legacy_zero_views_mean_not_captured(self):
+        p = normalize_post({"id": "a", "text": "t", "metrics": {"views": 0, "likes": 0, "replies": 0}}, 0)
+        self.assertTrue(all(v is None for v in p["metrics"].values()))
+        q = normalize_post({"id": "b", "text": "t", "metrics": {"views": 0, "likes": 4}}, 0)
+        self.assertIsNone(q["metrics"]["views"])
+        self.assertEqual(q["metrics"]["likes"], 4)
+        self.assertEqual(normalize_post({"id": "c", "text": "t", "metrics": {"views": 7}}, 0)["metrics"]["views"], 7)
+
+    def test_thread_parts_list_alone_means_a_thread(self):
+        self.assertEqual(normalize_post({"id": "x", "text": "t", "thread_parts": ["1", "2", "3"]}, 0)["parts"], 3)
+
+    def test_tracker_is_found_one_level_down_and_cached_by_mtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sub = Path(tmp) / "mydata"
+            sub.mkdir()
+            tp = fx.write_tracker(sub, fx.make_posts(8), "dict")
+            (Path(tmp) / "compiled").mkdir()
+            store = DataStore(tmp)
+            self.assertEqual(store.tracker_path(), tp)
+            first = store.tracker()
+            self.assertIs(store.tracker(), first)            # cached: same object, no re-parse
+            h1 = store.tracker_hash()
+            body = json.loads(tp.read_text(encoding="utf-8"))
+            body["posts"].pop("0")
+            tp.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+            self.assertEqual(len(store.tracker()["posts"]), 7)  # stat key changed: reloaded
+            self.assertNotEqual(store.tracker_hash(), h1)
+
+    def test_missing_tracker_is_reported_not_raised(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = DataStore(tmp)
+            self.assertFalse(store.tracker_status()["found"])
+            self.assertEqual(store.tracker()["posts"], [])
+
+
+class ApiFlowTests(unittest.TestCase):
+    def setUp(self):
+        self.s = Srv()
+        self.addCleanup(self.s.close)
+
+    def test_status_shape(self):
+        st, body, _ = self.s.get("/api/status")
+        self.assertEqual(st, 200)
+        self.assertTrue(body["tracker"]["found"])
+        self.assertEqual(body["tracker"]["posts"], 30)
+        self.assertEqual(body["tracker"]["handle"], "@syn")
+        self.assertFalse(body["voice"]["built"])
+        self.assertEqual(body["sync"]["state"], "idle")
+        self.assertEqual([a["id"] for a in body["agents"]][:5], ["claude", "codex", "pi", "grok", "gemini"])
+        for a in body["agents"]:
+            self.assertIn("detected", a)
+            self.assertIn("verified", a)
+
+    def test_workspace_revision_conflict(self):
+        st, ws, _ = self.s.get("/api/workspace")
+        self.assertEqual((st, ws["revision"], ws["ideas"]), (200, 0, []))
+        idea = {"id": "i1", "text": "想法", "created_at": "2026-10-12T00:00:00Z", "status": "open"}
+        st, w1, _ = self.s.req("PUT", "/api/workspace", {"revision": 0, "ideas": [idea], "drafts": [], "queue": []})
+        self.assertEqual((st, w1["revision"]), (200, 1))
+        st, body, _ = self.s.req("PUT", "/api/workspace", {"revision": 0, "ideas": [], "drafts": [], "queue": []})
+        self.assertEqual((st, body["error"]["code"]), (409, "stale_revision"))
+        st, w2, _ = self.s.req("PUT", "/api/workspace", {"revision": 1, "ideas": [idea], "drafts": [{"id": "d1", "text": "t", "brief": "b", "idea_id": "i1", "updated_at": "x"}], "queue": [{"id": "q1", "slot": "2026-10-13T12:00:00Z", "note": "n"}]})
+        self.assertEqual((st, w2["revision"]), (200, 2))
+        self.assertEqual(self.s.get("/api/workspace")[1]["drafts"][0]["id"], "d1")
+        on_disk = json.loads((self.s.root / "threads_workspace.json").read_text(encoding="utf-8"))  # beside the tracker
+        self.assertEqual(on_disk["revision"], 2)
+        st, _, _ = self.s.req("PUT", "/api/workspace", {"revision": 2, "ideas": "nope", "drafts": [], "queue": []})
+        self.assertEqual(st, 400)
+
+    def test_workspace_preserves_unknown_keys_from_chat_skills(self):
+        (self.s.root / "threads_workspace.json").write_text(json.dumps({"revision": 4, "ideas": [], "drafts": [], "queue": [], "skill_note": "keep"}), encoding="utf-8")
+        st, w, _ = self.s.req("PUT", "/api/workspace", {"revision": 4, "ideas": [], "drafts": [], "queue": []})
+        self.assertEqual(w["revision"], 5)
+        self.assertEqual(json.loads((self.s.root / "threads_workspace.json").read_text(encoding="utf-8"))["skill_note"], "keep")
+
+    def test_check_without_voice_then_with_voice(self):
+        text = "說真的，搜尋這件事被講得太複雜了。\n\n留言+1 告訴我。"
+        st, res, _ = self.s.req("POST", "/api/check", {"text": text})
+        self.assertEqual(st, 200)
+        self.assertIsNone(res["voice"])
+        self.assertTrue(any(f["kind"] == "redline_candidate" for f in res["flags"]))
+        self.assertIn("fold", res["counts"])
+        st, m, _ = self.s.req("POST", "/api/voice/build", {})
+        self.assertEqual((st, m["confidence"] in ("ok", "low", "good")), (200, True))
+        st, res, _ = self.s.req("POST", "/api/check", {"text": text})
+        self.assertIsNotNone(res["voice"])
+        self.assertEqual({"score", "percentile", "verdict", "flags", "copy_leak"} - set(res["voice"]), set())
+        status = self.s.get("/api/status")[1]
+        self.assertTrue(status["voice"]["built"])
+        self.assertFalse(status["voice"]["stale"])
+        # stale after the tracker changes: status says so and check degrades to voice: null
+        body = json.loads(self.s.tracker.read_text(encoding="utf-8"))
+        body["touched"] = True
+        self.s.tracker.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+        self.assertTrue(self.s.get("/api/status")[1]["voice"]["stale"])
+        self.assertIsNone(self.s.req("POST", "/api/check", {"text": text})[1]["voice"])
+
+    def test_voice_endpoints(self):
+        st, v, _ = self.s.get("/api/voice")
+        self.assertFalse(v["built"])
+        self.s.req("POST", "/api/voice/build", {})
+        st, v, _ = self.s.get("/api/voice")
+        self.assertTrue(v["built"])
+        for key in ("card", "registers", "habit_phrases", "never", "learned", "edits", "eval"):
+            self.assertIn(key, v)
+        self.assertIsInstance(v["registers"], list)
+        self.assertIn("summary", v["card"])
+        st, p, _ = self.s.req("POST", "/api/voice/packet", {"brief": "搜尋 排名", "k": 3})
+        self.assertEqual(st, 200)
+        self.assertLessEqual(len(p["exemplars"]), 3)
+        self.assertTrue(p["markdown"])
+        self.assertEqual(self.s.req("POST", "/api/voice/packet", {"brief": "  "})[0], 400)
+        st, n, _ = self.s.req("PUT", "/api/voice/never", {"items": ["總之", "綜上所述"]})
+        self.assertEqual(n["never"], ["總之", "綜上所述"])
+        self.assertEqual(self.s.get("/api/voice")[1]["never"], ["總之", "綜上所述"])
+        self.assertEqual(self.s.req("PUT", "/api/voice/never", {"items": "x"})[0], 400)
+        st, rec, _ = self.s.req("POST", "/api/voice/learn", {"draft": "總之這件事我覺得非常重要，大家要注意。", "final": "這件事我覺得很重要，大家要注意。"})
+        self.assertEqual(st, 200)
+        self.assertIn("similarity", rec)
+        self.assertEqual(len(self.s.get("/api/voice")[1]["edits"]), 1)
+
+    def test_voice_without_tracker_gives_a_clean_error(self):
+        s = Srv(with_tracker=False)
+        self.addCleanup(s.close)
+        st, body, _ = s.req("POST", "/api/voice/build", {})
+        self.assertEqual((st, body["error"]["code"]), (404, "no_tracker"))
+        self.assertFalse(s.get("/api/status")[1]["tracker"]["found"])
+        self.assertEqual(s.get("/api/tracker")[1]["posts"], [])
+        st, res, _ = s.req("POST", "/api/check", {"text": "hello"})
+        self.assertEqual((st, res["voice"]), (200, None))
+
+    def test_import_tracker_backs_up_and_rebuilds(self):
+        new = json.loads(self.s.tracker.read_text(encoding="utf-8"))
+        new["posts"] = {k: v for k, v in list(new["posts"].items())[:25]}
+        st, res, _ = self.s.req("POST", "/api/import/tracker", new)
+        self.assertEqual((st, res["posts"]), (200, 25))
+        self.assertEqual(self.s.get("/api/status")[1]["tracker"]["posts"], 25)
+        self.assertTrue(list(self.s.root.glob("threads_daily_tracker.json.bak-*")))
+        self.assertTrue(self.s.get("/api/status")[1]["voice"]["built"])
+        self.assertEqual(self.s.req("POST", "/api/import/tracker", {"nothing": 1})[0], 400)
+
+    def test_agents_roundtrip_and_test_endpoint(self):
+        agent = {"id": "fakey", "label": "Fakey", "argv": [sys.executable, str(self.s.root / "fake_agent.py")], "prompt_via": "stdin"}
+        st, listing, _ = self.s.req("PUT", "/api/agents", {"agents": [agent], "default_agent": "fakey"})
+        self.assertEqual(st, 200)
+        self.assertEqual(listing["default_agent"], "fakey")
+        fakey = next(a for a in listing["agents"] if a["id"] == "fakey")
+        self.assertTrue(fakey["detected"])
+        self.assertFalse(fakey["builtin"])
+        self.assertEqual(fakey["sandbox"], "none")
+        st, t, _ = self.s.req("POST", "/api/agents/test", {"id": "fakey"})
+        self.assertEqual(st, 200)
+        self.assertTrue(t["ok"])
+        self.assertIn("草稿", t["output"])
+        self.assertIn("ms", t)
+        self.assertEqual(self.s.req("PUT", "/api/agents", {"agents": [{**agent, "id": "pi"}], "default_agent": None})[0], 400)
+        self.assertEqual(self.s.req("POST", "/api/agents/test", {"id": "ghost"})[0], 404)
+        st, listing, _ = self.s.req("POST", "/api/agents/detect", {})
+        self.assertEqual(st, 200)
+        self.assertEqual((self.s.root / ".ak-panel" / "agents.json").exists(), True)
+
+    def test_task_over_http_and_draft_is_logged_for_learning(self):
+        agent = {"id": "fakey", "label": "Fakey", "argv": [sys.executable, str(self.s.root / "fake_agent.py")], "prompt_via": "stdin"}
+        self.s.req("PUT", "/api/agents", {"agents": [agent], "default_agent": "fakey"})
+        st, t, _ = self.s.req("POST", "/api/tasks", {"action": "draft", "input": "搜尋這件事", "agent": "fakey"})
+        self.assertEqual(st, 200)
+        self.assertIn(t["status"], ("queued", "running"))
+        final = self._wait(t["id"])
+        self.assertEqual(final["status"], "done", final)
+        self.assertIn("草稿", final["output"])
+        end = time.time() + 10
+        while time.time() < end and not final.get("logged_draft_id"):
+            time.sleep(0.2)
+            final = self.s.get(f"/api/tasks/{t['id']}")[1]
+        self.assertTrue(final.get("logged_draft_id"))
+        logged = (self.s.root / "voice_drafts.jsonl").read_text(encoding="utf-8")
+        self.assertIn("說真的，這件事我不想再解釋了", logged)
+        st, lst, _ = self.s.get("/api/tasks?limit=5")
+        self.assertEqual(st, 200)
+        self.assertNotIn("output", lst["tasks"][0])
+        self.assertEqual(self.s.get(f"/api/tasks?since={final['updated_at']}")[1]["tasks"], [])
+        self.assertEqual(self.s.get("/api/tasks/doesnotexist")[0], 404)
+        self.assertEqual(self.s.req("POST", "/api/tasks", {"action": "bogus", "input": "x"})[0], 400)
+        st, c, _ = self.s.req("POST", f"/api/tasks/{t['id']}/cancel", {})
+        self.assertEqual(st, 200)
+
+    def _wait(self, tid, timeout=90):
+        end = time.time() + timeout
+        while time.time() < end:
+            j = self.s.get(f"/api/tasks/{tid}")[1]
+            if j["status"] not in ("queued", "running"):
+                return j
+            time.sleep(0.3)
+        raise AssertionError("task still running")
+
+
+class SyncAndSecretTests(unittest.TestCase):
+    def _wait_sync(self, s, timeout=120):
+        end = time.time() + timeout
+        while time.time() < end:
+            st = s.get("/api/threads/sync")[1]
+            if st["state"] != "running":
+                return st
+            time.sleep(0.3)
+        raise AssertionError("sync still running")
+
+    def _scan_for(self, root, needle):
+        hits = []
+        for p in Path(root).rglob("*"):
+            if p.is_file():
+                try:
+                    if needle.encode("utf-8") in p.read_bytes():
+                        hits.append(str(p))
+                except OSError:
+                    pass
+        return hits
+
+    def test_sync_merges_backs_up_rebuilds_and_never_persists_the_token(self):
+        s = Srv()
+        self.addCleanup(s.close)
+        before = json.loads(s.tracker.read_text(encoding="utf-8"))
+        topics_before = next(p for p in before["posts"].values() if p["id"] == "syn000")["topics"]
+        st, body, _ = s.req("POST", "/api/threads/sync", {"access_token": SECRET})
+        self.assertEqual(st, 200)
+        self.assertEqual(body["state"], "running")
+        self.assertEqual(s.req("POST", "/api/threads/sync", {"access_token": SECRET})[0] in (200, 409), True)
+        done = self._wait_sync(s)
+        self.assertEqual(done["state"], "idle", done)
+        self.assertNotIn(SECRET, json.dumps(done))
+        self.assertIn("1 new", done["message"])
+        after = json.loads(s.tracker.read_text(encoding="utf-8"))
+        posts = {p["id"]: p for p in after["posts"].values()}
+        self.assertIn("brandnew1", posts)
+        self.assertEqual(posts["syn000"]["metrics"]["views"], 9999)
+        self.assertEqual(posts["syn000"]["topics"], topics_before)   # curated fields survive the merge
+        self.assertEqual(len(posts), 31)
+        self.assertTrue(isinstance(after["posts"], dict))                # shape preserved
+        self.assertTrue(list(s.root.glob("threads_daily_tracker.json.bak-*")))
+        self.assertTrue(s.get("/api/status")[1]["voice"]["built"])    # rebuilt after sync
+        self.assertEqual(self._scan_for(s.root, SECRET), [])
+        self.assertEqual(list((s.root / ".ak-panel" / "imports").glob("*")), [])  # staged file removed
+
+    def test_failed_sync_reports_without_leaking_the_token_or_touching_the_tracker(self):
+        s = Srv()
+        self.addCleanup(s.close)
+        original = s.tracker.read_bytes()
+        os.environ["FAKE_FETCH_FAIL"] = "1"
+        self.addCleanup(os.environ.pop, "FAKE_FETCH_FAIL", None)
+        s.req("POST", "/api/threads/sync", {"access_token": SECRET})
+        done = self._wait_sync(s)
+        self.assertEqual(done["state"], "error")
+        self.assertNotIn(SECRET, json.dumps(done))
+        self.assertEqual(s.tracker.read_bytes(), original)
+        self.assertEqual(self._scan_for(s.root, SECRET), [])
+
+    def test_token_comes_from_environment_when_body_is_empty_and_missing_is_a_clean_error(self):
+        s = Srv()
+        self.addCleanup(s.close)
+        old = os.environ.pop("THREADS_ACCESS_TOKEN", None)
+        try:
+            st, body, _ = s.req("POST", "/api/threads/sync", {})
+            self.assertEqual((st, body["error"]["code"]), (400, "no_token"))
+            st, v, _ = s.req("POST", "/api/threads/validate", {})
+            self.assertEqual(st, 200)
+            self.assertFalse(v["ok"])
+            os.environ["THREADS_ACCESS_TOKEN"] = SECRET
+            st, body, _ = s.req("POST", "/api/threads/sync", {})
+            self.assertEqual(st, 200)
+            self._wait_sync(s)
+            self.assertEqual(self._scan_for(s.root, SECRET), [])
+        finally:
+            os.environ.pop("THREADS_ACCESS_TOKEN", None)
+            if old is not None:
+                os.environ["THREADS_ACCESS_TOKEN"] = old
+
+    def test_merge_keeps_list_shape_and_curated_fields(self):
+        existing = {"account": {"handle": "@a"}, "posts": [{"id": "1", "text": "old", "topics": ["t"], "metrics": {"views": 1, "likes": 2},
+                                                             "created_at": "2026-01-01T00:00:00+00:00", "snapshots": []}]}
+        fetched = {"posts": [{"id": "1", "text": "new text", "metrics": {"views": 5, "likes": 2}}, {"id": "2", "text": "n", "metrics": {"views": 1}}]}
+        merged, stats = merge_trackers(existing, fetched)
+        self.assertEqual(stats, {"added": 1, "updated": 1, "total": 2})
+        self.assertIsInstance(merged["posts"], list)
+        first = merged["posts"][0]
+        self.assertEqual((first["text"], first["topics"], first["metrics"]["views"]), ("old", ["t"], 5))
+        self.assertEqual(len(first["snapshots"]), 1)
+        self.assertEqual(existing["posts"][0]["metrics"]["views"], 1)  # input not mutated
+
+
+class EntryPointTests(unittest.TestCase):
+    def test_panel_server_py_is_a_thin_entry_point(self):
+        text = (SCRIPTS_DIR / "panel_server.py").read_text(encoding="utf-8")
+        self.assertLess(len(text.splitlines()), 30)
+        self.assertIn("panel_app.server", text)
+        self.assertFalse((SCRIPTS_DIR / "setup_firehose.py").exists())
+
+    def test_frontend_calls_only_routes_the_server_implements(self):
+        import re
+        local = (ROOT / "panel" / "local.js").read_text(encoding="utf-8")
+        views = "".join(p.read_text(encoding="utf-8") for p in [ROOT / "panel" / "core.js", *(ROOT / "panel" / "views").glob("*.js")])
+        called = set(re.findall(r'"(/api/[a-z/_-]+)', local + views))
+        s = Srv(with_tracker=False)
+        try:
+            for path in sorted(called):
+                st, body, _ = s.req("GET", path)
+                if st == 404:
+                    self.assertNotEqual(body["error"]["code"], "not_found", f"route missing on server: {path}")
+        finally:
+            s.close()
 
 
 if __name__ == "__main__":

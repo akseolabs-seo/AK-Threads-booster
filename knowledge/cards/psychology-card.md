@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Use this for `lite` and `standard` runtime. Load `knowledge/psychology.md` only in `deep` mode or when the quick card cannot explain the post's mechanism.
+Use this for `standard` runtime. Load `knowledge/psychology.md` only in `deep` mode or when the quick card cannot explain the post's mechanism.
 
 ---
 

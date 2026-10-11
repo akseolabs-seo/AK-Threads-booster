@@ -105,7 +105,7 @@ Explain which psychological triggers are active and how that maps to the user's 
 
 ## 8. Audience Evidence
 
-Only include this section when the user asks a pre-publish audience question ("會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾"), or when it is explicitly skipped for a meaningful reason. See `references/audience-evidence.md`.
+Only include this section when the user asks a pre-publish audience question ("會不會爆", "測試爆率", "哪版比較好"), or when it is explicitly skipped for a meaningful reason. See `references/audience-evidence.md`.
 
 If it runs, use the compact form:
 
@@ -121,7 +121,7 @@ If it runs, use the compact form:
 If skipped:
 
 ```text
-## Audience Evidence — skipped: [thin comment evidence / lite mode / not requested / config off].
+## Audience Evidence — skipped: [thin comment evidence / not requested / config off].
 ```
 
 Do not invent sample comments — predict comment types instead. Do not claim the draft will go viral or claim causal lift.

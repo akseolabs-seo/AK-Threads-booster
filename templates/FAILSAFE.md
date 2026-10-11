@@ -2,7 +2,7 @@
 
 Every sub-skill that mutates a file on disk (tracker, style guide, concept library, brand voice, logs, config) must follow this policy. One policy file, one enforcement point.
 
-Version: 1.2.0
+Version: 1.3.0
 
 ---
 
@@ -13,16 +13,19 @@ Destructive writes — require backup + atomic replace:
 - `threads_daily_tracker.json`
 - `style_guide.md`
 - `concept_library.md`
-- `brand_voice.md`
+- `brand_voice.md` (only the machine-managed block between `<!-- akb:learned:start -->` and `<!-- akb:learned:end -->` and the never-list are written by scripts; everything else is user-owned and never overwritten)
+- `voice_authorship.json`
 - `threads_booster_config.json`
+- `threads_workspace.json` (re-read before writing; bump `revision`; stop or merge if `revision` changed since your read)
 
 Append-only logs — require atomic append, no backup needed:
 
 - `threads_freshness.log`
 - `threads_refresh.log`
 - `threads_skill_learnings.log`
-- `voice_corrections.jsonl`
-- `voice_generation_feedback.jsonl`
+- `voice_drafts.jsonl`
+- `voice_edits.jsonl`
+- `voice_corrections.jsonl` (legacy, read-only)
 
 Companion markdown (human-readable archives generated from tracker) — rebuild, not mutate:
 
@@ -35,7 +38,7 @@ Compiled memory (low-token runtime cache) — rebuild, not hand-edit:
 - `compiled/account_wiki.md`
 - `compiled/post_feature_index.jsonl`
 - `compiled/cluster_wiki.json`
-- `compiled/exemplar_bank.md`
+- `compiled/voice/corpus.jsonl`, `compiled/voice/profile.json`, `compiled/voice/profile.md`, `compiled/voice/manifest.json` (rebuilt by `scripts/voice.py build`)
 - `compiled/recent_window.md`
 - `compiled/reader_personas.json`
 - `compiled/reader_personas.md`

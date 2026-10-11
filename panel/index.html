@@ -3,552 +3,112 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0a0a0a" />
-    <title>AK Threads OS</title>
-    <link rel="icon" type="image/png" href="./assets/ak-threads-mark-512.png" />
-    <link rel="stylesheet" href="./styles.css?v=20260731-12" />
+    <meta name="color-scheme" content="light dark" />
+    <title>AK Threads Booster</title>
+    <link rel="icon" type="image/png" href="assets/ak-threads-mark-512.png" />
+    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main">跳到主要內容</a>
-    <div class="ambient ambient-a" aria-hidden="true"></div>
-    <div class="ambient ambient-b" aria-hidden="true"></div>
+    <!-- Icon set: defined once, 24px grid, stroke 1.5, referenced with <use href="#i-name"> -->
+    <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="i-today" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+        <symbol id="i-compose" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1zM14.5 6.5l3 3"/></symbol>
+        <symbol id="i-ideas" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.8 10.6c.9.8 1.3 1.6 1.3 2.4h5c0-.8.4-1.6 1.3-2.4A6 6 0 0 0 12 3z"/></symbol>
+        <symbol id="i-library" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="4.5" rx="1.5"/><rect x="4" y="10" width="16" height="4.5" rx="1.5"/><rect x="4" y="16" width="16" height="4" rx="1.5"/></symbol>
+        <symbol id="i-insights" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></symbol>
+        <symbol id="i-voice" viewBox="0 0 24 24"><path d="M4 12h1M8 8v8M12 4v16M16 8v8M20 11v2"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+        <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6z"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15A2.5 2.5 0 0 1 3 12.5v-7A2.5 2.5 0 0 1 5.5 3h7A2.5 2.5 0 0 1 15 5.5"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-3.5M4 4v4h4M4 13a8 8 0 0 0 14.5 3.5M20 20v-4h-4"/></symbol>
+        <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+        <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3zM19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7L19 16z"/></symbol>
+        <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8 8l12 10M8 16L20 6"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-6.5 18-4-7.5L3 9.5 21 3z"/></symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9M10 13h4"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4zM12 10v4M12 17.3v.01"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 12.5h9l1-12.5"/></symbol>
+        <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12"/></symbol>
+      </defs>
+    </svg>
 
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <div class="brand-mark"><img src="./assets/ak-threads-mark-512.png" alt="" /><i></i></div>
-        <div class="brand-copy">
-          <span>AKSEO LABS</span>
-          <strong>Threads OS</strong>
-          <small>內容成長控制台</small>
+    <a class="skip-link" href="#view" data-i18n="a11y.skip">跳到主要內容</a>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="AK Threads Booster">
+        <a class="brand" href="#today">
+          <img class="brand-mark" src="assets/ak-threads-mark-512.png" alt="" width="28" height="28" />
+          <span class="brand-name">Threads Booster</span>
+        </a>
+        <nav id="nav" class="nav" data-i18n-aria="a11y.nav"></nav>
+        <div class="sidebar-foot">
+          <button id="paletteBtn" class="side-btn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-command"></use></svg>
+            <span data-i18n="palette.open">快速指令</span>
+            <kbd id="paletteKey">Ctrl K</kbd>
+          </button>
+          <button id="themeBtn" class="side-btn" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
+            <span id="themeLabel"></span>
+          </button>
         </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <div class="topbar-row">
+            <h1 id="pageTitle" class="page-title"></h1>
+            <span id="modeBadge" class="badge" role="status"></span>
+          </div>
+          <div id="demoBanner" class="demo-banner" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+            <p><strong data-i18n="demo.banner">示範資料，不是你的帳號</strong><span data-i18n="demo.bannerNote">　看到的所有數字都是虛構的，所有儲存動作都不會執行。</span></p>
+          </div>
+        </header>
+        <div id="notice" class="notice-host" data-host></div>
+        <main id="view" class="view" tabindex="-1"></main>
       </div>
-
-      <nav aria-label="主要導覽">
-        <a class="nav-link is-active" href="#overview" data-section="overview">
-          <span class="nav-icon">⌂</span><span>總覽</span>
-        </a>
-        <a class="nav-link" href="#studio" data-section="studio">
-          <span class="nav-icon">✦</span><span>創作工作室</span><em>Agent</em>
-        </a>
-        <a class="nav-link" href="#inspiration" data-section="inspiration">
-          <span class="nav-icon">◈</span><span>題材雷達</span><em id="inspirationNavState">優化中</em>
-        </a>
-        <a class="nav-link" href="#audience" data-section="audience">
-          <span class="nav-icon">◎</span><span>虛擬群眾</span><em>DATA</em>
-        </a>
-        <a class="nav-link" href="#tasks" data-section="tasks">
-          <span class="nav-icon">⌁</span><span>任務中心</span><b id="runningBadge">0</b>
-        </a>
-        <a class="nav-link" href="#library" data-section="library">
-          <span class="nav-icon">▤</span><span>內容庫</span>
-        </a>
-        <a class="nav-link" href="#insights" data-section="insights">
-          <span class="nav-icon">⌁</span><span>數據洞察</span>
-        </a>
-        <a class="nav-link" href="#sources" data-section="sources">
-          <span class="nav-icon">◉</span><span>連線中心</span>
-        </a>
-        <a class="nav-link" href="#settings" data-section="settings">
-          <span class="nav-icon">⚙</span><span>系統設定</span>
-        </a>
-      </nav>
-
-      <div class="sidebar-status">
-        <div class="status-line">
-          <span class="status-dot" id="agentDot"></span>
-          <span id="agentStatus">檢查 Agent CLI…</span>
-        </div>
-        <p id="sourceMini">尚未連接 tracker</p>
-      </div>
-      <p class="version">LOCAL FIRST · V3 PREVIEW</p>
-    </aside>
-
-    <div class="app">
-      <header class="topbar">
-        <button class="menu-button" id="menuButton" aria-label="開啟選單">☰</button>
-        <div>
-          <p class="breadcrumb">WORKSPACE / <span id="pageName">總覽</span></p>
-          <h1>早安，<span class="greeting-name" id="greetingName">創作者</span>。<span class="greeting-prompt">今天想讓內容往哪裡走？</span></h1>
-        </div>
-        <div class="top-actions">
-          <label class="global-provider">
-            <span>目前 CLI</span>
-            <select id="globalProviderSelect" aria-label="全域執行 CLI"></select>
-          </label>
-          <div class="data-pill"><i></i><span id="dataState">示範資料</span></div>
-          <label class="button secondary">
-            匯入 Tracker
-            <input id="trackerInput" type="file" accept=".json,application/json" hidden />
-          </label>
-          <a class="button primary" href="#studio">建立任務 <span>＋</span></a>
-        </div>
-      </header>
-
-      <main id="main">
-        <section class="view-section" id="overview">
-          <div class="section-heading hero-heading">
-            <div>
-              <p class="kicker">ACCOUNT PULSE</p>
-              <h2>你的內容，不只是一串貼文。</h2>
-              <p id="accountNarrative">載入資料後，這裡會把創作累積變成看得懂的進度。</p>
-            </div>
-            <div class="period-control" role="group" aria-label="統計期間">
-              <button data-period="30">30 天</button>
-              <button data-period="90">90 天</button>
-              <button class="is-active" data-period="all">全部</button>
-            </div>
-          </div>
-
-          <div class="metric-grid">
-            <article class="metric-card accent">
-              <div class="metric-top"><span>已發布貼文</span><i>總累積</i></div>
-              <strong id="metricPosts">—</strong>
-              <p id="metricPostsSub">等待資料</p>
-              <div class="sparkline" id="sparkPosts"></div>
-            </article>
-            <article class="metric-card">
-              <div class="metric-top"><span>總瀏覽量</span><i>Tracker</i></div>
-              <strong id="metricViews">—</strong>
-              <p id="metricViewsSub">等待資料</p>
-              <div class="sparkline" id="sparkViews"></div>
-            </article>
-            <article class="metric-card">
-              <div class="metric-top"><span>總互動</span><i>讚＋回覆＋分享</i></div>
-              <strong id="metricEngagements">—</strong>
-              <p id="metricEngagementsSub">等待資料</p>
-              <div class="sparkline" id="sparkEngagements"></div>
-            </article>
-            <article class="metric-card">
-              <div class="metric-top"><span>創作字數</span><i>可重現估算</i></div>
-              <strong id="metricChars">—</strong>
-              <p id="metricCharsSub">等待資料</p>
-              <div class="sparkline" id="sparkChars"></div>
-            </article>
-          </div>
-
-          <div class="overview-grid">
-            <article class="panel chart-panel">
-              <div class="panel-heading">
-                <div><p class="kicker">MOMENTUM</p><h3>內容成長曲線</h3></div>
-                <div class="legend"><i></i> 累積瀏覽</div>
-              </div>
-              <div class="line-chart" id="growthChart" aria-label="累積瀏覽量圖表"></div>
-              <div class="chart-footer" id="growthSummary"></div>
-            </article>
-
-            <article class="panel next-panel">
-              <div class="panel-heading">
-                <div><p class="kicker">NEXT BEST ACTION</p><h3>現在最值得做</h3></div>
-                <span class="live-chip">LIVE</span>
-              </div>
-              <div id="nextAction"></div>
-              <a class="text-link" href="#studio">交給 Agent 執行 <span>→</span></a>
-            </article>
-          </div>
-
-          <article class="story-card">
-            <div class="story-copy">
-              <p class="kicker">CREATOR MILESTONE · 趣味估算</p>
-              <h3 id="bookHeadline">你正在寫一本只有你能寫的書。</h3>
-              <p id="bookStory">把全部貼文印成紙本，這裡會換算成頁數、冊數與堆疊高度。</p>
-              <div class="story-stats">
-                <div><strong id="bookPages">—</strong><span>估算頁數</span></div>
-                <div><strong id="bookCount">—</strong><span>300 頁書本</span></div>
-                <div><strong id="bookHeight">—</strong><span>堆疊高度</span></div>
-              </div>
-              <small>換算基準：每頁 500 字、每冊 300 頁、每冊厚 2 公分。</small>
-            </div>
-            <div class="height-stage" aria-hidden="true">
-              <div class="building">
-                <span></span><span></span><span></span><span></span><span></span>
-              </div>
-              <div class="book-stack" id="bookStack"></div>
-              <div class="height-line"><span id="heightLabel">0 cm</span></div>
-            </div>
-          </article>
-        </section>
-
-        <section class="view-section" id="studio">
-          <div class="section-heading">
-            <div><p class="kicker">AGENT WORKSPACE</p><h2>不用下指令，也能完成內容工作。</h2><p>選一個工作、提供必要資料，面板會把任務送進本機 Agent CLI。</p></div>
-          </div>
-          <div class="studio-layout">
-            <div class="action-picker" id="actionPicker"></div>
-            <article class="panel composer">
-              <div class="composer-head">
-                <div><p class="kicker">NEW TASK</p><h3 id="composerTitle">選擇一項工作</h3></div>
-                <span class="token-chip">會使用 AI / TOKEN</span>
-              </div>
-              <p id="composerDescription">任務只會在你按下送出後開始。</p>
-              <div class="token-mode-panel">
-                <div class="token-mode-copy">
-                  <strong>執行深度</strong>
-                  <small id="tokenModeDescription">低 Token：使用快取，適合日常任務。</small>
-                </div>
-                <div class="token-mode-switch" role="group" aria-label="Token 模式">
-                  <button type="button" data-token-mode="low" aria-pressed="true"><b>低 Token</b><span>快速 · Brief</span></button>
-                  <button type="button" data-token-mode="high" aria-pressed="false"><b>高 Token</b><span>深入 · Full</span></button>
-                </div>
-                <button class="cache-refresh-button" type="button" id="refreshTokenCache">
-                  <span>↻</span><b>刷新低 Token 快取</b>
-                </button>
-                <div class="notice token-mode-notice" id="tokenModeNotice" hidden></div>
-              </div>
-              <div class="agent-runtime-grid">
-                <label class="provider-select">執行 Agent
-                  <select id="providerSelect" aria-label="執行 Agent"></select>
-                </label>
-                <label class="provider-select">AI 模型
-                  <select id="modelSelect" aria-label="AI 模型"></select>
-                  <small id="modelCostHint"></small>
-                </label>
-              </div>
-              <textarea id="taskInput" rows="9" placeholder="先從左側選擇一項工作"></textarea>
-              <div class="composer-meta">
-                <span id="inputCount">0 / 50,000</span>
-                <span>資料只在本機 CLI 工作流程中使用</span>
-              </div>
-              <div class="composer-actions">
-                <button class="button secondary" id="clearTask">清除</button>
-                <button class="button primary" id="submitTask" disabled>送給 Agent <span>→</span></button>
-              </div>
-              <div class="notice" id="taskNotice" hidden></div>
-            </article>
-          </div>
-        </section>
-
-        <section class="view-section" id="inspiration">
-          <div class="section-heading inspiration-heading">
-            <div>
-              <p class="kicker">TOPIC RADAR</p>
-              <h2>題材雷達</h2>
-              <p>從新抓取的網頁正文找出符合你專業範圍的題材訊號。</p>
-            </div>
-            <div class="maintenance-state" id="inspirationHeaderState"><i></i><span>更新優化中</span></div>
-          </div>
-
-          <article class="hotspot-maintenance panel" id="hotspotMaintenance">
-            <div class="maintenance-pulse" aria-hidden="true"><span></span></div>
-            <div>
-              <p class="kicker">SYSTEM UPDATE</p>
-              <h3>題材雷達正在更新優化中</h3>
-              <p>此功能暫時不提供即時結果。其他帳號分析、內容工作室與虛擬群眾功能不受影響。</p>
-            </div>
-          </article>
-
-          <div class="hotspot-legacy" id="hotspotWorkspace" hidden aria-hidden="true">
-          <div class="live-state" id="liveIdeaState"><i></i><span>暫停更新</span></div>
-          <article class="signal-console">
-            <div class="signal-console-copy">
-              <span class="signal-orb" aria-hidden="true"></span>
-              <div><strong>Firehose概念雷達</strong><small>頁面正文匹配 · AI Agent · SEO</small></div>
-            </div>
-            <label class="signal-search">
-              <span>已啟用的概念規則</span>
-              <input id="inspirationQuery" type="search" value="AI Agent｜SEO" maxlength="300" readonly />
-            </label>
-            <div class="signal-console-actions">
-              <button class="button secondary" id="translateLiveIdeas">翻譯本頁</button>
-              <button class="button primary" id="refreshLiveIdeas">刷新即時訊號 <span>↻</span></button>
-            </div>
-          </article>
-
-          <div class="topic-lock-bar">
-            <span><i></i><b id="topicLockSource">正在讀取你的核心題材</b></span>
-            <div id="topicLockChips"></div>
-          </div>
-          <div class="signal-boundary" id="liveIdeaBoundary">新網頁題材訊號不等於社群熱度；至少交叉一個歷史讀者訊號，再決定是否建立任務。</div>
-
-          <div class="live-signal-layout">
-            <div>
-              <div class="content-section-title">
-                <div><p class="kicker">NEW WEB SIGNALS</p><h3>最新題材訊號</h3></div>
-                <span id="liveIdeaMeta">Firehose · 使用帳號額度</span>
-              </div>
-              <div class="live-idea-grid" id="liveIdeaGrid">
-                <div class="signal-skeleton"></div><div class="signal-skeleton"></div><div class="signal-skeleton"></div>
-              </div>
-            </div>
-            <aside class="radar-method panel">
-              <p class="kicker">SIGNAL STACK</p>
-              <h3>值得寫的題材，要疊三層訊號。</h3>
-              <ol>
-                <li><b>01</b><span><strong>高相關訊號</strong><small>不是提到 AI 就算，必須命中完整題材機制。</small></span></li>
-                <li><b>02</b><span><strong>新網頁正在出現</strong><small>確認不是頁尾、模板或順帶提及，而是正文中心概念。</small></span></li>
-                <li><b>03</b><span><strong>新觀點</strong><small>你能提供不同機制、案例或反方。</small></span></li>
-              </ol>
-              <p>三層只中一層：先收藏。中兩層：可測試。三層都中：優先建立任務。</p>
-            </aside>
-          </div>
-
-          <div class="account-signal-section">
-            <div class="content-section-title">
-              <div><p class="kicker">YOUR AUDIENCE MEMORY</p><h3>你的讀者已經留下線索</h3></div>
-              <button class="button secondary" id="refreshIdeas">重算帳號靈感</button>
-            </div>
-            <div class="idea-summary" id="ideaSummary"></div>
-            <div class="idea-grid" id="ideaGrid"></div>
-          </div>
-          </div>
-        </section>
-
-        <section class="view-section" id="audience">
-          <div class="section-heading inline-heading">
-            <div>
-              <p class="kicker">AUDIENCE LAB</p>
-              <h2>先讓真實資料型群眾看過，再決定要不要發。</h2>
-              <p>貼上草稿後，Agent 會依歷史留言反應驗證 Stop／Keep／Trust／Pass-on；不生成假留言。</p>
-            </div>
-            <div class="page-tabs" role="tablist" aria-label="虛擬群眾功能">
-              <button class="is-active" data-audience-tab="validate">驗證貼文</button>
-              <button data-audience-tab="personas">群眾設定</button>
-              <button data-audience-tab="history">驗證歷史</button>
-            </div>
-          </div>
-          <div class="audience-boundary" id="audienceBoundary"></div>
-
-          <div class="audience-tab-panel is-active" data-audience-panel="validate">
-            <div class="audience-lab-layout">
-              <article class="panel audience-validator">
-                <div class="panel-heading">
-                  <div><p class="kicker">PRE-PUBLISH TEST</p><h3>貼文驗證</h3></div>
-                  <span class="token-chip">真實 Agent 任務</span>
-                </div>
-                <label class="field-label" for="audiencePostInput">準備發布的貼文</label>
-                <textarea id="audiencePostInput" rows="12" placeholder="把完整草稿貼在這裡；系統不會自動改寫或發布。"></textarea>
-                <div class="audience-run-meta">
-                  <label>執行 CLI <select id="audienceProviderSelect"></select></label>
-                  <label>AI 模型 <select id="audienceModelSelect"></select></label>
-                  <span id="audienceInputCount">0 / 50,000</span>
-                </div>
-                <div class="composer-actions">
-                  <button class="button secondary" id="clearAudiencePost">清除</button>
-                  <button class="button primary" id="runAudienceValidation" disabled>開始群眾驗證 <span>→</span></button>
-                </div>
-                <div class="notice" id="audienceRunNotice" hidden></div>
-              </article>
-              <article class="panel audience-result">
-                <div class="panel-heading">
-                  <div><p class="kicker">VALIDATION RESULT</p><h3 id="audienceResultTitle">等待一篇草稿</h3></div>
-                  <div class="result-head-actions"><button class="copy-result-button" id="copyAudienceResult" disabled>複製結果</button><span class="status-chip" id="audienceResultStatus">尚未執行</span></div>
-                </div>
-                <div class="validation-axis" id="validationAxis">
-                  <div><span>STOP</span><strong>讀者會停嗎？</strong><i>等待驗證</i></div>
-                  <div><span>KEEP</span><strong>會看下去嗎？</strong><i>等待驗證</i></div>
-                  <div><span>TRUST</span><strong>相信這個判斷嗎？</strong><i>等待驗證</i></div>
-                  <div><span>PASS-ON</span><strong>值得分享嗎？</strong><i>等待驗證</i></div>
-                </div>
-                <div class="task-usage" id="audienceUsage" hidden></div>
-                <div class="audience-result-copy markdown-output" id="audienceResultCopy">完成驗證後，證據、風險與最高價值修改會顯示在這裡。</div>
-                <div class="follow-up-composer audience-follow-up" id="audienceFollowUp" hidden>
-                  <div><p class="kicker">CONTINUE CONVERSATION</p><h4>接續討論群眾驗證</h4><small id="audienceFollowUpMeta">沿用原任務設定，不必重新貼上內容。</small></div>
-                  <textarea id="audienceFollowUpInput" rows="3" maxlength="20000" placeholder="例如：如果不補數字，還有什麼方法能提高可信度？"></textarea>
-                  <div class="follow-up-actions"><span id="audienceFollowUpCount">0 / 20,000</span><button class="button primary" id="sendAudienceFollowUp" disabled>接續討論 <span>→</span></button></div>
-                  <div class="notice" id="audienceFollowUpNotice" hidden></div>
-                </div>
-              </article>
-            </div>
-          </div>
-
-          <div class="audience-tab-panel" data-audience-panel="personas">
-            <div class="section-subactions">
-              <div><h3>群眾設定</h3><p>名稱與優先度可以改；證據數仍由 tracker 決定。</p></div>
-              <div class="audience-actions">
-                <button class="button secondary" id="rebuildAudience">依最新留言重建</button>
-                <button class="button primary" id="saveAudience">儲存群眾設定</button>
-              </div>
-            </div>
-            <div class="audience-grid" id="audienceGrid"></div>
-          </div>
-
-          <div class="audience-tab-panel" data-audience-panel="history">
-            <div class="audience-history" id="audienceHistory"></div>
-          </div>
-        </section>
-
-        <section class="view-section" id="tasks">
-          <div class="section-heading inline-heading">
-            <div><p class="kicker">AGENT OPERATIONS</p><h2>任務中心</h2><p>排隊、執行、完成與失敗，都留在同一個地方。</p></div>
-            <button class="button secondary" id="refreshTasks">重新整理</button>
-          </div>
-          <div class="task-board">
-            <div class="task-list panel" id="taskList"></div>
-            <article class="task-detail panel" id="taskDetail">
-              <div class="empty-state"><span>⌁</span><h3>選擇一個任務</h3><p>執行日誌和 Agent 最終結果會顯示在這裡。</p></div>
-            </article>
-          </div>
-        </section>
-
-        <section class="view-section" id="library">
-          <div class="section-heading inline-heading">
-            <div><p class="kicker">CONTENT LIBRARY</p><h2>所有貼文</h2><p>搜尋、篩選，再從單篇內容直接啟動 Agent 任務。</p></div>
-            <div class="library-tools">
-              <input id="searchInput" type="search" placeholder="搜尋內容或主題…" />
-              <select id="sortSelect">
-                <option value="date">最新發布</option>
-                <option value="views">最多瀏覽</option>
-                <option value="engagement">最多互動</option>
-              </select>
-            </div>
-          </div>
-          <div class="library-layout">
-            <div class="post-table panel" id="postTable"></div>
-            <aside class="post-detail panel" id="postDetail"></aside>
-          </div>
-        </section>
-
-        <section class="view-section" id="insights">
-          <div class="section-heading">
-            <div><p class="kicker">DETERMINISTIC INSIGHTS</p><h2>不用花 token 的帳號洞察。</h2><p>所有數字直接從 tracker 聚合，不讓 AI 猜。</p></div>
-          </div>
-          <div class="insight-grid">
-            <article class="panel"><div class="panel-heading"><div><p class="kicker">TOPICS</p><h3>主題表現</h3></div></div><div id="topicRanks" class="rank-list"></div></article>
-            <article class="panel"><div class="panel-heading"><div><p class="kicker">FORMATS</p><h3>內容形式</h3></div></div><div id="typeRanks" class="rank-list"></div></article>
-            <article class="panel"><div class="panel-heading"><div><p class="kicker">TIME</p><h3>發布時段</h3></div></div><div id="timeRanks" class="rank-list"></div></article>
-          </div>
-        </section>
-
-        <section class="view-section" id="sources">
-          <div class="section-heading">
-            <div><p class="kicker">DATA & INTEGRATIONS</p><h2>資料來源與系統狀態</h2><p>哪一層存在、哪一層缺失，都不假裝。</p></div>
-          </div>
-          <div class="source-layout">
-            <article class="panel">
-              <div class="panel-heading"><div><p class="kicker">SOURCE COVERAGE</p><h3>本機資料檔</h3></div><span id="coverageCount">0 / 8</span></div>
-              <div id="sourceList" class="source-list"></div>
-            </article>
-            <article class="panel maintenance-card">
-              <p class="kicker">MAINTENANCE</p>
-              <h3>Compiled Memory</h3>
-              <p>在 tracker 更新後重建低 token 快取，讓日常任務讀得更少、更快。</p>
-              <button class="button secondary" id="rebuildButton">重建 Compiled Memory</button>
-              <div class="notice" id="rebuildNotice" hidden></div>
-            </article>
-            <article class="panel setup-card">
-              <p class="kicker">BEGINNER SETUP</p>
-              <h3>重新開啟新手設定</h3>
-              <p>更換 Agent、資料來源或檢查缺少的步驟。</p>
-              <button class="button secondary" id="openOnboarding">開啟設定助手</button>
-            </article>
-          </div>
-        </section>
-
-        <section class="view-section" id="settings">
-          <div class="section-heading">
-            <div><p class="kicker">CONTROL PLANE</p><h2>系統設定</h2><p>全域 CLI、任務模式與 provider 健康狀態集中管理。</p></div>
-          </div>
-          <div class="settings-grid">
-            <article class="panel">
-              <div class="panel-heading"><div><p class="kicker">DEFAULT AGENT</p><h3>全域預設 CLI</h3></div><button class="button secondary" id="refreshProviders">重新偵測</button></div>
-              <p class="settings-copy">選擇「自動」時使用目前最健康的 provider；創作與群眾驗證仍可單次覆寫。</p>
-              <div class="settings-provider-grid" id="settingsProviderGrid"></div>
-              <div class="notice" id="providerSaveNotice" hidden></div>
-            </article>
-            <article class="panel">
-              <p class="kicker">EXECUTION POLICY</p>
-              <h3>目前執行邊界</h3>
-              <ul class="policy-list">
-                <li><strong>任務明確觸發</strong><span>載入面板不會自動花 token。</span></li>
-                <li><strong>唯讀 Agent</strong><span>草稿、分析與群眾驗證不直接改 tracker。</span></li>
-                <li><strong>自動降級</strong><span>CLI 不相容時才切到另一個已驗證 provider，並保留紀錄。</span></li>
-                <li><strong>本機控制</strong><span>任務只接受 localhost 面板請求。</span></li>
-              </ul>
-            </article>
-          </div>
-        </section>
-
-        <footer class="author-promo" id="officialAttribution" data-official-attribution="akseo-labs-v1" aria-label="作者與 SEO 服務">
-          <div class="author-promo-copy">
-            <div class="author-promo-brand">
-              <img src="./assets/akseo-labs-logo.svg" width="183" height="48" alt="AKSEO Labs" />
-              <span>作者推薦</span>
-            </div>
-            <p class="kicker">AK THREADS OS · OFFICIAL CREATOR</p>
-            <h2>讓內容不只被看見，也能被搜尋與AI找到。</h2>
-            <p>這套工具由 AK 製作。需要網站 SEO、內容架構、GEO 或 AI 搜尋策略，可直接查看 AKSEO Labs 的合作服務。</p>
-          </div>
-          <div class="author-promo-action">
-            <span>SEO · CONTENT · GEO</span>
-            <a href="https://akseolabs.com/services" target="_blank" rel="noopener noreferrer">了解 SEO 服務 <b>↗</b></a>
-            <a class="author-about-link" href="https://akseolabs.com/about" target="_blank" rel="noopener noreferrer">認識作者 AK</a>
-          </div>
-        </footer>
-      </main>
     </div>
 
-    <div class="onboarding" id="onboarding" hidden>
-      <div class="onboarding-backdrop"></div>
-      <section class="onboarding-dialog" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
-        <div class="onboarding-head">
-          <div><p class="kicker">WELCOME TO THREADS OS</p><h2 id="onboardingTitle">第一次用 Agent，也能在這裡完成。</h2></div>
-          <button class="close-button" id="closeOnboarding" aria-label="關閉設定">×</button>
+    <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle"><div id="sheetBody" class="sheet-body"></div></dialog>
+    <dialog id="modal" class="modal" aria-labelledby="modalTitle"><div id="modalBody" class="modal-body"></div></dialog>
+    <dialog id="palette" class="palette" aria-label="Command palette" data-i18n-aria="palette.title">
+      <div class="palette-box">
+        <div class="palette-input">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="paletteInput" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="paletteList" data-i18n-placeholder="palette.placeholder" data-i18n-aria="palette.title" />
         </div>
-        <div class="setup-progress" id="setupProgress"></div>
-        <div class="setup-grid">
-          <article class="setup-step">
-            <span class="setup-number">01</span>
-            <div><h3>選擇 Agent</h3><p>自動偵測本機工具；Codex 與 Claude Code 是推薦路線。</p></div>
-            <div class="provider-grid" id="providerGrid"></div>
-          </article>
-          <article class="setup-step">
-            <span class="setup-number">02</span>
-            <div><h3>連接 Threads 資料</h3><p>官方 API 最完整；不想設定 API，也能先匯入官方資料。</p></div>
-            <label class="account-identity"><span>Threads 名稱或 @帳號</span><input id="accountHandle" type="text" maxlength="80" autocomplete="username" placeholder="例如：@yourname" /><small>只用於本機面板問候；留空時會讀取 Tracker。</small></label>
-            <div class="data-path-grid">
-              <label class="data-path recommended"><input type="radio" name="dataMode" value="official_api" /><span><strong>官方 Threads API</strong><small>推薦 · 自用 Tester 模式約 5–10 分鐘</small></span></label>
-              <label class="data-path"><input type="radio" name="dataMode" value="meta_export" /><span><strong>Meta 官方資料匯出</strong><small>零 API · 適合完全不想碰開發者設定</small></span></label>
-              <label class="data-path"><input type="radio" name="dataMode" value="file_import" /><span><strong>我已經有 Tracker</strong><small>直接匯入 JSON</small></span></label>
-            </div>
-            <div class="api-guide" id="apiGuide">
-              <ol>
-                <li><a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noreferrer">建立 Meta App</a>，選 Threads use case。</li>
-                <li>只開啟 <code>threads_basic</code> 與 <code>threads_manage_insights</code>。</li>
-                <li>把自己加入 Threads Tester，並在 Website permissions 接受邀請。</li>
-                <li><a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noreferrer">用 Graph API Explorer 取得測試 token</a>。</li>
-              </ol>
-              <div class="token-connector">
-                <label><span>Threads 測試 Token</span><input id="threadsToken" type="password" autocomplete="off" placeholder="貼上 Graph API Explorer token" /></label>
-                <label><span>App Secret（可選）</span><input id="threadsAppSecret" type="password" autocomplete="off" placeholder="需要兌換 60 天 token 時才填" /></label>
-                <div class="token-actions">
-                  <button class="button secondary" id="validateThreadsToken">只驗證連線</button>
-                  <button class="button primary" id="syncThreadsData">驗證並同步資料</button>
-                </div>
-                <div class="sync-status" id="threadsSyncStatus">Token 只存在這次請求與同步程序，不寫入設定檔或任務日誌。</div>
-              </div>
-              <p>面板不會索取你的 Threads／Instagram 密碼或 Cookie。若不想使用 API，可從 Meta 匯出資料後用面板上方的 JSON 匯入。</p>
-              <details class="alternative-sources">
-                <summary>官方設定卡住？查看免費第三方備援</summary>
-                <div class="alternative-grid">
-                  <a href="https://rapidapi.com/chaos87/api/threads/pricing" target="_blank" rel="noreferrer">
-                    <strong>RapidAPI / Threads</strong>
-                    <span>目前標示 Basic $0、每月 300 次；第三方方案可能要求綁卡，且不等於官方 owner insights。</span>
-                  </a>
-                  <a href="https://threadytics.com/en" target="_blank" rel="noreferrer">
-                    <strong>Threadytics</strong>
-                    <span>標示使用官方 API，提供免費 archive／daily sync／export；適合先取得可匯入資料。</span>
-                  </a>
-                  <div>
-                    <strong>不建議：無人值守 scraping</strong>
-                    <span>即使服務宣稱免費，也可能受 Meta 自動化蒐集條款限制；面板預設不接 Cookie 或背景爬蟲。</span>
-                  </div>
-                </div>
-              </details>
-            </div>
-          </article>
-          <article class="setup-step">
-            <span class="setup-number">03</span>
-            <div><h3>建立虛擬群眾</h3><p id="onboardingAudienceText">連接 tracker 後，自動用真實留言建立可編輯反應視角。</p></div>
-          </article>
-        </div>
-        <div class="onboarding-footer">
-          <span id="onboardingHint">設定只保存在本機。</span>
-          <button class="button primary" id="finishOnboarding">完成設定，進入面板 <span>→</span></button>
-        </div>
-      </section>
-    </div>
+        <ul id="paletteList" class="palette-list" role="listbox"></ul>
+      </div>
+    </dialog>
+    <dialog id="hints" class="modal" aria-labelledby="hintsTitle"><div id="hintsBody" class="modal-body"></div></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="./app.js?v=20260731-12"></script>
+    <script src="panel-config.js"></script>
+    <script src="engine.js"></script>
+    <script src="locales/zh-Hant.js"></script>
+    <script src="locales/en.js"></script>
+    <script src="local.js"></script>
+    <script src="demo.js"></script>
+    <script src="core.js"></script>
+    <script src="views/today.js"></script>
+    <script src="views/compose.js"></script>
+    <script src="views/ideas.js"></script>
+    <script src="views/library.js"></script>
+    <script src="views/insights.js"></script>
+    <script src="views/voice.js"></script>
+    <script src="views/settings.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>

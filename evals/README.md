@@ -1,6 +1,6 @@
 # Evals
 
-Purpose: independent evaluation layer for the AK-Threads-Booster skill. Executors (analyze, draft, predict, review, voice, topics, refresh, setup) do the work; this directory holds the rubric and fixtures that judge whether they did it correctly.
+Purpose: independent evaluation layer for the AK-Threads-Booster skill. Executors (today, analyze, draft, predict, review, voice, topics, refresh, setup) do the work; this directory holds the rubric and fixtures that judge whether they did it correctly.
 
 This is intentionally separated from the executors. A sub-skill must never self-evaluate.
 

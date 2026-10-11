@@ -394,6 +394,9 @@ class ThreadsHTMLParser(HTMLParser):
         attrs_dict = dict(attrs)
         cls = attrs_dict.get("class", "")
 
+        if self.in_content and tag == "br":
+            # Line breaks are part of the author's voice; never flatten them.
+            self.current_text += "\n"
         if "pam" in cls or "content" in cls.lower():
             self.in_content = True
             self.current_text = ""

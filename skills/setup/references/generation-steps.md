@@ -96,10 +96,8 @@ This creates:
 4. `compiled/next_move_queue.md`
 5. `compiled/post_feature_index.jsonl`
 6. `compiled/cluster_wiki.json`
-7. `compiled/exemplar_bank.md`
-8. `compiled/recent_window.md`
-9. `compiled/voice_fingerprint.md`
-10. `compiled/voice_fingerprint.json`
+7. `compiled/recent_window.md`
+8. `compiled/voice/` (corpus, profile, manifest; built by the voice engine)
 
 These files are derived runtime caches. They are not sources of truth and should not be hand-edited. Every generated file must include provenance metadata: `generated_at`, `source_tracker_hash`, `posts_count`, `confidence_level`, and `coverage_notes`.
 

@@ -1,95 +1,82 @@
 # AK-Threads-Booster Runtime
 
-Canonical runtime contract. Every analytical sub-skill reads this first. Maintenance rationale lives in `docs/MAINTENANCE.md`.
+The single runtime contract. Every sub-skill reads this file first and nothing else before it. Maintenance rationale lives in `docs/MAINTENANCE.md`.
 
-Version: 2.5.0
+Version: 3.0.0
 
-## Operating rules
+## Operating principles
 
-1. Consultant, not teacher: observe and recommend; no unsolicited rewrite or scoring.
-2. User tracker and explicit corrections outrank generic benchmarks. Name substitutions.
-3. Put the decision, main upside, or confirmed red line first.
-4. Data confidence controls claim strength; one post never overturns a stable pattern.
-5. `/analyze` preserves submitted text. `brand_voice.md` composes only in `/draft`; elsewhere it is observation-only.
-6. Mirror the user's language. Chinese output avoids unnecessary English/internal IDs.
-7. Tracker is source truth. Compiled files are indexes/caches and never override it.
+1. Advisor, not teacher: observe and recommend. No unsolicited scoring or rewriting.
+2. The user's tracker and explicit corrections outrank generic benchmarks. Name any substitution.
+3. Lead with the decision, the main upside, or the confirmed red line.
+4. Data confidence (`knowledge/data-confidence.md`) sets claim strength. One post never overturns a stable pattern.
+5. Never invent evidence: no sample comments, no simulated readers, no viral guarantee, no causal lift.
+6. `/analyze` preserves the submitted text. `brand_voice.md` drives composition only in `/draft`; every other skill treats it as observation-only.
+7. Mirror the user's language. In Chinese output avoid unnecessary English and internal IDs (explain `S2`, `R5` in words).
+8. The tracker is the source of truth. `compiled/` is a cache and never overrides it.
 
-## Token gate — resolve before other knowledge or user data
+## Depth (automatic, never asked)
 
-Read `threads_booster_config.json` (empty if absent). If `runtime.token_mode` is absent or `ask` in an interactive run, ask once:
+There is no token-mode question. Pick the depth yourself:
 
-- 低 token：快、省量，適合日常；compiled-first，最多 3 個 comparables，brief output，有歧義才升級。
-- 高 token：讀完整知識與較深歷史，適合重要貼文；較慢、較耗量。
+- `standard` (default): load the quick cards a step needs (`knowledge/cards/`), 3-5 comparables, targeted tracker reads.
+- `deep`: also load the full knowledge section named in `knowledge/INDEX.md`. Switch to `deep` when the user says the post is important, asks for the full rationale, or a red-line call is ambiguous. Say once that you went deep and why.
 
-Mappings:
-
-| Choice | depth | compiled_memory | analyze.output_mode |
-|---|---|---|---|
-| low / 低 token | `lite` | `prefer` | `brief` |
-| high / 高 token | `deep` | `off` | `full` |
-
-Low choice sets `runtime.depth = "lite"`; high choice sets `runtime.depth = "deep"`.
-
-Headless/no-question runs default low. Only `/draft` may persist config; it writes only changed keys and preserves the rest.
-
-Config defaults: `token_mode=ask`, `depth=lite` after a low choice, `compiled_memory=prefer`, `*.discussion_mode=ask`, `draft.research_angle_expansion=true`, `analyze.output_mode=brief`, `analyze.what_if=ask`.
-
-Valid depth: `lite|standard|deep`. Valid compiled mode: `prefer|require_fresh|off`. Valid discussion mode: `ask|always_on|always_off`.
-
-- `lite`: compiled-first; load each quick card only at its step; max 3 comparables; full knowledge only for ambiguity/red line.
-- `standard`: quick cards, 3–5 comparables, targeted tracker proof.
-- `deep`: full relevant knowledge and tracker context.
-
-Discussion mode: `ask` asks on first invocation; `always_on` runs the skill's question block; `always_off` skips it but offers one-line opt-in. Safety/personal-fact checks always run.
+`runtime.depth` in `threads_booster_config.json` (`standard` or `deep`) overrides the automatic choice. A legacy `token_mode` key or `runtime.depth = "lite"` is ignored without error (treat `lite` as `standard`).
 
 ## Discovery and load order
 
-Glob relative to plugin root; never assume an install path.
+Glob relative to the plugin root (`**/skills/<name>/SKILL.md`, `**/knowledge/...`); never assume an install path.
 
-1. This file and token gate.
-2. Freshness-check compiled memory if enabled.
-3. In lite/standard, load only needed cards from `knowledge/cards/`; include `recommender-card.md` whenever the route makes an algorithm, distribution, action, or experiment judgment. In deep/ambiguity load the relevant full knowledge file.
-4. Load `knowledge/data-confidence.md` only for history-backed claims.
-5. Load the minimum user data and source excerpts needed. Missing files degrade per the sub-skill; never invent evidence.
+1. This file.
+2. `knowledge/INDEX.md`: look up the decision you are about to make, then open only the card and heading it names.
+3. `knowledge/data-confidence.md` only before a history-backed claim.
+4. Minimum user data: `threads_daily_tracker.json` plus the compiled files the skill names. Missing files degrade per the skill; never invent.
 
-Canonical compiled files: `account_wiki.md`, `account_state.md`, `personal_signal_memory.md`, `next_move_queue.md`, `post_feature_index.jsonl`, `cluster_wiki.json`, `exemplar_bank.md`, `exemplar_index.jsonl`, `recent_window.md`, `voice_runtime_pack.md/.json`, `voice_fingerprint.md/.json`, `reader_personas.md/.json`, `signal_weight_overrides.md/.json` under `compiled/`.
+Special files, load only on their trigger: `knowledge/_shared/red-lines.md` (any algorithm scan), `recommender-decision-layer.md` (deep or ambiguous stage), `next-move-engine.md` (choosing the next post), `audience-intelligence.md` (pre-publish audience question), `compound-log-format.md` (`/review`, `/optimize`), `operator-observations.md` (monthly sync), `chrome-selectors.md` (`/refresh`).
 
-User data: `threads_daily_tracker.json`, `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_corrections.jsonl`, `voice_generation_feedback.jsonl`, `threads_freshness.log`, `threads_refresh.log`, `threads_skill_learnings.log`, optional topic banks and legacy Chinese equivalents.
+## Working directory files
 
-Special routes: `red-lines.md` for algorithm warnings; `recommender-decision-layer.md` for deep cross-platform decision rationale; `next-move-engine.md` only when choosing the next move; `audience-intelligence.md` only for preflight audience questions; `compound-log-format.md` only for review/optimize; `chrome-selectors.md` only for refresh.
+User-owned, in the working directory (not the plugin root):
+
+- `threads_daily_tracker.json` (canonical), `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_authorship.json`
+- `threads_workspace.json` shared with the panel: `{revision, ideas:[], drafts:[], queue:[]}`; template in `templates/workspace-template.json`
+- logs: `threads_freshness.log`, `threads_refresh.log`, `threads_skill_learnings.log`, `voice_drafts.jsonl`, `voice_edits.jsonl`
+- optional: `threads_booster_config.json`, companion archives (`posts_by_date.md`, `posts_by_topic.md`, `comments.md`, or their Chinese-named equivalents)
+
+Compiled cache under `compiled/`: `account_wiki.md`, `account_state.md`, `personal_signal_memory.md`, `next_move_queue.md`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window.md`, `reader_personas.md/.json`, `signal_weight_overrides.md/.json`, and `voice/` (corpus, profile, manifest, written by `scripts/voice.py build`).
 
 ## Compiled freshness
 
-Fresh requires matching `source_tracker_hash`, matching `posts_count`, and `generated_at`.
+Fresh = `source_tracker_hash` and `posts_count` match the tracker and `generated_at` exists. If stale: name it, read the smallest tracker excerpt that settles the claim, and recommend `python scripts/build_compiled_memory.py --tracker threads_daily_tracker.json`. Tracker always wins. Rebuild after any tracker-changing run.
 
-- stale lite: name it and read the smallest tracker excerpt;
-- stale standard: verify relevant claims against tracker and recommend rebuild;
-- stale deep: use sources directly and rebuild afterward.
+## Write policy
 
-Tracker always wins. Rebuild with `scripts/build_compiled_memory.py` after tracker-changing runs.
+Every persistent write follows `templates/FAILSAFE.md` (backup, temp file, atomic rename, keep 5 backups; append-only logs are appended, never rewritten). `threads_workspace.json` writes re-read the file first and bump `revision`; if `revision` changed since you read it, merge or stop and ask.
 
-## Analyze output and reruns
+## Config (`threads_booster_config.json`, optional)
 
-`brief`: red lines, decision, pointed changes, highest-upside comparison, AI-tone density, reference strength, plus preflight only when requested. `standard`: compact normal sections. `full`: complete output reference.
+Read once; treat absent as empty. Only `/draft` may persist it, and only the changed keys.
 
-Same-post reruns:
+| Key | Values | Default |
+|---|---|---|
+| `runtime.depth` | `standard`, `deep` | automatic |
+| `runtime.compiled_memory` | `prefer`, `require_fresh`, `off` | `prefer` |
+| `analyze.output_mode` | `brief`, `standard`, `full` | `brief` |
+| `analyze.what_if` | `ask`, `on`, `off` | `ask` |
+| `draft.discussion_mode`, `analyze.discussion_mode` | `ask`, `always_on`, `always_off` | `ask` |
+| `draft.research_angle_expansion` | `true`, `false` | `true` |
 
-- Full: new post or similarity <50%.
-- Partial: Hook, ending, structure, CTA, or key claim changed; reuse only stable comparison context.
-- Quick: wording/punctuation/light tone with similarity >80%; rerun red lines + AI tone.
+`ask` means ask once on first use. `always_off` skips the question block but still offers a one-line opt-in. Safety and personal-fact checks always run.
 
-No reliable previous run means Full. Never reuse context across topic clusters.
+## Analyze reruns
 
-## Preflight audience gate (`/analyze` only)
+Same post revised in one conversation: Full run for a new post or similarity < 50%; Partial when the hook, ending, structure, CTA or key claim changed (reuse stable comparison context only); Quick when wording or punctuation changed with similarity > 80% (rerun red lines and AI tone only). No reliable previous run means Full. Never reuse comparison context across topic clusters.
 
-On `會不會爆 / 哪版比較好 / 虛擬觀眾 / preflight`:
+## Deterministic checks first
 
-- lite: qualitative Stop/Keep/Trust/Pass-on bottleneck; historical analog only if already available;
-- standard: up to 3 analogs; optional comment distribution only if it changes the decision;
-- deep: fuller analogs and optional What-If when comparable set >=5.
-
-Return `可發 / 先修一處 / 證據不足`. No simulated readers, invented comments, self-scores, causal lift, or viral guarantee. `reader_personas.*` is a comment-distribution index, not Brand Voice; verify important buckets against tracker. Thin/stale evidence becomes unknown, not a numeric-looking verdict.
+Before judging a draft or submitted post run `python scripts/post_checks.py --draft-file <file> [--tracker <path>] --json` (character count, fold line, link limit, lexical red-line candidates, voice result). Spend judgment only on what scripts cannot decide. Lexical candidates are "needs judgment", never a verdict. If the script is missing or fails, do the checks manually and say so.
 
 ## Reason and strip condition
 
-Reason: one short contract prevents duplicated runtime rules and surprise token cost. Strip or split only when deterministic routing can supply an even smaller verified packet without semantic drift.
+Reason: one short contract prevents duplicated runtime rules and surprise cost. Strip or split when a deterministic router can supply a smaller verified packet without semantic drift.

@@ -1,337 +1,143 @@
 [中文](README.md) | [English](README.en.md)
 
-# AK體 2.0 - 基於 Threads 演算法的創作決策 skill
+# AK體 3.0 - Threads 創作決策 skill
 
 AK-Threads-Booster 是這個 skill 的內部代號與安裝 id。
 
-AK-Threads-Booster 是一套給 Threads 創作者用的 AI skill 系統。
+這是一套給 Threads 創作者用的 AI skill（技能包）。它用你自己的發文紀錄，幫你選題、起草、檢查、預測和復盤。它不保證爆文，做的是讓每一次發文的決定都有你自己的資料可以對照。
 
-它不是要幫你亂寫一堆貼文，而是幫你把「選題、起草、分析、預測、復盤」變成一套有資料依據的工作流，讓你更容易發出值得被分享、收藏、討論的內容。
-
-如果你平常的痛點是這些：
-
-- 不知道下一篇到底該寫什麼
-- 有很多題目，但分不出哪個更值得先發
-- 文章不是寫不好，只是常常撞題、老梗、沒新鮮度
-- 想讓內容更像自己，不想一看就很 AI
-- 發完之後沒有把結果整理回來，下一篇又從零猜
-
-這套 skill 就是為這些問題設計的。
-
-它不保證爆文。
-
-它做的是讓你用自己的歷史資料，提高每一次發文決策的品質，讓「更有擴散機會」這件事變得比較可複製。
+3.0 是一次大改版：技能層重寫、聲音模型換成全新做法、新增一個本機面板，知識庫的內容（演算法、心理學、AI 味檢測、紅線）原樣保留。
 
 ---
 
-## 2.0 新增什麼
+## 每天怎麼用
 
-2.0 的重點是把 AK體從單次發文輔助，升級成更完整的 Threads content operating system。
+一句「今天發什麼」（`/today`）就會跑完這個流程：
 
-- **低 token compiled memory**：把 tracker 編譯成帳號 wiki、貼文特徵索引、主題 cluster、下一步行列和 voice fingerprint，日常分析先讀快取，省 token、速度更快。
-- **Next Move Engine**：不只推薦題目，而是先判斷帳號下一篇應該補哪個成長瓶頸，例如人格判斷、討論密度、收藏價值、題材新鮮度或反 AI 感。
-- **Voice + Cognitive + Draft Operating Pack**：新版 `/voice` 先用本地腳本建立聲音指紋，再蒸餾核心信念、判斷張力、反 voice 禁區和 `/draft` 可直接使用的作戰包。
-- **本地 visual panel**：用零 token 查看帳號狀態、最近趨勢、最強貼文、主題分布、compiled memory 和下一步建議。
-- **安全 `/update`**：可以檢查新版，也可以在用戶同意後開啟每週自動檢查；只做 clean repo fast-forward，不覆蓋本地修改。
-- **全 agent 通用包裝**：移除特定 agent 平台專屬安裝入口，改用 `AGENTS.md` / `SKILL.md` / `agents/openai.yaml`。
+1. 檢查資料新不新。超過 24 小時沒更新，會先問你要不要跑 `/refresh`。
+2. 看昨天那篇和你自己的基準線（前 30 篇的瀏覽數中位數，並標出樣本數）差多少。
+3. 列出 3 個值得寫的題目：先放你在靈感清單存的，再補 `/topics` 找到的。
+4. 你選一個，交給 `/draft` 起草，再用 `/analyze` 檢查你改過的版本。
+5. 發完之後用 `/review` 或 `/refresh` 把結果收回來，聲音模型會拿你實際發出去的版本和草稿比對，學你的修改。
 
----
+其他模組也可以單獨使用：
 
-## 這套 skill 會幫你做什麼
-
-### 1. 幫你選出更值得發的題
-
-`/topics` 不是單純丟熱門題給你。
-
-它會一起看：
-
-- 你的歷史貼文表現
-- 留言裡反覆出現的問題
-- 你自己曾經回過哪些問題
-- 最近有沒有撞到同一個 semantic cluster
-- 外部話題現在是不是已經過熱
-
-也就是說，它不只是找「熱門」，而是找「對你這個帳號來說，現在更值得發」的題目。
-
-### 2. 幫你起草，但盡量像你
-
-`/draft` 會根據：
-
-- `brand_voice.md`
-- `style_guide.md`
-- 歷史貼文
-- concept library
-
-來起草一篇比較接近你語感的內容。
-
-而且它不是拿到題目就直接寫：
-
-- 先做 freshness gate，避免你花時間寫一個已經被寫爛的角度
-- 做 fact-check，但**不會動你自己說過的個人事實與事件順序**（你的貼文是 source of truth）
-- research 時會主動丟「你可能沒想到的 2-3 個角度」給你選，幫貼文變更豐富
-- 寫完以後會回問 3-5 個針對這篇的改進問題，不是罐頭提問
-
-這些對話功能都是開關式的——第一次會問你要不要開，也可以設成 always on / always off，存在 `threads_booster_config.json`。想要快就快，想要深就深。
-
-### 3. 幫你在發文前做最後判斷
-
-`/analyze` 是這套 skill 的 decision layer。
-
-它會看：
-
-- 有沒有演算法紅線
-- 這篇最大的上升空間在哪
-- 主要卡點在哪
-- 比較像 follower-fit 還是 stranger-fit
-- 有沒有 AI 味太重
-
-這樣你在按下發送前，不是只靠感覺。
-
-### 4. 幫你建立比較合理的預期
-
-`/predict` 會用相似歷史貼文幫你估 24 小時的可能區間，讓你不要因為單篇波動就誤判。
-
-### 5. 幫你把發文結果變成下一次的優勢
-
-`/review` 會把實際表現、預測偏差、風格訊號再寫回 tracker。
-
-這點很重要，因為很多工具只會給你建議，不會讓系統越用越準。這套 skill 的重點就是把學到的東西留下來。
-
-### 6. 幫你更新 tracker，不用每次手動整理
-
-`/refresh` 可以更新 `threads_daily_tracker.json`：
-
-- 有 Threads API token 就走 API
-- 沒有 API 就走已登入的瀏覽器自動化環境抓自己的 Threads profile
-
-你不用每次都自己慢慢補資料。
-
-### 7. 幫你蒸餾更像本人的 Brand Voice
-
-`/voice` 會把歷史貼文變成更可執行的 Brand Voice：
-
-- 先算高互動貼文、開頭/結尾模式、段落節奏、常用轉折、標點和中英混用
-- 再提取你的核心信念、判斷框架和觀點張力
-- 標出哪些寫法是穩定聲音、哪些只是舊風格或薄弱證據
-- 產出 `/draft` 可以直接用的 Quick-Reference Pack 和 Forbidden Zone
-
-這讓 `/draft` 不只模仿句型，而是更接近你的內容基因。
-
-### 8. 幫你用零 token 看帳號狀態
-
-`/panel` 會開啟本地 visual panel，讓你不用翻 JSON 也能看：
-
-- 帳號總覽和最近趨勢
-- 最強貼文和主題分布
-- 貼文搜尋與篩選
-- compiled memory 和 next move queue
-
-面板本身不會呼叫 AI。你可以先看資料，再決定要不要把某篇交給 agent 分析。
-
-### 9. 幫你安全更新 skill
-
-`/update` 可以檢查 GitHub 上是否有新版。
-
-它只會在本地 repo 乾淨、可以 fast-forward 時更新；如果你有本地修改、local-only commits 或衝突，它會停下回報，不會自動覆蓋。
+| 模組 | 做什麼 |
+|---|---|
+| `/setup` | 第一次使用：匯入歷史貼文，產生風格指南和概念庫 |
+| `/refresh` | 更新資料：有 Threads API token 就走 API，沒有就用已登入的瀏覽器讀你自己的個人頁 |
+| `/voice` | 建立聲音模型、看聲音摘要、維護「我不會這樣寫」清單、測量檢查器的準確度 |
+| `/topics` | 從留言和歷史資料找下一個題目，存進靈感清單 |
+| `/draft` | 依題目起草，照你真實發過的貼文來寫，過演算法紅線，再用腳本檢查像不像你 |
+| `/analyze` | 針對你已經寫好的貼文給診斷（不重寫你的文字）；也能做發文前的受眾證據判斷 |
+| `/predict` | 用你的歷史資料估計 24 小時表現，只給區間 |
+| `/review` | 發文後對照預測和實際，更新 tracker（資料檔），學習你的修改 |
+| `/panel` | 開啟本機面板 |
+| `/update`、`/optimize` | 檢查更新；把記錄下來的誤判整理成規則修改建議 |
 
 ---
 
-## 最適合誰
+## 聲音模型：怎麼運作，以及它做不到什麼
 
-這套 skill 特別適合：
+舊版會產生一份很長的「品牌聲音描述」，再要 AI 照描述寫。3.0 改成三個分工：
 
-- 已經有固定在經營 Threads 的人
-- 想把發文從「靈感型」變成「決策型」的人
-- 想更穩定找到下一篇題目的人
-- 想知道自己什麼內容比較有機會擴散的人
-- 想把歷史貼文真的變成可用資產的人
+- **你真實發過的貼文是生成的依據。** 起草時，系統依題目、格式、長度從你的歷史貼文挑出最相關的幾篇完整原文，AI 照那些原文的寫法寫。
+- **腳本是檢查器。** 起草後由腳本比對版面、句子節奏、標點、句尾習慣、你的禁用清單，以及你從沒用過的 AI 慣用語，標出具體的句子。AI 只修被標出來的地方，最多兩輪，而且不能因此踩回演算法紅線。
+- **你的修改是老師。** 你把草稿改成實際發出去的版本，`voice.py learn` 會比對差異，記到 `voice_edits.jsonl`，下一次起草就會參考。
 
-如果你現在還完全沒有歷史資料，它也可以用，但前期的判斷會比較弱。這套系統的價值，會隨著你的資料累積而變強。
+誠實的說明：這個做法的目的是減少你的修改量，不是複製任何人。檢查器能不能分辨「你」和「不是你」，每個帳號不一樣，要用 `python scripts/voice.py eval` 在你自己的資料上量。貼文少於 5 篇時檢查器不給判斷，少於 20 篇時只是粗略參考。盲測重建（拿兩篇沒讓模型看過的貼文重寫）只有兩個樣本，只能當感覺的參考。
 
----
-
-## 第一次使用你會得到什麼
-
-跑完 `/setup` 之後，工作目錄通常會有：
-
-- `threads_daily_tracker.json`
-- `style_guide.md`
-- `concept_library.md`
-- `brand_voice.md`（如果有跑 `/voice`）
-- `compiled/account_wiki.md`
-- `compiled/account_state.md`
-- `compiled/next_move_queue.md`
-- `compiled/post_feature_index.jsonl`
-- `compiled/voice_fingerprint.md` / `.json`（如果有重建 compiled memory 或跑新版 `/voice`）
-- `posts_by_date.md`
-- `posts_by_topic.md`
-- `comments.md`
-
-其中最重要的是 `threads_daily_tracker.json`。
-
-其他檔案都是圍繞這份 tracker 產生的 companion 或 runtime cache。tracker 永遠是 source of truth，compiled memory 可以重建，不需要手動改。
+`brand_voice.md` 變成只有三個區塊的短檔案：`## 我的補充`、`## 我不會這樣寫`、`## 學到的偏好`。前兩個只有你會改，第三個由系統維護。
 
 ---
 
-## 建議使用流程
+## 資料怎麼進來
 
-### 第一次使用
+兩條路，行為跟 2.x 相同：
 
-```text
-/setup
-/voice
-```
+- **Threads API**：有 token 時優先使用，較快、較穩，也適合排程。`/setup` 和 `/refresh` 會帶你完成。
+- **已登入的瀏覽器**：沒有 API 時，agent 用你已登入的瀏覽器讀你自己的個人頁，速度較慢、較容易受版面改版影響。
 
-先把歷史資料整理好，再把 Brand Voice 建起來。新版 `/voice` 會先用本地腳本做 voice fingerprint，再讓 AI 蒸餾認知層、反 voice 禁區和 `/draft` 作戰包。
+另外還可以用 Meta 帳號資料匯出（JSON 較佳）或直接貼上你已有的資料。3.0 特別要求保留貼文裡的換行，因為聲音模型要從版面學習；重新執行 `/refresh` 時，會把先前被壓成一行的貼文還原。
 
-`/voice` 產出的 `brand_voice.md` 是**參考初稿**，不是定稿。LLM 從外部看你的貼文一定會漏東西。建議：
+---
 
-- 直接改檔案裡任何覺得不對的地方
-- 最下面的 **Manual Refinements** 區塊用來補分析漏掉的、你自己知道的細節（禁用詞、必做事項、「這不是我」的例子）
-- 重跑 `/voice` 會保留你改過的內容，不會覆蓋掉
-
-`/draft` 會把 Manual Refinements 當硬約束讀，優先級高於其他章節；接著讀 Cognitive Core、Quick-Reference Pack、Anti-Voice 和 Voice Fingerprint。
-
-### 平常發文前
-
-```text
-/topics
-/draft
-/analyze
-```
-
-這是最實用的一組流程：
-
-- `/topics` 找題
-- `/draft` 起草
-- `/analyze` 發文前檢查
-
-### 發完之後
-
-```text
-/predict
-/review
-```
-
-這樣系統會慢慢知道：
-
-- 你估得準不準
-- 哪些題真的會跑
-- 哪些風格只是你以為有效
-
-### 想先看帳號狀態
-
-```text
-/panel
-```
-
-或在本機執行：
+## 本機面板與連接 agent
 
 ```bash
-python scripts/panel_server.py --open
+python scripts/panel_server.py --data-root "<你的工作資料夾>" --open
 ```
 
-面板適合在寫文前先掃 30 秒，決定這次要不要進入 `/topics` 或 `/analyze`。
+面板有七個畫面：今天、寫作、靈感、內容庫、洞察、聲音、設定。它只在本機（loopback）運作，不會替你發文；它規劃發文佇列、讓你複製文字，由你自己貼到 Threads。
+
+面板可以呼叫你電腦上已安裝的 agent 命令列工具（Claude、Codex、Pi、Grok、Gemini，或自己填的指令），做起草、分析等動作。預設的設定中，尚未依官方文件確認參數的會標示「未驗證」。
+
+聊天裡的技能和面板共用同一份 `threads_workspace.json`（靈感、草稿、佇列），所以兩邊看到的是同一份內容。
 
 ---
 
-## 資料可以怎麼進來
+## 安裝
 
-你可以用這些方式建立資料：
-
-- Threads Developer API token
-- Meta 官方匯出 zip
-- 既有 JSON / Markdown / CSV
-- 已登入 Threads 的瀏覽器自動化環境
-- 舊版 tracker migration
-
-API 不是必須，但如果你有 API，更新會輕鬆很多。
-
----
-
-## 產品定位
-
-AK-Threads-Booster 是一套以你的 Threads 歷史資料為核心的內容決策系統。
-
-它的重點不是自動亂生文，而是幫你：
-
-- 找出更值得發的題目
-- 起草更接近你自己的內容
-- 避開明顯的重複與紅線
-- 把每次發文結果累積成下一次判斷的依據
-
----
-
-## 安裝與使用
-
-把這個 GitHub repo 給你的 agent：
+把這個 repo 給你的 agent：
 
 ```text
 https://github.com/akseolabs-seo/AK-Threads-booster
 ```
 
-支援 skill / repo instructions 的 agent 可以直接讀 `AGENTS.md` 或 `SKILL.md`，再依你的指令進入 `/setup`、`/voice`、`/topics`、`/draft`、`/analyze` 等模組。
-
-支援 OpenAI/Codex-style discovery 的環境也可以讀 `agents/openai.yaml` 作為 UI metadata。
-
-也可以手動 clone：
+支援 skill 或 repo instructions 的 agent 可以讀 `AGENTS.md` 或 `SKILL.md`，再依指令進入各模組。支援 OpenAI/Codex 式探索的環境也可以讀 `agents/openai.yaml`。手動安裝：
 
 ```bash
 git clone https://github.com/akseolabs-seo/AK-Threads-booster.git
 ```
 
-再依你使用的工具，把這個 repo 放到對應的 skill / agent instructions 目錄即可。
+再把 repo 放到你的工具對應的 skill 目錄。需要 Python 3.9 以上；API 路徑需要 `requests`。聲音引擎和面板只用標準函式庫。
 
-### 更新與自動更新
-
-安裝後可以用 `/update` 檢查 AK-Threads-Booster 有沒有新版。
-
-`/update` 會主動問你要不要開啟每週自動檢查更新。開啟後只有在本地 repo 乾淨、可以 fast-forward 時才會更新；如果你有本地修改、local commits 或衝突，它會停下回報，不會覆蓋你的東西。
+安裝後用 `/update` 檢查新版。它會問你要不要開啟每週自動檢查；只有本地 repo 乾淨且能 fast-forward 時才會更新，有本地修改就停下回報，不會覆蓋。
 
 ---
+
+## 3.0 移除了什麼
+
+- 低 token／高 token 的選擇問題。深度現在自動決定：預設用精簡卡片加針對性讀取，重要貼文、你要求完整說明、或紅線判斷有歧義時才讀完整知識。設定檔的 `runtime.depth` 仍可強制指定，舊的 `token_mode` 會被忽略。
+- 舊的聲音蒸餾流程：`build_voice_distillation.py`、`evaluate_voice_fidelity.py`、15 個維度的描述、約 28 段的 `brand_voice.md`、`voice_fingerprint.*`、`voice_runtime_pack.*`、`exemplar_bank.md`、`exemplar_index.jsonl`。
+- Firehose／題材雷達，以及「虛擬觀眾」模擬的殘留文字。`/analyze` 的受眾證據層（用你自己的歷史貼文和真實留言型態分佈判斷）保留。
+- `ORANSIM_DISTILLATION_PLAN.md` 與 `docs/FREE-SIGNAL-SOURCES.md`。
+
+## 從 2.x 升級
+
+- 你的 tracker 和 `brand_voice.md` 都保留。第一次執行 `python scripts/voice.py build`（或 `/voice`）時，舊的 `brand_voice.md` 會先備份，再縮成三個區塊，原本的 `## Manual Refinements (user-edited)` 會原文搬進 `## 我的補充`。
+- `compiled/` 裡舊的 `voice_*`、`exemplar_*` 檔案不再使用，可以刪除；執行 `python scripts/build_compiled_memory.py --tracker threads_daily_tracker.json` 會重建。
+- `voice_corrections.jsonl` 仍會被讀取（視為舊來源的修改紀錄），但不會再寫入。
+- 新增 `threads_workspace.json`；`/setup` 或 `/topics` 第一次需要時會從 `templates/workspace-template.json` 建立。
+- 舊的面板狀態（`.ak-panel/`）在欄位仍存在時會被讀取。
+
+---
+
+## 最適合誰
+
+- 持續經營 Threads、有一定發文量，想用自己的資料做決定的創作者
+- 想讓草稿更像自己、減少改稿時間的人
+- 想把「選題、發文、復盤」固定成每天流程的人
+
+資料很少時，系統會直接說明可信度有限（資料可信度分級見 `knowledge/data-confidence.md`），並降低結論的強度。
 
 ## 目錄結構
 
 ```text
 AK-Threads-booster/
-|- SKILL.md
-|- AGENTS.md
-|- agents/
-|  |- openai.yaml
-|- skills/
-|  |- setup/SKILL.md
-|  |- refresh/SKILL.md
-|  |- analyze/SKILL.md
-|  |- draft/SKILL.md
-|  |- predict/SKILL.md
-|  |- review/SKILL.md
-|  |- topics/SKILL.md
-|  |- voice/SKILL.md
-|  |- panel/SKILL.md
-|  |- update/SKILL.md
-|- knowledge/
-|  |- _shared/
-|  |- psychology.md
-|  |- algorithm.md
-|  |- ai-detection.md
-|  |- data-confidence.md
-|  |- chrome-selectors.md
-|- scripts/
-|  |- fetch_threads.py
-|  |- parse_export.py
-|  |- build_compiled_memory.py
-|  |- build_voice_distillation.py
-|  |- check_skill_update.py
-|  |- panel_server.py
-|  |- update_snapshots.py
-|  |- update_topic_freshness.py
-|  |- render_companions.py
-|- panel/
-|- templates/
-|- examples/
-
-
+|- SKILL.md, AGENTS.md            路由入口
+|- agents/openai.yaml
+|- skills/<名稱>/SKILL.md          today、setup、refresh、voice、topics、draft、analyze、predict、review、panel、update、optimize
+|- skills/registry.yaml
+|- knowledge/                     演算法、心理學、AI 味檢測、紅線、卡片、INDEX.md（決策對應來源）
+|- scripts/                       voice.py 與 voice_engine/、post_checks.py、panel_server.py、fetch_threads.py、parse_export.py、build_compiled_memory.py 等
+|- panel/                         本機面板前端
+|- templates/                     tracker、風格指南、工作區、FAILSAFE 寫入政策
+|- evals/  examples/  docs/
 ```
+
+---
+
 ## Star History
 
 <a href="https://www.star-history.com/?repos=akseolabs-seo%2FAK-Threads-booster&type=date&legend=top-left">

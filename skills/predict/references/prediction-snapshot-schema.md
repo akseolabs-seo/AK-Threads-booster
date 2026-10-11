@@ -94,4 +94,4 @@ If the tracker cannot be located or is read-only, skip persistence and tell the 
 
 ## Step 5.3: Rebuild Compiled Memory After Persistence
 
-If `/predict` writes a pending placeholder or updates `prediction_snapshot`, rebuild compiled memory with `scripts/build_compiled_memory.py --tracker ./threads_daily_tracker.json`. If rebuild fails, keep the tracker write and report that low-token runtime is stale until compiled memory is rebuilt.
+If `/predict` writes a pending placeholder or updates `prediction_snapshot`, rebuild compiled memory with `scripts/build_compiled_memory.py --tracker ./threads_daily_tracker.json`. If rebuild fails, keep the tracker write and report that the compiled cache is stale until it is rebuilt.

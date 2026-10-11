@@ -7,10 +7,11 @@
 ```text
 ## Refresh Summary
 - Handle: @<handle>
-- Posts scraped: X (Y new, Z updated)
+- Posts scraped: X (Y new, Z updated, T text repaired for line breaks)
 - Replies added: N (M from the account itself, available to /topics as validated demand)
 - Performance windows filled: 24h=<k>, 72h=<k>, 7d=<k>
 - Compiled memory: rebuilt / stale / skipped
+- Voice learning: N new edits matched / none / skipped
 - Tracker level: <Directional / Weak / Usable / Strong / Deep>
 - last_updated: <ISO>
 ```

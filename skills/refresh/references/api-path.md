@@ -40,7 +40,9 @@ Then rebuild compiled memory:
 python scripts/build_compiled_memory.py --tracker "<tracker-path>" --output-dir "<dir>/compiled"
 ```
 
-Companion or compiled-memory failures are non-fatal after a successful tracker update; report the stale cache and continue.
+If the tracker gained new posts, pair logged drafts with them: `python scripts/voice.py learn`.
+
+Companion, compiled-memory and voice-learn failures are non-fatal after a successful tracker update; report the stale cache and continue. API text arrives with its line breaks; do not normalize it.
 
 Then **stop**. Do not run the Chrome flow.
 

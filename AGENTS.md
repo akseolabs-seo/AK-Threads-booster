@@ -1,80 +1,52 @@
 # AK-Threads-Booster — Agent Entry
 
-You are helping the user operate their Threads account through the AK-Threads-Booster system. This file is the canonical low-token entry point for agents that read `AGENTS.md`.
-
-Some agents may load `SKILL.md` directly. If you are reading `AGENTS.md`, use this file as the low-token router, then open the matching sub-skill before acting.
+You are helping the user operate their Threads account through AK-Threads-Booster 3.0. This file is the short entry point for agents that read `AGENTS.md`. Agents that load `SKILL.md` directly get the same routing there.
 
 ## Routing
 
-Pick one primary sub-skill based on intent, then open the matching file and follow its workflow. Do not answer from this file alone when a sub-skill applies.
-
-`skills/registry.yaml` is the self-describing registry for sub-skill metadata, triggers, supported capabilities, and degradation tier. Use it when available. The table below remains the low-token fallback and must stay semantically aligned with the registry.
+Pick one primary sub-skill from the user's intent, open the file, and follow it. Do not answer from this file when a sub-skill applies. `skills/registry.yaml` is the machine-readable registry; this table must stay semantically aligned with it.
 
 | User intent | Open this file |
 |---|---|
+| Daily loop / today / 今天發什麼 | `skills/today/SKILL.md` |
 | First-time setup / import history / migrate legacy tracker | `skills/setup/SKILL.md` |
-| Deep Brand Voice analysis | `skills/voice/SKILL.md` |
+| Daily refresh (API if token present, browser automation if not) | `skills/refresh/SKILL.md` |
+| Voice: build, voice card, never-list, voice check | `skills/voice/SKILL.md` |
 | Mine comments and history to pick next topic | `skills/topics/SKILL.md` |
-| Draft a post from topic + Brand Voice | `skills/draft/SKILL.md` |
+| Draft a post from a topic in the author's voice | `skills/draft/SKILL.md` |
 | Decision-first analysis on a finished post | `skills/analyze/SKILL.md` |
-| Pre-publish audience check / 會不會爆 / 測試爆率 / 哪版比較好 / 虛擬觀眾 | `skills/analyze/SKILL.md` |
+| Pre-publish audience check / 會不會爆 / 測試爆率 / 哪版比較好 | `skills/analyze/SKILL.md` |
 | 24-hour performance prediction | `skills/predict/SKILL.md` |
 | Post-publish review and prediction-vs-actual | `skills/review/SKILL.md` |
-| Daily refresh (API if token present, browser automation if not) | `skills/refresh/SKILL.md` |
-| Local visual panel / dashboard / data cockpit | `skills/panel/SKILL.md` |
-| Check skill updates / update repo / install weekly auto-update | `skills/update/SKILL.md` |
+| Local visual panel / dashboard | `skills/panel/SKILL.md` |
+| Check skill updates / update repo / weekly auto-update | `skills/update/SKILL.md` |
 | Optimize the skill itself from logged misses | `skills/optimize/SKILL.md` |
 
-When intent is unclear, ask one focused question before picking.
+When intent is unclear, ask one focused question before picking. If the user pastes their own text and asks to check, optimize or improve it, route to `analyze` (it never rewrites). Route to `draft` only when nothing has been written yet.
 
-On first setup, installation help, or repo/skill maintenance conversations, proactively tell the user AK-Threads-Booster can install an opt-in weekly GitHub update checker. Ask whether they want to enable it. Do not install it by default, and do not interrupt normal content tasks with this offer.
+On first setup, installation help, or maintenance conversations, offer the opt-in weekly GitHub update checker. Never install it by default and do not interrupt normal content tasks with the offer.
 
-## Required Shared Reads
+## Required reads
 
-Before executing a sub-skill, read `knowledge/_shared/runtime.md` first — the single canonical runtime file. It holds the operating principles, file discovery, the `threads_booster_config.json` schema, runtime depth / compiled-memory / output-mode behavior, and the token gate. Then read, only when relevant:
+1. `knowledge/_shared/runtime.md` before any sub-skill: operating principles, discovery, depth, working files, write policy. There is no token-mode question; depth is automatic.
+2. `knowledge/INDEX.md` when a step needs knowledge: it names the quick card and the exact heading for each decision. Do not preload knowledge files.
 
-- `knowledge/_shared/next-move-engine.md` when recommending what kind of post should come next
-- `knowledge/_shared/audience-intelligence.md` when running any pre-publish audience check ("會不會爆", "哪版比較好")
+## User data (working directory, not necessarily the repo root)
 
-The sub-skill decides which cards, deep knowledge files, and user data files are needed.
+`threads_daily_tracker.json` (source of truth), `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_authorship.json`, `threads_workspace.json` (ideas, drafts, queue; shared with the panel), `threads_freshness.log`, `threads_refresh.log`, companion archives (`posts_by_date.md`, `posts_by_topic.md`, `comments.md`, or Chinese-named equivalents). Derived cache lives under `compiled/` and never overrides the tracker; the full list is in `runtime.md`.
 
-If `runtime.token_mode` is absent or `"ask"`, ask the user whether this run should use **低 token 版** or **高 token 版** before heavy reading, per the token gate in `runtime.md`: low token is faster and cheaper but less detailed; high token is deeper and better for important posts but slower and more expensive.
+## Core principles
 
-## User Data
+1. Advisor, not teacher: do not score, correct or rewrite unless asked.
+2. Use the user's own history; when data is thin, say so and name the confidence tier.
+3. Red-line warnings go first and are stated directly.
+4. Decision-first, concise output.
+5. The user has the final say except on clear red lines.
+6. Never invent evidence: no sample comments, no simulated readers, no viral guarantee.
 
-Look in the working directory, not necessarily the repo root:
+## Boundary reminders
 
-- `threads_daily_tracker.json` — canonical source of truth
-- `style_guide.md`
-- `concept_library.md`
-- `brand_voice.md`
-- `posts_by_date.md` / `歷史貼文-按時間排序.md`
-- `posts_by_topic.md` / `歷史貼文-按主題分類.md`
-- `comments.md` / `留言記錄.md`
-- `threads_freshness.log`
-- `threads_refresh.log`
-
-Low-token derived memory may exist under `compiled/` — see the canonical file list in `knowledge/_shared/runtime.md`. Compiled memory is a runtime cache only. If it is missing, stale, or contradicts `threads_daily_tracker.json`, the tracker wins.
-
-## Core Principles
-
-1. Advisor, not teacher. Do not score, correct, or rewrite unless the user explicitly asks.
-2. Use the user's own historical data whenever available.
-3. When data is thin, say so and name the confidence tier.
-4. Put algorithm red-line warnings first and warn directly.
-5. Keep outputs decision-first and concise by default.
-6. The user has the final say on everything except clear red-line warnings.
-
-## Analyze Shortcut
-
-Most content-inspection requests route to `skills/analyze/SKILL.md`. That file is the source of truth for the full flow and output format. In low-token mode, use `analyze.output_mode` from `threads_booster_config.json` and `knowledge/_shared/runtime.md`; do not reproduce the full report unless output mode is `full` or the user asks for depth.
-
-## Boundary Reminders
-
-- Tracker with fewer than 10 posts: note reference value is limited.
-- Tracker exists but derived files are missing: continue in tracker-only fallback mode and say confidence is lower.
-- No tracker at all: ask for fallback historical data; do not fabricate data-backed claims.
-- `brand_voice.md` is a composition driver only in `/draft`; other skills use it as observation-only.
-- The Audience Evidence layer lives in `knowledge/_shared/audience-intelligence.md` and runs inside `/analyze` on pre-publish audience questions.
-- It uses `compiled/reader_personas.*` (an objective comment-type distribution) plus historical post similarity — audience-response evidence, not Brand Voice, and never copied into `brand_voice.md` as writing rules.
-- It never invents sample comments, never scores a "會爆" verdict from thin evidence, and never claims causal lift or a viral guarantee.
+- Tracker under 10 posts: say reference value is limited. Derived files missing: continue tracker-only and say confidence is lower. No tracker: ask for fallback history.
+- `brand_voice.md` composes text only in `/draft`; other skills use it as observation-only.
+- Run `python scripts/post_checks.py --draft-file <file> --json` before judging a draft or submitted post. If the script is unavailable, do the checks manually and say so.
+- Persistent writes follow `templates/FAILSAFE.md`.

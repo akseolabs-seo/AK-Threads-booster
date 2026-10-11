@@ -1,4 +1,4 @@
-# Freshness Gate + Freshness Audit Log (`/draft` Step 2.5)
+# Freshness Gate + Freshness Audit Log (`/draft` step 2)
 
 Before researching or drafting, check whether the topic is still worth writing. The gate must produce a decision AND must append one JSON line to `threads_freshness.log`.
 
@@ -14,7 +14,7 @@ Run WebSearch on the topic's main keywords and classify:
 
 Also cross-check the user's tracker:
 
-- in low-token runtime, read `compiled/cluster_wiki.json` and `compiled/recent_window.md` first
+- read `compiled/cluster_wiki.json` and `compiled/recent_window.md` first
 - if a similar semantic cluster appeared in the last 5 posts, flag self-repetition risk
 - if `algorithm_signals.topic_freshness.fatigue_risk = high`, surface it
 
@@ -76,7 +76,7 @@ Every `/draft` run must append one JSON line:
 }
 ```
 
-- `discussion_ran` — whether Step 3c actually ran this time
+- `discussion_ran` — whether the discussion in `references/research-fact-check.md` (3c) actually ran this time
 - `user_decisions` — short tags for each substantive choice the user made; lets `/review` correlate decisions to outcomes
 - `personal_fact_conflicts` — any case where the user's posts disagreed with each other or with your draft assumption
 

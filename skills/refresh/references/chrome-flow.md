@@ -47,6 +47,20 @@ Use the post-card selector from `chrome-selectors.md` as the count target.
 
 ## Step 4: Extract Post Data
 
+**Text fidelity (required).** Post text must keep its line breaks, because the voice model learns layout from them.
+
+- Click "See more" / `顯示更多` on the card first (selector in `chrome-selectors.md`), then read the text element's `innerText` (the rendered text, which keeps `
+`). Do not use `textContent`, `.text()`, or a join of separately collected `<span>` strings with spaces.
+- If the card holds several text blocks (a thread's parts, or one span per line), join them in DOM order with `
+`, and with `
+
+` between thread parts.
+- Do not trim internal whitespace, collapse runs of spaces or newlines, convert newlines to spaces, or run any normalizer on the text. Strip only leading and trailing whitespace.
+- Return the JSON with real newlines preserved (escaped `
+` inside JSON strings), and when you write the tracker keep them.
+- Self-check before merging: if more than a third of the scraped posts contain no `
+` although the profile visibly shows multi-line posts, the extraction is flattening; fix the extraction before writing.
+
 Extract a JSON array with:
 
 - `id`
@@ -86,6 +100,7 @@ If a pending placeholder matches a newly scraped post, merge the prediction snap
 1. Existing post, same metrics → leave unchanged.
 2. Existing post, new metrics → update metrics and append a new snapshot.
 3. Existing post, new replies → append replies, do not delete old ones.
+   - Text repair: if the stored `text` has no line breaks, the scraped `text` has them, and the two are equal after collapsing all whitespace, replace the stored text with the scraped one (it only restores line breaks). Count these in the report as `text_repaired`. Never replace stored text with a scraped version that is shorter or differs in words.
 4. New post → insert with the current tracker skeleton.
 5. Existing `prediction_snapshot` → keep untouched.
 6. Existing `decision_hypothesis` → keep untouched; refresh must not replace a planned hypothesis with an inferred platform claim.
@@ -107,7 +122,8 @@ Then:
 
 1. Write the merged tracker back to `threads_daily_tracker.json` (write temp + atomic rename).
 2. Regenerate companion files with `scripts/render_companions.py`.
-3. Rebuild compiled memory with `scripts/build_compiled_memory.py`.
-4. In headless mode, write success or failure to `threads_refresh.log`.
+3. Rebuild compiled memory with `python scripts/build_compiled_memory.py --tracker <tracker-path>`.
+4. If the tracker gained new posts, pair logged drafts with them: `python scripts/voice.py learn` (non-fatal if it fails).
+5. In headless mode, write success or failure to `threads_refresh.log`.
 
 Companion and compiled-memory regeneration failures are non-fatal. Note them in the summary but do not roll back a successful tracker write.

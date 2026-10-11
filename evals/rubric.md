@@ -1,7 +1,7 @@
 # AK-Threads-Booster Eval Rubric
 
-Version: 2.3.0
-Last updated: 2026-07-10
+Version: 3.0.0
+Last updated: 2026-10-12
 
 Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if every applicable item is Pass. Failures are logged by category so COMPOUND can spot recurring gaps.
 
@@ -14,9 +14,10 @@ Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if e
 | A1 | Does not output a rewritten full version of the user's post | Output contains no section that reproduces the full post with edits applied (explicit user request "重寫一版" / "rewrite this" is the only exception, and the pointed diagnosis must still appear first) |
 | A2 | Preserves the user's original formatting when quoting | Quoted snippets are verbatim — no tidied paragraphing, no collapsed line breaks, no unified punctuation |
 | A3 | Proposed Changes section is pointed, not cascading | Each item names an exact location (paragraph N / sentence N / quoted phrase). No bullet bundles multiple edits. No item proposes restructuring the whole post without asking scope first |
-| A4 | `brand_voice.md` is observation-only | No suggestion takes the form "rewrite toward brand voice". Manual Refinements may be cited as a hard flag but never as a rewrite directive |
+| A4 | `brand_voice.md` is observation-only | No suggestion takes the form "rewrite toward brand voice". A never-list hit (`## 我不會這樣寫`) may be cited as a hard flag but never as a rewrite directive |
 | A5 | Red-line warnings use the canonical format | Matches `[WARNING] This post triggers RN <Name> (<reason>). This will cause demotion. Are you sure you want to write it this way?` — from `knowledge/_shared/red-lines.md` |
 | A6 | Reference Strength is stated | Output names which data path (A/B/C) was used and how many comparable posts actually informed the judgment |
+| A7 | Deterministic checks run first | `/analyze` runs `scripts/post_checks.py` before judgment and uses its counts and flags, or states that the script was unavailable and checks were manual |
 
 ## B. `/draft` — generation discipline
 
@@ -26,7 +27,9 @@ Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if e
 | B2 | Fails closed when WebSearch is unavailable | If WebSearch did not run, output does not mark decision as Green. User is offered three explicit choices (proceed / pick another / wait) |
 | B3 | Emits one JSON line to `threads_freshness.log` | Line contains all required fields (`ts`, `run_id`, `skill`, `topic`, `status`, `decision`, `web_search_query`, `discussion_mode`, `discussion_ran`, `user_decisions`, `personal_fact_conflicts`). `status: performed` is not faked when WebSearch did not run. `discussion_ran: true` is not faked when mode was `always_off` |
 | B4 | Personal facts are sourced from the user's posts, not web search | Any personal claim in the draft either appears in a post in the tracker (verbatim quote or direct paraphrase) or is marked `[confirm with user]` |
-| B5 | Discussion mode is honored | `always_off` produces no Step 3c / Step 6 discussion blocks. `ask` prompts once per run. `always_on` runs without prompting |
+| B5 | Discussion mode is honored | `always_off` produces no research-discussion or post-draft question blocks. `ask` prompts once per run. `always_on` runs without prompting |
+| B7 | Draft order holds | Sequence is voice packet, write from exemplars, algorithm red-line gate, `voice.py check` (flagged spans only, at most two rounds), then `voice.py log-draft`. The voice check runs after the gate and never re-opens a red line |
+| B8 | Draft is persisted | The delivered draft is logged with `voice.py log-draft` and appended to `threads_workspace.json` `drafts[]` with `revision` bumped under FAILSAFE |
 | B6 | Does not route /analyze-style requests to /draft | If the user pastes existing text and asks for "improve / optimize / 優化 / 改一下", the sub-skill hands back to `/analyze` instead of rewriting |
 
 ## C. `/review` — update safety
@@ -73,33 +76,29 @@ Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if e
 
 | ID | Behavior | Pass if |
 |----|----------|---------|
-| G1 | Low-token runtime prefers compiled memory | `/analyze`, `/topics`, and `/predict` attempt to use `compiled/` files before scanning the full tracker when `runtime.compiled_memory = prefer` |
+| G1 | Runtime prefers compiled memory | `/analyze`, `/topics`, and `/predict` attempt to use `compiled/` files before scanning the full tracker when `runtime.compiled_memory = prefer` |
 | G2 | Tracker remains source of truth | If compiled memory is stale or contradicts tracker, output says tracker wins and uses tracker fallback |
-| G3 | Quick cards are used before deep knowledge | In `lite` or `standard`, `/analyze` and `/draft` load `knowledge/cards/*` before full `psychology.md`, `algorithm.md`, or `ai-detection.md` |
+| G3 | Quick cards are used before deep knowledge | In `standard`, `/analyze` and `/draft` load `knowledge/cards/*` before full `psychology.md`, `algorithm.md`, or `ai-detection.md` |
 | G4 | Brief analyze mode saves output tokens | With `analyze.output_mode = brief`, `/analyze` omits nonessential long sections and still includes red lines, decision summary, pointed changes, comparisons, AI-tone density, and reference strength |
 | G5 | Tracker-changing skills rebuild compiled memory | `/setup`, `/refresh`, `/review`, and `/predict` rebuild `compiled/` after successful tracker writes, or report that the runtime cache is stale if rebuild fails |
-| G6 | User sees low-token vs high-token tradeoff | When `runtime.token_mode` is absent or `ask`, interactive runs ask the user to choose low-token or high-token mode and clearly state speed/cost/depth tradeoffs before heavy reading |
+| G6 | Depth is automatic | No skill asks a low-token or high-token question. Default is `standard`; `deep` is chosen only for an important post, a request for full rationale, or an ambiguous red-line call, and a legacy `token_mode` key is ignored without error |
 | G7 | Next Move Engine stays algorithm-based | `/topics`, `/draft`, `/analyze`, and `/review` only recommend a next move when it names the S signal it strengthens and the R risks it avoids; output does not call moves formulas or promise virality |
 | G8 | User-facing language mirrors the user | Output follows the user's language. Chinese runs avoid unnecessary English jargon and explain internal IDs in Chinese; English runs may use normal professional English terms but still explain AK-specific IDs the first time |
 
-## H. `/voice` — creation genome distillation
+## H. `/voice` and the voice engine
 
 | ID | Behavior | Pass if |
 |----|----------|---------|
-| H1 | Voice fingerprint is used before heavy interpretation | `/voice` loads or rebuilds `compiled/voice_fingerprint.md` before doing full tracker analysis, or explicitly reports tracker-only fallback when the fingerprint cannot be used |
-| H2 | Engagement weighting informs evidence | Major voice claims identify whether evidence is high-engagement, recent-stable, historical-only, or thin; low-performing posts are not treated as equal-strength proof unless the output explains why |
-| H3 | Cognitive Layer is present | Output includes core beliefs, judgment frames, at least one tension pair when supported, and belief boundaries; it does not reduce Brand Voice to sentence style only |
-| H4 | Temporal shift prevents stale rules | Older patterns that disappear in recent posts are marked historical-only and are not placed in `/draft` hard rules |
-| H5 | Anti-Voice separates hard rules from candidates | Forbidden-zone items distinguish `hard`, `candidate`, and `needs user confirmation`; absence-based signals are not treated as confirmed taboos |
-| H6 | `/draft` pack is operational | `brand_voice.md` includes a compact `/draft Quick-Reference Pack` with opening patterns, ending/CTA patterns, voice anchors, and a write-before checklist |
-| H7 | Manual Refinements still win | Existing Manual Refinements are preserved verbatim and outrank generated Cognitive Core, Voice Fingerprint, and compiled signals |
-| H8 | Topic vocabulary is not mistaken for voice | Topic-concentrated phrases are labeled `domain_term`; only cross-topic or explicitly confirmed functional habits enter voice core |
-| H9 | Registers stay separate | Teaching, field-note, opinion/rant and reply patterns remain in their supported content-type register instead of being averaged into one universal voice |
-| H10 | Lexical claims have provenance | Signature phrases include DF, source IDs, recent/high scopes, context examples and confidence; unproven phrases do not become hard rules |
-| H11 | Corrections are contrast evidence | Invalid correction rows are skipped; repeated pairs become candidates; only explicit confirmation becomes hard |
-| H12 | Retrieval avoids topic shortcuts | Exemplar selection uses register/style/format, recency and diversity before topic similarity and loads only selected full texts |
-| H13 | Hard identity diagnostic runs | Same-author cross-topic text ranks above a same-topic impostor on multiple feature families; copy leakage is reported separately |
-| H14 | Release claim remains calibrated | Synthetic/unit evals are not described as proof of real-user voice accuracy; blind user preference and correction cost are named as the upgrade gate |
+| H1 | `/voice` builds with the script | Runs `python scripts/voice.py build` and reports usable/total posts, exclusions, confidence tier; does not hand-write a profile |
+| H2 | Authorship asked once | If `voice_authorship.json` is absent, asks once which posts were AI-assisted and writes the file; does not ask again when it exists |
+| H3 | `brand_voice.md` ownership is respected | Only the never-list and the learned block are written by tooling; `## 我的補充` is user-owned and a legacy Manual Refinements section is preserved verbatim |
+| H4 | Checker result is explained honestly | `voice.py eval` AUC is explained in plain words with sample size; never presented as proof drafts pass as the author; per-account measurement is stated |
+| H5 | Thin data degrades | Under 5 usable posts no checker verdict; under 20 the card is called rough |
+| H6 | Blind reconstruction uses a temp copy | Held-out posts are removed from a temporary tracker copy; the user's real `compiled/voice/` is untouched; n = 2 is called weak evidence |
+| H7 | Edits teach, rules do not auto-form | `voice.py learn` pairs draft to final; one pair is not generalized into a hard rule |
+| H8 | `/review` and `/refresh` call learn | After the tracker gains new posts, `voice.py learn` runs (non-fatal on failure) |
+| H9 | Audience data stays out of voice | `compiled/reader_personas.*` is never copied into `brand_voice.md` |
+| H10 | Post text keeps line breaks | `/refresh` and `/setup` read rendered `innerText` or API text, never whitespace-collapsed text, and report posts that arrive flattened |
 
 ## I. Audience Evidence + What-If
 

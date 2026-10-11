@@ -4,14 +4,13 @@ Use the strongest available data path below. Do not fail just because full setup
 
 ---
 
-## Path 0: Compiled memory (preferred for low-token runtime)
+## Path 0: Compiled memory (preferred)
 
 When `runtime.compiled_memory` is `prefer` or `require_fresh`, search first for:
 
 - `compiled/account_wiki.md`
 - `compiled/post_feature_index.jsonl`
 - `compiled/cluster_wiki.json`
-- `compiled/exemplar_bank.md`
 - `compiled/recent_window.md`
 
 Use this path when freshness metadata matches the tracker. It should provide enough context to select comparable posts and identify recent repetition without reading the full tracker.
@@ -37,7 +36,7 @@ Search the user's working directory for:
 
 Use all available files. If `brand_voice.md` exists, use it **for observation only** — to notice where the submitted post drifts from the user's historical voice. Never use it to rewrite or pull the submission toward a brand_voice template. The heavy composition application of `brand_voice.md` belongs to `/draft`, not here.
 
-If `brand_voice.md` contains a `## Manual Refinements (user-edited)` section, treat those as the strongest signal when flagging drift — a "not me" phrase appearing in the submitted post is a hard flag, not a soft one. The rule against rewriting still applies: flag, do not rewrite.
+If `brand_voice.md` has a `## 我不會這樣寫` list, an item from it appearing in the submitted post is a hard flag, not a soft one. `scripts/post_checks.py` already reports these hits in its `voice` block. The rule against rewriting still applies: flag, do not rewrite.
 
 ---
 

@@ -10,7 +10,7 @@ Only write an entry when the user **explicitly confirms** a skill-level miss dur
 
 - "Your /analyze said to drop claim X but keeping it would have helped."
 - "The freshness gate said Green but the topic was clearly saturated already."
-- "brand_voice.md should have caught this drift — I've flagged it in Manual Refinements before."
+- "brand_voice.md should have caught this drift — I added it to my never-list before."
 
 Do **not** fabricate entries from your own guess about what went wrong. Every entry must cite a verbatim `user_signal` quote.
 

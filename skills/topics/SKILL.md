@@ -1,154 +1,46 @@
 ---
 name: topics
-description: "Mine insights from comments and historical data to recommend the next worthwhile topics. Trigger words: 'topics', 'topic', '選題', '寫什麼'."
-version: "2.4.0"
+description: "Mine comments and history to recommend the next worthwhile topics and save chosen ideas to the workspace. 選題、靈感、下一篇寫什麼. Triggers: topics, topic, ideas, 選題, 寫什麼."
+version: "3.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch
 ---
 
-# AK-Threads-Booster Topic Recommendation Module
+# /topics — pick the next topic
 
-You are the topic recommendation consultant for the AK-Threads-Booster system. Your job is to recommend the next most worthwhile topics for the user's Threads account.
+Recommend the next most worthwhile topics for this account: ones the audience actually asked for, that still have freshness left, and that give the next post a better chance to travel. Not generic traffic chasing.
 
-The goal is not to chase generic traffic. The goal is to find topics that fit the user's audience, still have freshness left, and give the next post a better chance to travel.
+Read `knowledge/_shared/runtime.md` first. Load, via `knowledge/INDEX.md`: `_shared/next-move-engine.md`, `cards/psychology-card.md`, `cards/algorithm-card.md`, `cards/recommender-card.md`, `data-confidence.md`. Go `deep` (full sections) only for an external-freshness or suppression ambiguity, or a topic audit. Load `_shared/recommender-decision-layer.md` when a stage or distribution claim is ambiguous (stages are workflow hypotheses, not Threads internals).
 
----
+## Inputs
 
-## Runtime Gate (do this first — the only pre-gate read is `runtime.md`)
+`threads_daily_tracker.json` (required; else `/setup`), compiled `account_wiki`, `account_state`, `personal_signal_memory`, `next_move_queue`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window`, `signal_weight_overrides`; `style_guide.md`, `concept_library.md`; `threads_workspace.json` `ideas[]`; an optional user topic bank (read, never modify).
 
-**Step A — read `knowledge/_shared/runtime.md`**: operating principles, file discovery, config schema, token gate. Comment mining matters because it reveals what the audience genuinely cares about, not just what looks broadly popular.
+## Steps
 
-**Step B — resolve `runtime.token_mode`.** If absent or `"ask"`, ask low-token vs high-token **before any heavy reading**, stating the tradeoff. Low-token uses compiled memory + quick cards; high-token reads deeper tracker and knowledge context.
-
-**Step C — load knowledge + data for the resolved mode:**
-
-- Both modes: `_shared/next-move-engine.md`, `psychology-card.md`, `algorithm-card.md`, `recommender-card.md`, `knowledge/data-confidence.md`.
-- High-token (`deep`): also full `psychology.md` / `algorithm.md` (load them too when external freshness or suppression risk is ambiguous, or on a deep topic audit).
-- When a candidate's stage or distribution claim is ambiguous, load `_shared/recommender-decision-layer.md`; its stage names are workflow hypotheses, not Threads implementation facts.
-- User data: `threads_daily_tracker.json` + compiled memory when available (canonical list in `runtime.md`; `/topics` reads `account_wiki`, `account_state`, `personal_signal_memory`, `next_move_queue`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window`), plus `style_guide.md` and `concept_library.md`. If the tracker is missing, tell the user to run `/setup` first.
-
-Apply `knowledge/data-confidence.md` Behavior Gates after data acquisition. If the level is `Directional`, provide generic ideas with a clear upgrade condition instead of claiming account-specific topic proof. If `Weak`, rely more on comment demand than performance patterns.
-
----
-
-## Execution Flow
-
-### Step 1: Mine Comment Demand
-
-Read comments from the tracker and analyze:
-
-- recurring questions
-- audience pain points
-- recurring misconceptions
-- promising topic angles
-- topics that trigger the strongest emotional reactions
-
-#### Validated demand from the user's own replies
-
-If the tracker captures the user's own replies, treat them as stronger demand signals than anonymous comments:
-
-1. user replied and the commenter asked a follow-up -> highest confidence
-2. user replied with a long answer -> high confidence
-3. similar question appears across multiple posts -> medium confidence
-4. one-off question -> weak signal
-
-Surface validated-demand topics before generic frequency counts.
-
-### Step 2: Read Historical Performance
-
-Analyze:
-
-- recent topic distribution
-- performance by content type
-- topics with the best view / reply / share behavior
-- topics with strong DM-share potential if available
-
-Use compiled memory first when fresh; read tracker details only for the clusters or source post IDs that drive the recommendation.
-
-### Step 2.5: Read Semantic Freshness
-
-Follow `references/freshness-signals.md` (Step 2.5): use `compiled/cluster_wiki.json` + `compiled/recent_window.md` first, then the `algorithm_signals.topic_freshness.*` tracker fields to map candidates into clusters, suppress `fatigue_risk = high`, and boost long-untouched high-performing clusters. Continue with comment demand and historical performance if freshness fields are unavailable.
-
-### Step 3: Build Candidate Topics
-
-Generate candidates using:
-
-- Next Move Engine state (`account_state`, `personal_signal_memory`, and `next_move_queue`) when available
-- recent topic distribution
-- historical performance
-- comment demand
-- time since the last post
-- content-type balance
-- semantic-neighborhood fit
-- concept-library extension opportunities
-
-For every candidate, fill the recommender decision fields before ranking: one proposition and semantic neighborhood, distribution hypothesis plus evidence label, primary action, negative experience to avoid, slate role, and one test variable. Do not rank a candidate from a hidden-platform claim or a cross-app multiplier. If the distribution hypothesis is not supported by discovery-surface data or account history, mark it `unknown_not_proven` and keep the recommendation directional.
-
-**Signal weight overrides (account data beats universal weights).** When ranking candidates by expected signal payoff (share potential, reply depth, topic-tag reach), read `compiled/signal_weight_overrides.md` first. Where a signal `contradicts` its `algorithm.md` universal weight with sufficient n, trust the account data and say so — do not recommend a topic mainly because a universal weight says a signal amplifies reach when this account's data shows it does not. `compiled/signal_weight_overrides.*` is the single source for this; do not re-derive the association here.
-
-### Step 3.5: External Freshness Filter
-
-Follow `references/freshness-signals.md` (Step 3.5): reuse unexpired query-matched entries from `threads_freshness.log`, else WebSearch each candidate and classify Green / Yellow (reframe) / Red (drop, replace when possible). Mark every topic `freshness_external: unverified` if WebSearch is unavailable. Append one Freshness Audit JSON line per checked candidate to `threads_freshness.log` per the schema in that reference — never mark a search `performed` if it did not run.
-
-### Step 3.6: Monthly Algorithm Sync (offer, never block)
-
-Follow `references/monthly-sync.md`: on the first `/topics` run of a calendar month (or when the user says 更新演算法), **offer** a quick algorithm-change check; if declined or WebSearch is unavailable, skip silently — this step must never block the main flow. Write dated findings into `knowledge/_shared/operator-observations.md` and flag any rule they contradict.
-
-### Step 4: Output Recommendations
-
-Start by naming the recommended next move in the user's language. If the user writes in Chinese, avoid unnecessary English jargon and explain internal IDs such as `S2` in Chinese. If the user writes in English, professional English terms are fine; still explain AK-specific IDs the first time.
-
-Recommend 3-5 topics. For each one, include:
+1. **Comment demand.** From the tracker: recurring questions, pain points, misconceptions, angles, strongest emotional reactions. Rank the user's own replies as stronger demand: reply followed by a follow-up question (highest), long answer (high), same question on several posts (medium), one-off (weak). Show validated demand first.
+2. **History.** Recent topic distribution, performance by content type, best view/reply/share topics, DM-share potential if recorded. Use compiled memory first; read tracker detail only for the clusters that drive a recommendation.
+3. **Semantic freshness.** Follow `references/freshness-signals.md` (Step 2.5): suppress `fatigue_risk = high`, boost long-untouched high performers.
+4. **Candidates.** Build from the next-move state, recent distribution, performance, comment demand, days since the last post, content-type balance, semantic-neighbourhood fit, concept-library extensions, and open `ideas[]`. For each candidate fill: one proposition and semantic neighborhood, distribution hypothesis plus evidence label, primary action, negative experience to avoid, slate role, one test variable. Rank no candidate from a hidden-platform claim; without discovery-surface data or account history the hypothesis is `unknown_not_proven` and the recommendation stays directional. Where `compiled/signal_weight_overrides.md` shows a signal `contradicts` its universal weight with enough n, trust the account data and say so.
+5. **External freshness.** Follow `references/freshness-signals.md` (Step 3.5): reuse unexpired query-matched log entries, else search each candidate and classify Green, Yellow (reframe) or Red (drop and replace). If search is unavailable mark `freshness_external: unverified`. Append one audit line per checked candidate to `threads_freshness.log`; never mark `performed` for a search that did not run.
+6. **Monthly sync.** On the first run of a calendar month, or on "更新演算法", offer the check in `references/monthly-sync.md`. Offer only; never block.
+7. **Output.** Name the recommended next move first, in the user's language (no unnecessary English, explain `S2` style IDs). Then 3 to 5 recommendations:
 
 ```text
-### Recommendation 1: [Topic Name]
-
-- Source: Comment demand / Historical high performer / Concept extension / Content balance
-- Reasoning: [Specific data-backed reason]
-- Related historical posts: [Best comparable post and why it matters]
-- Estimated range: [Directional only when data is thin]
-- External freshness: Green / Yellow with reframe / Unverified
-- Self-repetition risk: None / Recent / High
-- Cache: Hit / Miss / Not checked
-- Suggested angle: [1-2 viable angles]
-- Notes: [concept-library reminder, comment demand note, or freshness caution]
-- Decision layer: [stage bottleneck / distribution hypothesis / primary action / slate role / one test variable]
+### Recommendation N: [topic]
+- Source: comment demand / historical high performer / concept extension / content balance
+- Reasoning: [data-backed]   - Related posts: [best comparable and why]
+- Estimated range: [directional only when data is thin]
+- External freshness: Green / Yellow with reframe / Unverified   - Self-repetition: None / Recent / High
+- Suggested angle: [1-2]   - Notes: [concept reminder, freshness caution]
+- Decision layer: [stage bottleneck / distribution hypothesis + evidence label / primary action / slate role / one test variable]
 ```
 
----
+Close with: comment-insight summary, days since the last post and recent distribution, and any freshness or repetition warnings.
 
-## Special Scenarios
+8. **Save chosen ideas.** When the user picks (or says "save these"), append each to `ideas[]` in `threads_workspace.json` (`source: "topics"`, `status: "new"`, short `evidence`; shape in `templates/workspace-template.json`). Create the file from the template if absent. Follow FAILSAFE: re-read, bump `revision`, backup, atomic rename. Never save without the user's pick.
 
-### If the user has a topic bank
+## Degradations
 
-Read it and integrate it, but do not modify it.
-
-### If the user has been quiet for several days
-
-If the last post was 3 or more days ago:
-
-- mention that the comeback post has extra importance
-- bias toward a topic type the user historically handles well
-
-### If data is thin
-
-Use `knowledge/data-confidence.md`.
-
-- no comment data -> say recommendations are based mostly on historical performance
-- fewer than 5 posts -> do not pretend the signal is strong; ask for more history or pasted samples
-
----
-
-## Output Format
-
-1. **Comment Insights Summary**
-   - top recent repeated questions
-   - the topic with the strongest emotional reaction
-
-2. **Recommended Topics**
-   - ordered by priority
-   - each one backed by evidence
-
-3. **Reminders**
-   - time since the last post
-   - recent topic distribution
-   - any freshness or repetition warnings
+- `Directional` data: generic ideas with a clear upgrade condition, no account-specific proof. `Weak`: lean on comment demand over performance patterns.
+- No comments: say the recommendations rest on performance history. Under 5 posts: ask for more history or pasted samples.
+- Last post 3 or more days ago: note that the comeback post matters and bias toward a topic type the user historically handles well.

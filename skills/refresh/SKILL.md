@@ -1,72 +1,38 @@
 ---
 name: refresh
-description: "Refresh threads_daily_tracker.json. Prefer the Threads API when available; fall back to authenticated browser profile scraping when API access is not available. Trigger words: 'refresh', 'update tracker', 'scrape profile', '更新貼文', '抓最新數據'."
-version: "2.1.0"
-allowed-tools: Read, Write, Edit, Bash, Glob, Grep
+description: "Refresh threads_daily_tracker.json from the Threads API when a token exists, otherwise by scraping the user's own profile through an authenticated browser; then pair drafts with published posts. 更新貼文、抓最新數據. Triggers: refresh, update tracker, scrape profile, 更新貼文, 抓最新數據."
+version: "3.0.0"
+allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
-# AK-Threads-Booster Profile Refresh Module
+# /refresh — update the tracker
 
-You are the tracker-refresh worker for the AK-Threads-Booster system. Pull the user's latest posts, metrics, and comments, then merge them into `threads_daily_tracker.json` without losing existing data.
+Pull the user's latest posts, metrics and comments and merge them into `threads_daily_tracker.json` without losing data. Two sources, tried in this order: the Threads API when a token is available (faster, scheduler-friendly), authenticated browser automation on the user's own logged-in profile otherwise. Browser scraping is slower and more fragile; use it only when the API path is unavailable or the user asks for it.
 
-Two refresh sources are supported and must be tried in this order:
+Read `knowledge/_shared/runtime.md` first, then `knowledge/data-confidence.md`. Never hard-code selectors here; `knowledge/chrome-selectors.md` is the source of truth.
 
-1. **Threads API** — preferred when a token is available. Faster, more reliable, better for scheduled refresh.
-2. **Authenticated browser automation** — fallback for users who cannot or do not want to use the API. Scrapes the user's own logged-in Threads profile.
+## Inputs
 
-Browser scraping is slower and more fragile than the API. Use it only when the API path is unavailable or the user explicitly asks for browser-based refresh.
+`threads_daily_tracker.json` (created as a skeleton if absent), `THREADS_API_TOKEN` or `--token`, the handle (from the tracker or the user), a logged-in browser session for the fallback.
 
----
+## Steps
 
-## Step 0: Pick the Refresh Source
+0. **Pick the source** per `references/api-path.md`. If the API path applies, run its commands (`scripts/update_snapshots.py`, then companions, compiled memory, voice learn) and stop. An explicit request for browser refresh is honored even with a token; note the override in the report.
+1. **Mode.** Interactive (direct invocation: may ask, may pause) or headless (scheduler, another skill, or `--headless`: never ask or pause). Preconditions, arguments and log schema: `references/headless-contract.md`; each headless failure maps to a `reason` in `threads_refresh.log`.
+2. **Browser flow** per `references/chrome-flow.md`: load or create the tracker, open `https://www.threads.com/@<handle>`, confirm the header handle, run the mandatory selector health check (abort with `login_wall` or `selector_health_failed`), scroll until nothing new / `--max-posts` / `--max-minutes`, extract posts, extract replies only for new posts or changed reply counts, sweep expired `pending-` placeholders, merge, persist.
+3. **Text fidelity (required).** Preserve line breaks in every post's text. Read each post's rendered `innerText` after expanding "See more", never a collapsed `textContent` and never a space-joined list of spans; join separate blocks with `\n`; strip only leading and trailing whitespace; never normalize whitespace. Flattened text weakens voice analysis. The merge rule in the reference restores line breaks on stored posts when the words are identical.
+4. **Persist** under `templates/FAILSAFE.md`: backup, prune to 5, temp file, atomic rename; regenerate companions (`scripts/render_companions.py`); rebuild compiled memory (`scripts/build_compiled_memory.py`); if new posts arrived run `python scripts/voice.py learn`. Companion, compiled and voice failures are non-fatal; the refreshed tracker stays.
+5. **Report** in the shape given in `references/output-and-failures.md`; consult its failure table before giving up on a partial refresh.
 
-Follow `references/api-path.md` to decide whether the API path applies. If it does, run the API commands there and **stop** — do not run the Chrome flow. If the user explicitly asks for Chrome even with a token, honor that and note the override in the final summary.
+## Degradations
 
----
+- No token and no browser automation: report the unavailable source and offer `/setup` Path B (account export) or pasted history.
+- Partial refresh: list failed post ids or the failed stage. A metric token that fails to parse keeps its last-known tracker value.
+- Stored posts flattened and the API path in use: the API returns line breaks for new posts only; say existing stored text is unchanged and offer a one-time browser refresh to restore it.
 
-## Execution Modes
+## Boundaries
 
-`/refresh` runs in **interactive mode** (direct user invocation — may ask questions, pause) or **headless mode** (scheduler, other skill, or `--headless` in `$ARGUMENTS` — must not ask or pause).
-
-Full contract, recognized arguments, log schema, and preconditions (browser automation available, logged in, handle match, handle known) are in `references/headless-contract.md`. Every precondition failure in headless mode maps to a specific `reason` value for the log entry.
-
----
-
-## Principles and Knowledge
-
-Load `knowledge/_shared/runtime.md` first (operating principles, file discovery, config schema, token gate). For `/refresh`, also load:
-
-- `data-confidence.md`
-- `chrome-selectors.md`
-
-Never hard-code selectors in this skill. `chrome-selectors.md` is the source of truth.
-
----
-
-## Chrome Execution Flow
-
-Follow `references/chrome-flow.md` for Steps 1–7:
-
-- **Step 1** — load or create tracker (ask for handle in interactive mode if needed)
-- **Step 2** — navigate to `https://www.threads.com/@<handle>` and confirm header handle
-- **Step 2.5** — mandatory selector health check from `knowledge/chrome-selectors.md` (abort with `login_wall` or `selector_health_failed` on failure)
-- **Step 3** — scroll until no new posts, `--max-posts` reached, or `--max-minutes` reached
-- **Step 4** — extract post data (id, text, created_at, permalink, media_type, metrics); preserve last-known tracker value when a metric token fails to parse
-- **Step 5** — extract replies only for posts that are new or whose reply count changed
-- **Step 5.5** — sweep expired `pending-` placeholders (into `discarded_drafts[]`, merge snapshot into real post if matched)
-- **Step 6** — merge into tracker per the 6-rule merge matrix; keep existing `prediction_snapshot` and optional `decision_hypothesis` untouched
-- **Step 7** — persist under `templates/FAILSAFE.md`: backup → prune to 5 → write temp → atomic rename → regenerate companions → rebuild compiled memory → write headless log if applicable. Companion and compiled-memory failures are non-fatal.
-
-### Step 8: Report
-
-Use the exact report shape in `references/output-and-failures.md`. The failure-mode table is there too — consult it before giving up on a partial refresh.
-
----
-
-## Boundary Reminders
-
-- It is valid for this skill to write the tracker, backup files, refresh log, and companion files. Those writes are part of the contract.
-- It is valid for this skill to rebuild `compiled/` after tracker changes. Compiled memory is a cache; if rebuild fails, keep the refreshed tracker and report that low-token runtime is stale.
-- Do not modify `prediction_snapshot`, `review_state`, or enriched analysis fields outside the merge rules in `references/chrome-flow.md`.
-- If a post is no longer visible on the profile, report it but do not delete historical data.
-- Browser automation actions must stay inside `threads.com` during this flow.
+- This skill may write the tracker, backups, refresh log and companions; those writes are its contract.
+- Never modify `prediction_snapshot`, `review_state` or enriched analysis fields outside the merge rules; keep `decision_hypothesis` untouched.
+- A post no longer visible is reported, never deleted.
+- Browser actions stay inside `threads.com`.

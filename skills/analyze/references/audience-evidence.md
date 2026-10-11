@@ -1,6 +1,6 @@
 # Audience Evidence (`/analyze` Step 4.5)
 
-Runs when the user asks a pre-publish audience question — "會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", "preflight". Load `knowledge/_shared/audience-intelligence.md` first for the full gate, hierarchy, and boundaries. This file is the short operating checklist.
+Runs when the user asks a pre-publish audience question — "會不會爆", "測試爆率", "哪版比較好", "preflight". Load `knowledge/_shared/audience-intelligence.md` first for the full gate, hierarchy, and boundaries. This file is the short operating checklist.
 
 ## Inputs
 
@@ -39,7 +39,7 @@ Compact, in `/analyze` Section 8:
 - Boundary: audience-evidence read, not a viral guarantee.
 ```
 
-If skipped: `## Audience Evidence — skipped: [thin comment evidence / lite mode / not requested].`
+If skipped: `## Audience Evidence — skipped: [thin comment evidence / not requested].`
 
 ## Reason + Strip When
 

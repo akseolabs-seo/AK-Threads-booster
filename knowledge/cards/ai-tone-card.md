@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Use this for `lite` and `standard` runtime. Load `knowledge/ai-detection.md` only in `deep` mode or when the user asks for a sentence-level AI-tone audit.
+Use this for `standard` runtime. Load `knowledge/ai-detection.md` only in `deep` mode or when the user asks for a sentence-level AI-tone audit.
 
 ---
 
@@ -32,7 +32,7 @@ Use this for `lite` and `standard` runtime. Load `knowledge/ai-detection.md` onl
 
 ## Voice Whitelist (check before flagging)
 
-A pattern is exempt only when it is a supported cross-topic voice-core habit, matching-register feature, or explicit Manual Refinement/correction. Raw repeated n-grams, domain vocabulary, and one high-engagement post do not create a whitelist. Low-token source: `voice_runtime_pack.md`; deep provenance: `voice_fingerprint.json`.
+A pattern is exempt only when it is a supported cross-topic voice-core habit, matching-register feature, or an explicit user note/correction in `brand_voice.md`. Raw repeated n-grams, domain vocabulary, and one high-engagement post do not create a whitelist. Source: `python scripts/voice.py profile` (habit phrases, registers) and `voice.py check`.
 
 This especially exempts the "Possible AI-Tone Patterns" above when they are engagement-validated:
 
@@ -40,7 +40,7 @@ This especially exempts the "Possible AI-Tone Patterns" above when they are enga
 - Even paragraph lengths → not a flag if that is the user's measured rhythm.
 - Philosophical ending → not a flag if the user's high-engagement closers do this.
 
-Flag these only when they do **not** match the fingerprint. When no fingerprint is available, treat them as "possible" and say the whitelist could not be checked. In `/draft`, this whitelist protects the user's quirks through the Reduce-AI-Tone pass and the final Voice Fidelity Gate.
+Flag these only when they do **not** match the voice profile. When no voice profile is available, treat them as "possible" and say the whitelist could not be checked. In `/draft`, this whitelist protects the user's quirks through the AI-tone pass and the final script voice check.
 
 ## Report Discipline
 

@@ -66,7 +66,7 @@ Anchor in the user's history whenever possible:
 
 ## Step 4.5: Audience Evidence
 
-Runs only when the user asks a pre-publish audience question — "會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", or similar. Load `knowledge/_shared/audience-intelligence.md`, then follow `references/audience-evidence.md`.
+Runs only when the user asks a pre-publish audience question — "會不會爆", "測試爆率", "哪版比較好", "preflight", or similar. Load `knowledge/_shared/audience-intelligence.md`, then follow `references/audience-evidence.md`.
 
 Purpose: give an evidence-anchored read of how the draft is likely to land, without simulating readers or self-scoring.
 

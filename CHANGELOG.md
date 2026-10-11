@@ -2,7 +2,48 @@
 
 What changed in AK體, in plain language.
 
-## Unreleased — `/voice` 語感保真度：語料清理、排版指紋、口頭禪漂移
+## 3.0.0 — 2026-10-12 — 技能層重寫、聲音模型換新、本機面板
+
+知識庫內容（演算法、專利、心理學、AI 味檢測、紅線、卡片、資料可信度）原樣保留；變的是技能怎麼呼叫它們，以及聲音怎麼學。
+
+### Added
+
+- **`/today`**：一句話跑完每日流程。檢查資料是否超過 24 小時、昨天的貼文對照個人基準線（前 30 篇瀏覽數中位數，附樣本數）、列出 3 個題目，選定後交給 `/draft`，再交給 `/analyze`。
+- **聲音引擎**（`scripts/voice.py`、`scripts/voice_engine/`，只用標準函式庫）：`build`、`packet`、`check`、`log-draft`、`learn`、`eval`、`profile`、`never`。你真實發過的貼文是生成依據，腳本是檢查器，你的修改是老師。
+- **`knowledge/INDEX.md`**：每個判斷（hook、分享動機、留言觸發、紅線 R1 到 R12、AI 味、分發階段、題材新鮮度、預測、受眾證據、下一步、資料可信度）對應到哪張卡片、完整檔案的哪個標題。技能依索引按需載入，不再預先載入。
+- **確定性檢查**：`/analyze` 與 `/draft` 先跑 `python scripts/post_checks.py --draft-file <file> --json`（字數、折行位置、連結數、詞面紅線候選、聲音結果），再把判斷力花在腳本做不到的部分。腳本不可用時改為手動檢查並說明。
+- **`threads_workspace.json`**：靈感、草稿、佇列放在工作資料夾，聊天技能與面板共用；寫入遵守 FAILSAFE 並遞增 `revision`。模板在 `templates/workspace-template.json`。
+- **本機面板**（七個畫面：今天、寫作、靈感、內容庫、洞察、聲音、設定）：可呼叫本機安裝的 agent 命令列工具，只綁 loopback，不替使用者發文。
+- 資料來源不變（Threads API 優先，沒有 token 才用已登入的瀏覽器），但 `/refresh` 與 `/setup` 現在明確要求保留貼文換行（讀取渲染後的 `innerText`，不做空白正規化），重新整理時會把先前被壓成一行的貼文還原。
+
+### Changed
+
+- **深度自動決定**，不再詢問低 token／高 token。預設 `standard`；重要貼文、要求完整說明、或紅線判斷有歧義時改 `deep`。`runtime.depth` 仍可覆寫，舊的 `token_mode` 會被忽略且不報錯。
+- **`/voice`** 縮短為：建置、顯示聲音摘要與語料清理、問一次 AI 輔助貼文並寫入 `voice_authorship.json`、讓使用者維護「我不會這樣寫」與補充、執行 `voice.py eval` 並用白話解釋、提供兩篇留存貼文的盲測重建。
+- **`/draft`** 流程：聲音封包、依範例寫作、演算法紅線關卡、`voice.py check`（只修被標出的片段，最多兩輪，不得重新觸碰紅線）、`voice.py log-draft`。
+- **`/review` 與 `/refresh`** 在 tracker 出現新貼文後呼叫 `voice.py learn`，把草稿和實際發布的版本配對。
+- `/topics` 把選中的靈感存進 `ideas[]`；`/draft` 把交付的草稿存進 `drafts[]`。
+- `brand_voice.md` 縮成三個區塊：`## 我的補充`、`## 我不會這樣寫`、`## 學到的偏好`（最後一個由系統維護，位於 `<!-- akb:learned:start -->` 與 `<!-- akb:learned:end -->` 之間）。
+- `knowledge/_shared/runtime.md` 重寫為單一精簡的執行契約。技能版本、`registry.yaml`、路由器同步升到 3.0.0；`scripts/tests/test_skill_contracts.py` 改為驗證新契約。
+
+### Removed
+
+- 低 token／高 token 詢問與對應設定映射。
+- 舊聲音流程：`build_voice_distillation.py`、`evaluate_voice_fidelity.py`、15 維描述、約 28 段的 `brand_voice.md`、`voice_fingerprint.*`、`voice_runtime_pack.*`、`exemplar_bank.md`、`exemplar_index.jsonl`，以及 `skills/voice/references/` 與 `skills/draft/references/voice-composition.md` 中描述它們的檔案。
+- Firehose／題材雷達與「虛擬觀眾」模擬的殘留文字。`/analyze` 的受眾證據層保留。
+- `ORANSIM_DISTILLATION_PLAN.md`、`docs/FREE-SIGNAL-SOURCES.md`。
+
+### Migration
+
+- tracker 與 `brand_voice.md` 保留。第一次執行 `python scripts/voice.py build` 時，舊檔先備份，再縮成三區塊，`## Manual Refinements (user-edited)` 原文搬進 `## 我的補充`。
+- 舊的 `compiled/voice_*`、`compiled/exemplar_*` 不再使用；執行 `python scripts/build_compiled_memory.py --tracker threads_daily_tracker.json` 重建快取。
+- `voice_corrections.jsonl` 仍會被讀取（視為舊來源的修改），不再寫入。`voice_generation_feedback.jsonl` 不再使用。
+- 舊的 `.ak-panel/` 狀態在欄位仍存在時會被讀取。
+- 如果你的 tracker 有許多貼文被存成沒有換行，執行一次瀏覽器版 `/refresh` 可以還原（文字相同、只差換行時才會覆寫）。
+
+---
+
+## 2.6.x（未發布，已被 3.0.0 取代）— `/voice` 語感保真度：語料清理、排版指紋、口頭禪漂移
 
 起因：實際帳號重跑 Brand Voice 時發現，檔案寫得很完整，`/draft` 出來的文卻不像本人。追下去有四個根因：爬蟲只存到串文第一句的「標題列」被當成完整貼文分析；AI 代寫／逐字稿改寫的貼文被當成本人語感學回去；段落只用空行計算，看不到「一段一行、不空行」的排版；一年前常用、現在已經不用的口頭禪還留在簽名詞和檢查表裡。
 

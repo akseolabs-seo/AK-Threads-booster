@@ -24,7 +24,7 @@ If a proposed move cannot name its R risks and S targets, do not put it in the q
 The move must also name the recommender-decision stage it is trying to affect, the
 distribution hypothesis (or `unknown_not_proven`), and one test variable. These
 fields keep a useful tactic from being mislabelled as a universal algorithm rule.
-Read `knowledge/cards/recommender-card.md` in lite/standard mode and the full
+Read `knowledge/cards/recommender-card.md` in standard mode and the full
 `knowledge/_shared/recommender-decision-layer.md` when the stage is ambiguous.
 
 ## Three-Axis State

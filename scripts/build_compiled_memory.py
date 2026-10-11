@@ -13,11 +13,8 @@ Outputs:
     compiled/next_move_queue.md
     compiled/post_feature_index.jsonl
     compiled/cluster_wiki.json
-    compiled/exemplar_bank.md
-    compiled/exemplar_index.jsonl
     compiled/recent_window.md
-    compiled/voice_fingerprint.json
-    compiled/voice_fingerprint.md
+    compiled/voice/corpus.jsonl, profile.json, profile.md, manifest.json, eval.json   (voice_engine)
     compiled/reader_personas.json
     compiled/reader_personas.md
     compiled/signal_weight_overrides.json
@@ -49,21 +46,9 @@ from _post_features import (  # noqa: E402
 )
 
 try:
-    from build_voice_distillation import (
-        load_authorship,
-        normalize_register,
-        post_authorship,
-        text_is_complete,
-        write_outputs as write_voice_outputs,
-    )
+    from voice_engine import api as voice_api
 except ModuleNotFoundError:
-    from scripts.build_voice_distillation import (
-        load_authorship,
-        normalize_register,
-        post_authorship,
-        text_is_complete,
-        write_outputs as write_voice_outputs,
-    )
+    from scripts.voice_engine import api as voice_api
 
 try:
     from build_reader_personas import write_outputs as write_reader_persona_outputs
@@ -438,99 +423,6 @@ def render_account_wiki(meta: Dict[str, Any], posts: List[Dict[str, Any]]) -> st
         "- If a claim matters, verify against `threads_daily_tracker.json` before treating it as strong.",
         "- Rebuild this file after `/setup`, `/refresh`, or `/review` changes the tracker.",
     ])
-    return "\n".join(lines) + "\n"
-
-
-def exemplar_eligible(posts: List[Dict[str, Any]], authorship: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
-    """Full-text, author-written posts only. Truncated rows and AI-assisted
-    posts would teach /draft a headline or the model's own style."""
-    eligible = [
-        post for post in posts
-        if post_text(post) and text_is_complete(post) and post_authorship(post, authorship) != "assisted"
-    ]
-    return eligible if len(eligible) >= 3 else posts
-
-
-def render_exemplar_bank(
-    meta: Dict[str, Any],
-    posts: List[Dict[str, Any]],
-    limit: int = 20,
-    authorship: Optional[Dict[str, Any]] = None,
-) -> str:
-    posts = exemplar_eligible(posts, authorship)
-    selected = []
-    seen = set()
-    recent_quota = min(5, limit, len(posts))
-    # Reserve recent full-text anchors before historical top posts can fill the
-    # bank. The old top-first loop reached `limit` before recent posts ran.
-    candidates = (
-        sorted(posts, key=sort_key, reverse=True)[:recent_quota]
-        + top_posts(posts, limit=limit)
-        + sorted(posts, key=sort_key, reverse=True)
-    )
-    for post in candidates:
-        if len(selected) >= limit:
-            break
-        pid = post.get("id")
-        if pid not in seen:
-            selected.append(post)
-            seen.add(pid)
-
-    lines = [
-        "# Exemplar Bank",
-        "",
-        "> Capped representative posts for style and performance reference.",
-        "",
-        "```yaml",
-        markdown_meta(meta).rstrip(),
-        "```",
-        "",
-    ]
-    for idx, post in enumerate(selected, start=1):
-        lines.extend([
-            f"## {idx}. `{post.get('id')}`",
-            f"- created_at: {post.get('created_at') or 'unknown'}",
-            f"- views: {views(post)}",
-            f"- cluster: {semantic_cluster(post) or 'unknown'}",
-            f"- topics: {', '.join(str(t) for t in (post.get('topics') or [])) or 'unknown'}",
-            "",
-            post_text(post),
-            "",
-        ])
-    return "\n".join(lines).rstrip() + "\n"
-
-
-def render_exemplar_index(
-    meta: Dict[str, Any],
-    posts: List[Dict[str, Any]],
-    authorship: Optional[Dict[str, Any]] = None,
-) -> str:
-    posts = exemplar_eligible(posts, authorship)
-    recent_ids = {post.get("id") for post in recent_posts(posts, 10)}
-    lines = [json.dumps({"_meta": meta}, ensure_ascii=False)]
-    for post in sorted(posts, key=sort_key, reverse=True):
-        text = post_text(post)
-        if not text:
-            continue
-        signature = [
-            marker for marker in ("但", "不過", "所以", "其實", "反而", "結果", "而且", "問題是", "重點是")
-            if marker.lower() in text.lower()
-        ][:8]
-        row = {
-            "id": post.get("id"),
-            "created_at": post.get("created_at"),
-            "semantic_cluster": semantic_cluster(post) or "unknown",
-            "topics": post.get("topics") or [],
-            "content_type": post.get("content_type") or "unknown",
-            "voice_register": normalize_register(post.get("content_type")),
-            "hook_type": post.get("hook_type") or "unknown",
-            "engagement_score": post_score(post),
-            "is_recent": post.get("id") in recent_ids,
-            "full_text_length": len(text),
-            "lexical_signature": signature,
-            "source_post_id": post.get("id"),
-        }
-        lines.append(json.dumps(row, ensure_ascii=False))
     return "\n".join(lines) + "\n"
 
 
@@ -1093,10 +985,8 @@ def write_outputs(tracker_path: Path, output_dir: Path) -> None:
         encoding="utf-8",
         newline="\n",
     )
-    (output_dir / "exemplar_bank.md").write_text(render_exemplar_bank(meta, posts, authorship=load_authorship(tracker_path)), encoding="utf-8", newline="\n")
-    (output_dir / "exemplar_index.jsonl").write_text(render_exemplar_index(meta, posts, authorship=load_authorship(tracker_path)), encoding="utf-8", newline="\n")
     (output_dir / "recent_window.md").write_text(render_recent_window(meta, posts), encoding="utf-8", newline="\n")
-    write_voice_outputs(tracker_path, output_dir)
+    voice_api.build(tracker_path, out_dir=output_dir)
     write_reader_persona_outputs(tracker_path, output_dir)
     write_signal_override_outputs(tracker_path, output_dir)
 

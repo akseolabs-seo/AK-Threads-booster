@@ -89,6 +89,7 @@ python scripts/parse_export.py \
 
 ### B.4 Known limitations
 
+- Use the JSON export. `scripts/parse_export.py` reads HTML exports by concatenating text nodes and ignores `<br>`, so line breaks in HTML-exported posts are lost.
 - No engagement metrics (views / likes / replies / reposts / shares) — must be backfilled by `/review` checkpoints or `/refresh` through browser automation.
 - Exports are point-in-time. For fresh comments and metrics later, repeat the export (rate-limited to one per ~3 days), or switch to the API / `/refresh` path.
 - Very old posts may lack metadata; the parser leaves those fields `null`.
@@ -104,7 +105,7 @@ If the user already has JSON, CSV, spreadsheet, notes, or text files:
 3. Preserve any available metrics.
 4. Write `threads_daily_tracker.json`.
 
-At minimum, capture post text and creation date. If metrics are missing, leave them as `0` or `null` per the schema guidance.
+Keep post text verbatim with its line breaks. At minimum, capture post text and creation date. If metrics are missing, leave them as `0` or `null` per the schema guidance.
 
 ---
 

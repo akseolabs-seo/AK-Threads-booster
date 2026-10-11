@@ -2,7 +2,7 @@
 
 Version: 1.0.0
 
-Use this in `lite` and `standard` runtime before `/draft`, `/analyze`, `/topics`, `/predict`, or `/review` applies an algorithm argument. Load `knowledge/_shared/recommender-decision-layer.md` in `deep` mode, when the user asks for detailed rationale, or when the quick card cannot resolve a boundary.
+Use this in `standard` runtime before `/draft`, `/analyze`, `/topics`, `/predict`, or `/review` applies an algorithm argument. Load `knowledge/_shared/recommender-decision-layer.md` in `deep` mode, when the user asks for detailed rationale, or when the quick card cannot resolve a boundary.
 
 This is a platform-agnostic operational inference distilled from the public X algorithm source. It does not assert that Threads has the same private stages.
 

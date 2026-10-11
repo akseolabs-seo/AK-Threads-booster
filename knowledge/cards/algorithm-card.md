@@ -2,7 +2,7 @@
 
 Version: 1.1.0
 
-Use this for `lite` and `standard` runtime. Load `knowledge/algorithm.md` only in `deep` mode or when an edge case is unclear.
+Use this for `standard` runtime. Load `knowledge/algorithm.md` only in `deep` mode or when an edge case is unclear.
 
 ---
 
