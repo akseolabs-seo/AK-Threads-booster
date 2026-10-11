@@ -3,7 +3,8 @@
 AK-Threads-Booster: Fetch historical posts via Meta Threads API.
 
 Usage:
-    python fetch_threads.py --token YOUR_ACCESS_TOKEN [--output threads_daily_tracker.json]
+    set THREADS_ACCESS_TOKEN=YOUR_ACCESS_TOKEN
+    python fetch_threads.py [--output threads_daily_tracker.json]
 
 Prerequisites:
     1. Create a Meta Developer App at https://developers.facebook.com/
@@ -21,6 +22,7 @@ The script will:
 
 import argparse
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -126,7 +128,8 @@ def fetch_thread_insights(thread_id: str, token: str) -> dict:
 
     except requests.exceptions.HTTPError as e:
         # Some posts may not have insights available (too old, etc.)
-        print(f"    Warning: Could not fetch insights for {thread_id}: {e}")
+        status = e.response.status_code if e.response is not None else "unknown"
+        print(f"    Warning: Could not fetch insights for {thread_id} (HTTP {status})")
 
     return metrics
 
@@ -437,11 +440,14 @@ def main():
         description="Fetch Threads historical posts via Meta Threads API"
     )
     parser.add_argument(
-        "--token", required=True, help="Threads API access token"
+        "--token",
+        default=os.environ.get("THREADS_ACCESS_TOKEN", ""),
+        help="Threads API access token (prefer THREADS_ACCESS_TOKEN env var)",
     )
     parser.add_argument(
         "--app-secret",
-        help="App secret for long-lived token exchange (optional)",
+        default=os.environ.get("THREADS_APP_SECRET", ""),
+        help="App secret for long-lived token exchange (prefer THREADS_APP_SECRET env var)",
     )
     parser.add_argument(
         "--output",
@@ -450,7 +456,9 @@ def main():
     )
     args = parser.parse_args()
 
-    token = args.token
+    token = args.token.strip()
+    if not token:
+        parser.error("missing token: set THREADS_ACCESS_TOKEN or pass --token")
 
     # Exchange for long-lived token if app secret provided
     if args.app_secret:
@@ -489,4 +497,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except requests.RequestException as exc:
+        status = exc.response.status_code if getattr(exc, "response", None) is not None else "network"
+        print(f"Error: Threads API request failed ({status}). Token and request URL were not logged.")
+        sys.exit(1)

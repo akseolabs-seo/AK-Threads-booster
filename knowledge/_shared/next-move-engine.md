@@ -1,6 +1,6 @@
 # Next Move Engine
 
-Version: 1.1.0
+Version: 1.2.0
 
 Use this when `/topics`, `/draft`, `/analyze`, or `/review` needs to recommend what kind of post should come next.
 
@@ -20,6 +20,12 @@ A next move is valid only when it can answer all four questions:
 4. Which anti-AI texture prevents the post from sounding templated?
 
 If a proposed move cannot name its R risks and S targets, do not put it in the queue.
+
+The move must also name the recommender-decision stage it is trying to affect, the
+distribution hypothesis (or `unknown_not_proven`), and one test variable. These
+fields keep a useful tactic from being mislabelled as a universal algorithm rule.
+Read `knowledge/cards/recommender-card.md` in lite/standard mode and the full
+`knowledge/_shared/recommender-decision-layer.md` when the stage is ambiguous.
 
 ## Three-Axis State
 
@@ -63,7 +69,7 @@ Use it as a compact memory of what repeatedly seems to matter for this account.
 
 Read `compiled/signal_weight_overrides.md` when ranking moves by which S signal they strengthen.
 
-`algorithm.md`'s signal weights (shares 3-5x a like, replies as a strong positive signal, topic tags for reach) are **defaults**. When an override says a signal `contradicts` its universal weight with sufficient n on this account, trust the account data and say so — do not push a move whose whole rationale is amplifying a signal that this account's own data shows does not amplify reach. This file is the single source for the account-specific direction; do not re-derive the association inside a move. When `global_status` is `insufficient` (small account), the universal weights apply.
+Official Threads signals define candidate features, not universal numeric weights. Use an account override only when it has sufficient n and a backtest-worthy association. When `global_status` is `insufficient`, make no numeric adjustment and do not rank a move from a cross-app multiplier.
 
 ## Queue Files
 
@@ -73,6 +79,11 @@ Each move should include:
 
 - Algorithm Target: positive S signals to strengthen
 - Must Avoid: R risks to check before drafting
+- Stage Hypothesis: eligibility/context, distribution, action, quality/trust, slate, or measurement
+- Distribution Hypothesis: observed account/platform evidence, or `unknown_not_proven`
+- Primary Action: one intended useful behavior
+- Negative Experience: one outcome to reduce
+- Test Variable: one change and its proof window
 - Use When: account-state condition
 - Good For: likely business or audience effect
 - Human Texture: anti-AI and psychology guidance
@@ -86,6 +97,7 @@ Use when the account has enough information value but lacks personal judgment, c
 - Targets: S2 deep-comment trigger, S3 dwell time, S8 trust graph
 - Avoid: R4 low-originality, R10 unlabeled AI content, R12 stacked soft risks
 - Human texture: concrete experience, tradeoff, limitation, or a small moment of uncertainty
+- Decision layer: quality/trust and action; primary action is a substantive reply, with the case or constraint as the test variable
 
 ### 澄清分歧
 
@@ -94,6 +106,7 @@ Use when the account needs better discussion quality without turning into engage
 - Targets: S2 deep-comment trigger, S7 semantic consistency, S9 recommendability to strangers
 - Avoid: R1 engagement bait, R2 clickbait, R7 sensationalist sensitive-topic framing, R8 negative feedback trigger, R12 stacked soft risks
 - Human texture: a real distinction with evidence, not a broad attack or artificial controversy
+- Decision layer: comprehension and action; primary action is an on-topic reply, not a generic engagement ask
 
 ### 擴散型實用觀點
 
@@ -102,6 +115,7 @@ Use when the account needs stranger-fit and shareability, and the topic still ha
 - Targets: S1 DM-sharing potential, S3 dwell time, S9 recommendability to strangers, S14 topic freshness budget
 - Avoid: R3 hook-content mismatch, R4 low-originality, R5 consecutive same-topic posting, R6 low-quality link destination, R9 topic mixing
 - Human texture: one clear retellable point plus personal judgment; avoid generic AI checklist structure
+- Decision layer: eligibility/comprehension and portability; primary action is a useful share, with semantic freshness as the test variable
 - Note: including a link is fine and can help when the destination is high quality — the old "avoid links / link in comments" advice is obsolete (see `red-lines.md` R6)
 
 ### 主動回覆擴散（海巡）
@@ -111,6 +125,7 @@ Use when reach is compressed or the account needs new-audience exposure cheaply.
 - Targets: S9 recommendability to strangers (primary — replies surface the account to new audiences), S7 semantic consistency (reply inside your topic clusters), S8 trust graph
 - Avoid: R1 engagement bait (no spammy copy-paste reply patterns — low-effort volume replying is itself a red-line risk), R8 negative feedback trigger
 - Human texture: add a case, a respectful counterpoint, or an extension — push the other person's post one step forward; quality over volume
+- Decision layer: distribution hypothesis and trust; primary action is a useful conversation, and discovery surface remains account-observed or unknown
 - This is an account-level activity, not a post: log it in the tracker's `account.outbound_reply_activity` so `/review` can correlate it with reach
 
 ## User-Facing Language

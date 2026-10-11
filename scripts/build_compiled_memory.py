@@ -14,6 +14,7 @@ Outputs:
     compiled/post_feature_index.jsonl
     compiled/cluster_wiki.json
     compiled/exemplar_bank.md
+    compiled/exemplar_index.jsonl
     compiled/recent_window.md
     compiled/voice_fingerprint.json
     compiled/voice_fingerprint.md
@@ -40,11 +41,29 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _atomic import configure_utf8_stdout  # noqa: E402
+from _post_features import (  # noqa: E402
+    engagement_score as shared_engagement_score,
+    metric as shared_metric,
+    post_text as shared_post_text,
+    tracker_posts,
+)
 
 try:
-    from build_voice_distillation import write_outputs as write_voice_outputs
+    from build_voice_distillation import (
+        load_authorship,
+        normalize_register,
+        post_authorship,
+        text_is_complete,
+        write_outputs as write_voice_outputs,
+    )
 except ModuleNotFoundError:
-    from scripts.build_voice_distillation import write_outputs as write_voice_outputs
+    from scripts.build_voice_distillation import (
+        load_authorship,
+        normalize_register,
+        post_authorship,
+        text_is_complete,
+        write_outputs as write_voice_outputs,
+    )
 
 try:
     from build_reader_personas import write_outputs as write_reader_persona_outputs
@@ -77,7 +96,7 @@ def sort_key(post: Dict[str, Any]) -> datetime:
 
 
 def post_text(post: Dict[str, Any]) -> str:
-    return str(post.get("text") or "").strip()
+    return shared_post_text(post)
 
 
 def word_count(text: str) -> int:
@@ -96,13 +115,7 @@ def summarize_text(text: str, limit: int = 110) -> str:
 
 
 def metric(post: Dict[str, Any], name: str) -> Optional[int]:
-    value = (post.get("metrics") or {}).get(name)
-    if value is None:
-        return None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
+    return shared_metric(post, name)
 
 
 def truthy(value: Any) -> bool:
@@ -215,7 +228,7 @@ def ai_tone_hits(text: str) -> int:
 
 
 def post_score(post: Dict[str, Any]) -> int:
-    return views(post) + replies(post) * 30 + shares(post) * 50
+    return shared_engagement_score(post)
 
 
 def top_by_score(posts: List[Dict[str, Any]], limit: int = 8) -> List[Dict[str, Any]]:
@@ -248,7 +261,7 @@ def tracker_hash(path: Path) -> str:
 def shared_meta(tracker_path: Path, posts: List[Dict[str, Any]]) -> Dict[str, Any]:
     level, notes = confidence_level(posts)
     return {
-        "schema_version": "2.4.0",
+        "schema_version": "2.6.0",
         "generated_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "source_tracker": tracker_path.name,
         "source_tracker_hash": tracker_hash(tracker_path),
@@ -256,6 +269,47 @@ def shared_meta(tracker_path: Path, posts: List[Dict[str, Any]]) -> Dict[str, An
         "confidence_level": level,
         "coverage_notes": notes,
     }
+
+
+def decision_hypothesis(post: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Project the optional planning contract into low-token post memory.
+
+    The tracker may contain extra user fields, so compiled memory keeps only the
+    documented decision-sheet keys. This is a cache projection; the tracker
+    remains the source of truth.
+    """
+    raw = post.get("decision_hypothesis")
+    if not isinstance(raw, dict):
+        return None
+    keys = (
+        "objective",
+        "target_reader_context",
+        "proposition",
+        "semantic_neighborhood",
+        "distribution_hypothesis",
+        "evidence_label",
+        "primary_action",
+        "secondary_action",
+        "negative_experience_to_avoid",
+        "stage_bottleneck",
+        "hard_gate_status",
+        "slate_role",
+        "test_variable",
+        "measurement_window",
+    )
+    projected: Dict[str, Any] = {}
+    for key in keys:
+        value = raw.get(key)
+        if key == "semantic_neighborhood":
+            if isinstance(value, list):
+                value = [str(item).strip() for item in value if item is not None and str(item).strip()]
+            else:
+                value = []
+        elif value is not None and not isinstance(value, (str, int, float, bool)):
+            value = str(value)
+        if value not in (None, "", []):
+            projected[key] = value
+    return projected or None
 
 
 def post_feature_row(post: Dict[str, Any]) -> Dict[str, Any]:
@@ -276,6 +330,7 @@ def post_feature_row(post: Dict[str, Any]) -> Dict[str, Any]:
         "semantic_cluster": cluster,
         "freshness_score": freshness_value(post, "freshness_score"),
         "fatigue_risk": freshness_value(post, "fatigue_risk"),
+        "decision_hypothesis": decision_hypothesis(post),
         "metrics": {
             "views": metric(post, "views"),
             "likes": metric(post, "likes"),
@@ -386,15 +441,34 @@ def render_account_wiki(meta: Dict[str, Any], posts: List[Dict[str, Any]]) -> st
     return "\n".join(lines) + "\n"
 
 
-def render_exemplar_bank(meta: Dict[str, Any], posts: List[Dict[str, Any]], limit: int = 20) -> str:
+def exemplar_eligible(posts: List[Dict[str, Any]], authorship: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Full-text, author-written posts only. Truncated rows and AI-assisted
+    posts would teach /draft a headline or the model's own style."""
+    eligible = [
+        post for post in posts
+        if post_text(post) and text_is_complete(post) and post_authorship(post, authorship) != "assisted"
+    ]
+    return eligible if len(eligible) >= 3 else posts
+
+
+def render_exemplar_bank(
+    meta: Dict[str, Any],
+    posts: List[Dict[str, Any]],
+    limit: int = 20,
+    authorship: Optional[Dict[str, Any]] = None,
+) -> str:
+    posts = exemplar_eligible(posts, authorship)
     selected = []
     seen = set()
-    for post in top_posts(posts, limit=limit):
-        pid = post.get("id")
-        if pid not in seen:
-            selected.append(post)
-            seen.add(pid)
-    for post in sorted(posts, key=sort_key, reverse=True)[:10]:
+    recent_quota = min(5, limit, len(posts))
+    # Reserve recent full-text anchors before historical top posts can fill the
+    # bank. The old top-first loop reached `limit` before recent posts ran.
+    candidates = (
+        sorted(posts, key=sort_key, reverse=True)[:recent_quota]
+        + top_posts(posts, limit=limit)
+        + sorted(posts, key=sort_key, reverse=True)
+    )
+    for post in candidates:
         if len(selected) >= limit:
             break
         pid = post.get("id")
@@ -424,6 +498,40 @@ def render_exemplar_bank(meta: Dict[str, Any], posts: List[Dict[str, Any]], limi
             "",
         ])
     return "\n".join(lines).rstrip() + "\n"
+
+
+def render_exemplar_index(
+    meta: Dict[str, Any],
+    posts: List[Dict[str, Any]],
+    authorship: Optional[Dict[str, Any]] = None,
+) -> str:
+    posts = exemplar_eligible(posts, authorship)
+    recent_ids = {post.get("id") for post in recent_posts(posts, 10)}
+    lines = [json.dumps({"_meta": meta}, ensure_ascii=False)]
+    for post in sorted(posts, key=sort_key, reverse=True):
+        text = post_text(post)
+        if not text:
+            continue
+        signature = [
+            marker for marker in ("但", "不過", "所以", "其實", "反而", "結果", "而且", "問題是", "重點是")
+            if marker.lower() in text.lower()
+        ][:8]
+        row = {
+            "id": post.get("id"),
+            "created_at": post.get("created_at"),
+            "semantic_cluster": semantic_cluster(post) or "unknown",
+            "topics": post.get("topics") or [],
+            "content_type": post.get("content_type") or "unknown",
+            "voice_register": normalize_register(post.get("content_type")),
+            "hook_type": post.get("hook_type") or "unknown",
+            "engagement_score": post_score(post),
+            "is_recent": post.get("id") in recent_ids,
+            "full_text_length": len(text),
+            "lexical_signature": signature,
+            "source_post_id": post.get("id"),
+        }
+        lines.append(json.dumps(row, ensure_ascii=False))
+    return "\n".join(lines) + "\n"
 
 
 def render_recent_window(meta: Dict[str, Any], posts: List[Dict[str, Any]], limit: int = 10) -> str:
@@ -863,6 +971,11 @@ MOVE_LIBRARY = [
         "use_when": "資訊量足夠，但人的判斷、限制、現場感偏少。",
         "good_for": "信任、自然留言、品牌記憶。",
         "texture": "用具體經驗、取捨、限制感來寫；不要寫成完整教學文。",
+        "stage_hypothesis": "quality/trust + action",
+        "distribution_hypothesis": "account history; discovery surface unknown",
+        "primary_action": "substantive reply",
+        "negative_experience": "abstract advice without lived constraint",
+        "test_variable": "case/constraint versus abstract claim",
     },
     {
         "name": "澄清分歧",
@@ -872,6 +985,11 @@ MOVE_LIBRARY = [
         "use_when": "需要提高討論密度，但不能靠吵架或釣留言。",
         "good_for": "高品質留言、觀點辨識度、可轉述的差異。",
         "texture": "提出真實區分，給理由與限制；不要煽動站隊。",
+        "stage_hypothesis": "comprehension + action",
+        "distribution_hypothesis": "semantic fit; discovery surface unknown",
+        "primary_action": "on-topic reply",
+        "negative_experience": "empty engagement bait or forced controversy",
+        "test_variable": "explicit distinction versus broad claim",
     },
     {
         "name": "擴散型實用觀點",
@@ -881,6 +999,11 @@ MOVE_LIBRARY = [
         "use_when": "需要讓非粉也能一眼理解價值，且題材還有新鮮度。",
         "good_for": "收藏、分享、非粉觸及。",
         "texture": "讓陌生人能轉述一句重點；避免 AI checklist 或工具清單感。",
+        "stage_hypothesis": "eligibility/comprehension + action",
+        "distribution_hypothesis": "cold-reader and semantic fit; surface unknown",
+        "primary_action": "useful share or DM",
+        "negative_experience": "hook/body mismatch or semantic fatigue",
+        "test_variable": "one retellable point versus a list",
     },
     {
         "name": "主動回覆擴散（海巡）",
@@ -890,6 +1013,11 @@ MOVE_LIBRARY = [
         "use_when": "觸及被壓縮、需要便宜地曝光給新受眾時。stranger-first 分發下最便宜的槓桿（operator-observed 2026-07）。",
         "good_for": "新受眾曝光、把「互動過但沒追蹤」的人轉成粉絲。",
         "texture": "在能加值的貼文下補案例、接反對意見、延伸角度；質重於量。這是帳號層級行動，記錄到 account.outbound_reply_activity。",
+        "stage_hypothesis": "distribution hypothesis + quality/trust",
+        "distribution_hypothesis": "account observation only; discovery surface unknown",
+        "primary_action": "substantive outbound reply",
+        "negative_experience": "copy-paste or low-value reply volume",
+        "test_variable": "one high-context reply versus reply volume",
     },
 ]
 
@@ -913,6 +1041,7 @@ def render_next_move_queue(meta: Dict[str, Any], posts: List[Dict[str, Any]]) ->
         "## Required Gate",
         "- First scan hard red lines from `knowledge/_shared/red-lines.md`.",
         "- Then choose the S signal this post should strengthen.",
+        "- Fill the decision sheet: one objective, reader/context, proposition, action, stage, slate role, and one test variable.",
         "- Finally adjust psychology and anti-AI texture.",
         "- Mirror the user's language. Explain AK-specific IDs the first time, such as `S2` meaning deep-comment trigger.",
         "",
@@ -922,6 +1051,11 @@ def render_next_move_queue(meta: Dict[str, Any], posts: List[Dict[str, Any]]) ->
             f"## Move {index}: {move['name']}",
             f"- Algorithm Target: {', '.join(move['algorithm_targets'])}",
             f"- Must Avoid: {', '.join(move['avoid'])}",
+            f"- Stage Hypothesis: {move['stage_hypothesis']}",
+            f"- Distribution Hypothesis: {move['distribution_hypothesis']}",
+            f"- Primary Action: {move['primary_action']}",
+            f"- Negative Experience: {move['negative_experience']}",
+            f"- Test Variable: {move['test_variable']}",
             f"- Use When: {move['use_when']}",
             f"- Good For: {move['good_for']}",
             f"- Human Texture: {move['texture']}",
@@ -945,7 +1079,7 @@ def write_jsonl(path: Path, meta: Dict[str, Any], posts: List[Dict[str, Any]]) -
 
 def write_outputs(tracker_path: Path, output_dir: Path) -> None:
     tracker = json.loads(tracker_path.read_text(encoding="utf-8"))
-    posts = tracker.get("posts") or []
+    posts = tracker_posts(tracker)
     output_dir.mkdir(parents=True, exist_ok=True)
     meta = shared_meta(tracker_path, posts)
 
@@ -959,7 +1093,8 @@ def write_outputs(tracker_path: Path, output_dir: Path) -> None:
         encoding="utf-8",
         newline="\n",
     )
-    (output_dir / "exemplar_bank.md").write_text(render_exemplar_bank(meta, posts), encoding="utf-8", newline="\n")
+    (output_dir / "exemplar_bank.md").write_text(render_exemplar_bank(meta, posts, authorship=load_authorship(tracker_path)), encoding="utf-8", newline="\n")
+    (output_dir / "exemplar_index.jsonl").write_text(render_exemplar_index(meta, posts, authorship=load_authorship(tracker_path)), encoding="utf-8", newline="\n")
     (output_dir / "recent_window.md").write_text(render_recent_window(meta, posts), encoding="utf-8", newline="\n")
     write_voice_outputs(tracker_path, output_dir)
     write_reader_persona_outputs(tracker_path, output_dir)

@@ -1,0 +1,25 @@
+{
+  "fixture_status": "synthetic contract only",
+  "profile_texts": [
+    "其實這個 SEO 問題不難啦。\n先看資料，再決定。",
+    "其實 API 串接不用想太多啦。\n先跑一次，再修。",
+    "我覺得工具只是工具啦。\n問題是你有沒有真的用。"
+  ],
+  "candidates": [
+    {
+      "id": "same-author-cross-topic",
+      "text": "其實寫 Threads 沒那麼難啦。\n先發一版，再看結果。",
+      "expected_relation": "positive"
+    },
+    {
+      "id": "same-topic-impostor",
+      "text": "然而 SEO 排名優化需要審慎評估，因此應建立完整流程。",
+      "expected_relation": "hard-negative"
+    },
+    {
+      "id": "copy-leak",
+      "text": "其實這個 SEO 問題不難啦。\n先看資料，再決定。",
+      "expected_relation": "copy-warning"
+    }
+  ]
+}

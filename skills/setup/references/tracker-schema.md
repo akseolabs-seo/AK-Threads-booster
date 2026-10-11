@@ -35,6 +35,22 @@ Regardless of import path, the result must be a valid `threads_daily_tracker.jso
       "word_count": null,
       "paragraph_count": null,
       "posting_time_slot": null,
+      "decision_hypothesis": {
+        "objective": null,
+        "target_reader_context": null,
+        "proposition": null,
+        "semantic_neighborhood": [],
+        "distribution_hypothesis": null,
+        "evidence_label": null,
+        "primary_action": null,
+        "secondary_action": null,
+        "negative_experience_to_avoid": null,
+        "stage_bottleneck": null,
+        "hard_gate_status": null,
+        "slate_role": null,
+        "test_variable": null,
+        "measurement_window": null
+      },
       "algorithm_signals": {
         "discovery_surface": {
           "threads": null,
@@ -110,7 +126,8 @@ Regardless of import path, the result must be a valid `threads_daily_tracker.jso
           "hook_payoff_gap_notes": null,
           "share_motive_split_notes": null,
           "retellability_notes": null
-        }
+        },
+        "decision_layer_notes": null
       },
       "comments": [
         {
@@ -138,7 +155,7 @@ Regardless of import path, the result must be a valid `threads_daily_tracker.jso
 
 ## Optional enriched fields
 
-- `hook_type` · `ending_type` · `emotional_arc` · `word_count` · `paragraph_count` · `posting_time_slot` · `performance_windows` · `snapshots` · `prediction_snapshot` · `algorithm_signals` · `psychology_signals` · `review_state` · `source`
+- `hook_type` · `ending_type` · `emotional_arc` · `word_count` · `paragraph_count` · `posting_time_slot` · `decision_hypothesis` · `performance_windows` · `snapshots` · `prediction_snapshot` · `algorithm_signals` · `psychology_signals` · `review_state` · `source`
 - Account-level optional: `account.outbound_reply_activity` — array of `{date, reply_count, notes}` buckets recording outbound replies to other people's posts (海巡). `/review` asks about and appends to it; additive optional field, so `schema_version` stays 1 per the template bump rule.
 
 If enriched fields are missing, leave them `null` and allow downstream modules to derive temporary values.

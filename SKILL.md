@@ -1,7 +1,7 @@
 ---
 name: ak-threads-booster
 description: "Threads growth operating system for topic selection, drafting, analysis, prediction, review, and tracker refresh based on the user's own post history."
-version: "2.3.0"
+version: "2.6.0"
 allowed-tools: Read, Glob, Grep
 ---
 
@@ -79,7 +79,10 @@ Low-token runtime also looks for derived compiled memory in `compiled/`:
 - `compiled/post_feature_index.jsonl`
 - `compiled/cluster_wiki.json`
 - `compiled/exemplar_bank.md`
+- `compiled/exemplar_index.jsonl`
 - `compiled/recent_window.md`
+- `compiled/voice_runtime_pack.md`
+- `compiled/voice_runtime_pack.json`
 - `compiled/voice_fingerprint.md`
 - `compiled/voice_fingerprint.json`
 - `compiled/reader_personas.md`
@@ -106,7 +109,7 @@ When auditing permissions, inspect the union of all sub-skill frontmatters, not 
 
 ## Persistent-State Policy
 
-Any sub-skill that writes to `threads_daily_tracker.json`, `style_guide.md`, `concept_library.md`, `brand_voice.md`, or `threads_booster_config.json` must follow `templates/FAILSAFE.md` (backup + atomic rename + keep last 5 backups). Append-only logs (`threads_freshness.log`, `threads_refresh.log`, `threads_skill_learnings.log`) follow the append-only rules in the same file.
+Any sub-skill that writes to `threads_daily_tracker.json`, `style_guide.md`, `concept_library.md`, `brand_voice.md`, or `threads_booster_config.json` must follow `templates/FAILSAFE.md` (backup + atomic rename + keep last 5 backups). Append-only logs (`threads_freshness.log`, `threads_refresh.log`, `threads_skill_learnings.log`, `voice_corrections.jsonl`, `voice_generation_feedback.jsonl`) follow the append-only rules in the same file.
 
 Compiled memory files under `compiled/` are rebuilt views, not hand-edited state. Rebuild them with `scripts/build_compiled_memory.py` after tracker-changing runs.
 
@@ -122,6 +125,8 @@ The Audience Evidence layer lives in `knowledge/_shared/audience-intelligence.md
 - `compiled/reader_personas.*` are audience-response evidence, not Brand Voice rules.
 
 It is not an audience survey and not a simulation. It never invents sample comments and never claims a viral guarantee. When evidence is thin it degrades to a short qualitative note.
+
+The cross-platform Recommender Decision Layer lives in `knowledge/_shared/recommender-decision-layer.md`, with a low-token card at `knowledge/cards/recommender-card.md`. `/draft`, `/analyze`, `/topics`, `/predict`, and `/review` use it to separate eligibility/context, distribution hypothesis, action design, quality/trust, portfolio role, and measurement. These are workflow stages, not claims about Threads' private implementation. Load the card first in lite/standard mode and the full layer in deep mode or when the user asks for detailed algorithm rationale.
 
 Next-post direction lives in `knowledge/_shared/next-move-engine.md`. Any "next move" recommendation must pass red-line filtering first, name the S signal it is trying to strengthen, and avoid becoming a formula bank or case-study imitation.
 

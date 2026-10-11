@@ -20,6 +20,26 @@ When updating the relevant post in `threads_daily_tracker.json`, touch only the 
 - `algorithm_signals.topic_freshness`
 - `algorithm_signals.originality_risk`
 
+## Decision hypothesis
+
+When the post carries a planning record, preserve or update only the fields that
+are now known:
+
+- `decision_hypothesis.objective`
+- `decision_hypothesis.target_reader_context`
+- `decision_hypothesis.proposition`
+- `decision_hypothesis.semantic_neighborhood`
+- `decision_hypothesis.distribution_hypothesis`
+- `decision_hypothesis.evidence_label`
+- `decision_hypothesis.primary_action`
+- `decision_hypothesis.secondary_action`
+- `decision_hypothesis.negative_experience_to_avoid`
+- `decision_hypothesis.stage_bottleneck`
+- `decision_hypothesis.hard_gate_status`
+- `decision_hypothesis.slate_role`
+- `decision_hypothesis.test_variable`
+- `decision_hypothesis.measurement_window`
+
 ## Psychology signals
 
 - `psychology_signals.hook_payoff`
@@ -38,6 +58,7 @@ When updating the relevant post in `threads_daily_tracker.json`, touch only the 
 - `review_state.deviation_summary`
 - `review_state.calibration_notes`
 - `review_state.validated_signals.*_notes`
+- `review_state.decision_layer_notes`
 
 ## Top-level
 
@@ -62,6 +83,8 @@ When explaining why the actual diverged from the prediction, check these factors
 - originality / spam-risk weak points (`algorithm_signals.originality_risk`)
 - share-motive split (`psychology_signals.share_motive_split`)
 - retellability and whether readers could easily restate the post (`psychology_signals.retellability`)
+- planned stage/action versus observed result (`decision_hypothesis.*`)
+- whether the result distinguishes a hard gate, comprehension/payoff, action, quality/trust, slate/freshness, or measurement bottleneck
 
 Phrase findings as observations, not verdicts:
 

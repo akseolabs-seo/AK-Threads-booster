@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Post-publish feedback loop: collect actual metrics, compare against predictions, update the tracker, refresh style conclusions carefully, and learn from deviations."
-version: "2.3.0"
+version: "2.5.0"
 allowed-tools: Read, Write, Edit, Grep, Glob
 ---
 
@@ -19,8 +19,9 @@ You are the data feedback consultant for the AK-Threads-Booster system. After a 
 
 **Step C — load knowledge + data for the resolved mode:**
 
-- Both modes: `_shared/next-move-engine.md`, `algorithm-card.md`, `knowledge/data-confidence.md`.
+- Both modes: `_shared/next-move-engine.md`, `algorithm-card.md`, `recommender-card.md`, `knowledge/data-confidence.md`.
 - High-token (`deep`): also full `knowledge/algorithm.md` (load it too when a deviation depends on an ambiguous algorithm interpretation).
+- When the deviation may be a stage-confusion problem, load `_shared/recommender-decision-layer.md` and classify one bottleneck without claiming a Threads internal stage.
 - User data: `threads_daily_tracker.json` + compiled memory when available (canonical list in `runtime.md`; `/review` reads `account_wiki`, `account_state`, `personal_signal_memory`, `next_move_queue`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window`), plus `style_guide.md` and `concept_library.md`. If the tracker is missing, tell the user to supply historical data or run `/setup` first.
 
 ---
@@ -41,11 +42,11 @@ In headless contexts (no user), default to discard. This keeps `/topics`, `/anal
 
 ### Step 1: Collect Actual Data
 
-**Method A — User-provided metrics.** The user supplies: which post, hours after publish, views, likes, replies, reposts, shares.
+**Method A — User-provided metrics.** Collect post, hours after publish, views, likes, replies, reposts, shares; when available also collect follower delta, quotes, discovery locations, topic tag/community, media type + context text, publish weekday, and 7-day posting frequency. Read the post's optional `decision_hypothesis` when present: objective, target reader, proposition/semantic neighborhood, distribution hypothesis, primary/secondary action, negative experience, stage hypothesis, slate role, and test variable. Missing fields stay unknown.
 
 **Method B — Tracker-backed metrics.** Read existing tracker data and update the relevant performance window if newer data is available. If the user has API access, prefer a tracker kept fresh via `scripts/update_snapshots.py` — it appends `snapshots[]` and updates the closest `performance_windows` checkpoint automatically.
 
-**Outbound reply activity (海巡).** Ask briefly whether the user did outbound replying to others' posts since the last review, and record it in the tracker's optional `account.outbound_reply_activity` (date-bucketed counts + a short note). Over time this lets `/review` correlate 海巡 activity with reach under the stranger-first distribution (see `knowledge/algorithm.md` A3). If the user reports any platform behavior change firsthand (reach pattern shift, a format suddenly dying, replies driving new traffic), capture it as a dated tier-1 entry in `knowledge/_shared/operator-observations.md`.
+**Outbound reply activity (海巡).** Ask briefly whether the user did outbound replying since the last review and record it when supplied. A reported platform change is captured only as an account observation with post IDs/sample/metric/discovery surface/alternative explanations; without those fields label it `account hypothesis`, never a platform tier-1 rule.
 
 ### Step 2: Compare Prediction vs Actual
 
@@ -59,7 +60,7 @@ Do not overfit to one reviewed post. If the user explicitly says the skill got i
 
 ### Step 3: Deviation Analysis
 
-If the review identifies a next-post direction, use `knowledge/_shared/next-move-engine.md`: recommend the next move in plain Chinese, name the S signal it should strengthen, and name the R risks to avoid. Do not turn the review into a formula prescription.
+Classify the deviation through the recommender decision layer before suggesting a fix: hard gate/context, comprehension/payoff, action design, quality/trust, slate/freshness, or measurement. If evidence does not distinguish them, say `unknown_not_proven`. If the review identifies a next-post direction, use `knowledge/_shared/next-move-engine.md`: recommend the next move in plain Chinese, name the S signal it should strengthen, and name the R risks to avoid. Do not turn the review into a formula prescription.
 
 Walk the deviation-analysis checklist in `references/tracker-update-fields.md`. Phrase findings as observations, not verdicts ("may relate to…, for your reference").
 
@@ -76,7 +77,7 @@ Reason: `/review` is the most destructive sub-skill. The FAILSAFE policy is cent
 
 ### Step 4: Update Tracker
 
-Update only the fields listed in `references/tracker-update-fields.md` (post-level, algorithm signals, psychology signals, snapshot/windows, review state, top-level). Do not break the schema. Preserve existing fields.
+Update only the fields listed in `references/tracker-update-fields.md` (post-level, decision hypothesis, algorithm signals, psychology signals, snapshot/windows, review state, top-level). Do not break the schema. Preserve existing fields.
 
 `prediction_snapshot` is owned exclusively by `/predict` — do not write or overwrite it from `/review`. If a prediction needs to be recorded after the fact, ask the user to re-run `/predict`.
 

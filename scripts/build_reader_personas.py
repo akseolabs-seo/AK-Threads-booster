@@ -25,11 +25,16 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+# Make sibling scripts importable regardless of cwd.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from _post_features import tracker_posts
 
 WORD_RE = re.compile(r"[A-Za-z0-9_\-一-鿿぀-ヿ가-힯฀-๿]+")
 
@@ -52,13 +57,13 @@ COMMENT_TYPES: dict[str, dict[str, Any]] = {
         "label": "共鳴 / 認同",
         "keywords": [
             "共鳴", "有感", "我也是", "太真實", "說中", "哈哈", "同意",
-            "認同", "推", "same", "relatable",
+            "認同", "推", "觀點很新", "same", "relatable",
         ],
     },
     "skepticism": {
         "label": "質疑 / 要證據",
         "keywords": [
-            "但", "可是", "證據", "證明", "真的嗎", "有沒有", "不同意",
+            "可是", "證據", "證明", "真的嗎", "有沒有", "不同意",
             "不一定", "為什麼", "why", "evidence", "proof",
         ],
     },
@@ -120,7 +125,7 @@ def metric(post: dict[str, Any], name: str) -> int:
 
 def iter_raw_comments(tracker: dict[str, Any]) -> list[dict[str, Any]]:
     raw_records: list[dict[str, Any]] = []
-    for post in tracker.get("posts") or []:
+    for post in tracker_posts(tracker):
         post_id = str(post.get("id") or "")
         topics = post_topics(post)
         for field in ("comments", "comment_list", "replies", "comment_replies"):
@@ -175,23 +180,9 @@ def iter_raw_comments(tracker: dict[str, Any]) -> list[dict[str, Any]]:
 
 def infer_author_handles(tracker: dict[str, Any], raw_records: list[dict[str, Any]]) -> set[str]:
     handles = {str((tracker.get("account") or {}).get("handle") or "").strip().lower()}
-    handles = {h for h in handles if h}
-    if handles:
-        return handles
-    by_user: dict[str, set[str]] = defaultdict(set)
-    counts: Counter[str] = Counter()
-    for record in raw_records:
-        user = str(record.get("user") or "").strip().lower()
-        if not user:
-            continue
-        by_user[user].add(str(record.get("post_id") or ""))
-        counts[user] += 1
-    inferred = {
-        user
-        for user, post_ids in by_user.items()
-        if counts[user] >= 3 and len(post_ids) >= 3
-    }
-    return inferred
+    # A recurring commenter may be a loyal reader. Only explicit account
+    # identity or per-comment author flags are safe exclusion evidence.
+    return {h for h in handles if h}
 
 
 def all_comment_records(tracker: dict[str, Any]) -> list[dict[str, Any]]:
@@ -221,17 +212,15 @@ def classify_comment(text: str) -> str:
                 scores[type_id] += 1
     if scores:
         return scores.most_common(1)[0][0]
-    if "?" in text or "？" in text:
-        return "teach_me"
     return OTHER_TYPE
 
 
-def confidence_for_count(count: int) -> str:
-    if count >= 20:
+def confidence_for_evidence(count: int, source_post_count: int) -> str:
+    if count >= 20 and source_post_count >= 5:
         return "Strong"
-    if count >= 8:
+    if count >= 8 and source_post_count >= 3:
         return "Usable"
-    if count >= 4:
+    if count >= 4 and source_post_count >= 2:
         return "Weak"
     return "Directional"
 
@@ -273,7 +262,7 @@ def build_distribution(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "label": type_label(type_id),
                 "count": len(comments),
                 "share_pct": round(100.0 * len(comments) / total, 1) if total else 0.0,
-                "confidence": confidence_for_count(len(comments)),
+                "confidence": confidence_for_evidence(len(comments), len(source_posts)),
                 "representative_comment_ids": [c["comment_id"] for c in representative],
                 "representative_comments": [summarize(c["text"], 90) for c in representative],
                 "source_post_ids": source_posts[:8],
@@ -295,13 +284,14 @@ def build_by_topic(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     reports = []
     for topic, topic_records in sorted(by_topic.items(), key=lambda item: len(item[1]), reverse=True):
-        if len(topic_records) < 4:
+        source_post_count = len({str(record.get("post_id") or "") for record in topic_records})
+        if len(topic_records) < 4 or source_post_count < 2:
             continue
         reports.append(
             {
                 "topic": topic,
                 "comments_count": len(topic_records),
-                "confidence": confidence_for_count(len(topic_records)),
+                "confidence": confidence_for_evidence(len(topic_records), source_post_count),
                 "distribution": [
                     {
                         "comment_type": row["comment_type"],
@@ -343,7 +333,7 @@ def build_silent_save_signal(posts: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "present": True,
         "post_count": len(candidates),
-        "confidence": confidence_for_count(len(candidates)),
+        "confidence": confidence_for_evidence(len(candidates), len(candidates)),
         "source_post_ids": [str(p.get("id")) for p in candidates[:8] if p.get("id")],
         "basis": "shares + reposts >= replies, or unusually high share/repost count.",
         "label": SILENT_SAVE_LABEL,
@@ -352,15 +342,16 @@ def build_silent_save_signal(posts: list[dict[str, Any]]) -> dict[str, Any]:
 
 def build_report(tracker_path: Path) -> dict[str, Any]:
     tracker = json.loads(tracker_path.read_text(encoding="utf-8"))
-    posts = tracker.get("posts") or []
+    posts = tracker_posts(tracker)
     comments = all_comment_records(tracker)
     overall = build_distribution(comments)
     by_topic = build_by_topic(comments)
     silent = build_silent_save_signal(posts)
-    confidence = confidence_for_count(len(comments)) if comments else "Directional"
+    source_post_count = len({str(comment.get("post_id") or "") for comment in comments})
+    confidence = confidence_for_evidence(len(comments), source_post_count) if comments else "Directional"
     return {
         "_meta": {
-            "schema_version": "2.0.0",
+            "schema_version": "2.1.0",
             "generated_at": now_iso(),
             "source_tracker": tracker_path.name,
             "source_tracker_hash": tracker_hash(tracker_path),
@@ -436,7 +427,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
         lines.append("")
 
     if by_topic:
-        lines.append("## By topic (only where >=4 comments)")
+        lines.append("## By topic (only where >=4 comments across >=2 posts)")
         lines.append("")
         for topic in by_topic:
             shares = ", ".join(

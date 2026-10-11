@@ -55,6 +55,7 @@ Short and high-signal:
 - strongest upside driver
 - main expansion blocker
 - whether this reads more like a follower-fit post, a stranger-fit post, or both
+- decision-layer bottleneck: eligibility/context / distribution hypothesis / action / quality-trust / slate-freshness / measurement / `unknown_not_proven`
 
 ## 3. Proposed Changes (Pointed)
 
@@ -128,6 +129,20 @@ Do not invent sample comments — predict comment types instead. Do not claim th
 ## 9. Algorithm Signal Assessment
 
 Advisory tone only. Do not turn signals into commands.
+
+Include a compact decision-layer diagnosis:
+
+```text
+Stage bottleneck: [one stage or unknown_not_proven]
+Evidence: [draft excerpt + comparable post ID/metric, or missing proof surface]
+Distribution hypothesis: [account/platform evidence or unknown_not_proven]
+Primary action: [one action or unknown]
+Negative experience to avoid: [one risk]
+One next test: [one variable and proof window, only when a test is justified]
+```
+
+The stage label organizes the audit; it does not claim that Threads exposes that
+internal stage. Do not infer a discovery failure or success from views alone.
 
 ## 10. What-If Projection
 

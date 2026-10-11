@@ -108,7 +108,8 @@ class SmallCorpusTest(unittest.TestCase):
             self.assertEqual(
                 row["strength"], "insufficient", msg=f"{row['signal_id']} should be insufficient in a 5-post corpus"
             )
-            self.assertIn("universal", row["note"].lower())
+            self.assertIn("不做數值調整", row["note"])
+            self.assertFalse(row["adjustment_allowed"])
 
 
 if __name__ == "__main__":

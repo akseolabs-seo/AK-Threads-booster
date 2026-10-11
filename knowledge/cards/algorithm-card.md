@@ -6,9 +6,9 @@ Use this for `lite` and `standard` runtime. Load `knowledge/algorithm.md` only i
 
 ---
 
-## Reach Model (operator-observed 2026-07)
+## Reach Model (account-observed hypothesis, 2026-07)
 
-Distribution is currently **stranger-first**: follower exposure is compressed; posts go mainly to strangers plus "interacted before but not following" users (the warmest follower-conversion pool). Tier-1 evidence — dated operator observation outranks older press reports (see `knowledge/_shared/operator-observations.md`).
+This account has shown stranger-heavy distribution, but without discovery-surface data it remains an account hypothesis. Use the cold-reader test as a quality check; do not state a universal follower/stranger mix.
 
 - **Cold-reader test**: every post must be fully understandable and valuable to someone who has never seen the account.
 - Outbound replying to others' posts (海巡) is currently the cheapest exposure lever — quality over volume (algorithm.md A3).
@@ -19,7 +19,7 @@ Distribution is currently **stranger-first**: follower exposure is compressed; p
 
 ## Round 1: Direct Red Lines (scan)
 
-Scan for R1, R2, R3, R4, R5, R6, R7, R10, R11 (definitions in `red-lines.md`). If any triggers, warn directly using the canonical format — do not soften.
+Scan official/policy red lines R1, R2, R3, R4, R6, R7, R10, R11. Treat R5 as a graded account-calibrated freshness risk, not a direct platform warning.
 
 ## Round 2: Suppression Risks (scan)
 
@@ -29,7 +29,7 @@ Flag as risks, not commands: R8, R9, R12 (stacking — raise when 2+ weak risks 
 
 Look for:
 
-- S1 DM share potential (Mosseri: sends weigh 3-5x a like).
+- S1 share/repost potential (track as an account feature; no universal multiplier).
 - S2 in-depth comment trigger.
 - S3 dwell time from useful detail or narrative motion.
 - S6 text/media combination when media exists.

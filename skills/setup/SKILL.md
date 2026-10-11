@@ -1,7 +1,7 @@
 ---
 name: setup
 description: "Initialize AK-Threads-Booster: import historical posts, normalize them into the tracker schema, auto-generate a personalized style guide, and build a concept library. Run on first use or whenever the user wants to backfill account history."
-version: "2.0.0"
+version: "2.1.0"
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, WebFetch
 ---
 
@@ -52,6 +52,8 @@ After migration, continue to Step 3 + Step 4 using the migrated tracker.
 ### Step 2: Normalize into the Tracker Schema
 
 Regardless of import path, the result must be a valid `threads_daily_tracker.json` that matches the v1 schema in `references/tracker-schema.md` — including `schema_version: 1`, the full post-entry shape, and the required-vs-optional field split (required core: `id`, `text`, `created_at`, `metrics`, `comments`, `content_type`, `topics`).
+
+If an imported record already carries a `decision_hypothesis`, preserve it as an optional planning record. Do not invent its objective, distribution evidence, stage, or action fields during normalization.
 
 Template reference: Glob `**/templates/tracker-template.json`.
 

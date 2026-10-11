@@ -16,6 +16,12 @@ Use this exact structure for the final Post-Publish Feedback Report. Omit subsec
 ### Deviation Analysis
 - [main reasons]
 
+### Decision Layer Review
+- Planned stage / primary action: [from `decision_hypothesis`, or unknown]
+- Observed bottleneck: [one stage, or `unknown_not_proven`]
+- Evidence: [metric/rate, comparable post IDs, qualitative reply/share quality, or missing proof surface]
+- Next single test: [one variable and measurement window, if justified]
+
 ### Data Updates
 - Tracker: Updated / Needs update
 - Style guide: [what changed]

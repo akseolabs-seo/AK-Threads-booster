@@ -6,13 +6,14 @@ It is not a focus group, a reader simulation, or a panel of imagined agents. It 
 
 ## What it runs
 
-For a preflight request, `/analyze` layers these, strongest evidence first:
+For a preflight request, `/analyze` identifies one bottleneck using four evidence gates:
 
-1. **Red-line scan** — the Step 5 algorithm red-lines. A red-line hit caps upside regardless of everything else.
-2. **Historical post similarity** — compare the draft to the nearest comparable posts and the user's top-quartile analogs (the Step 2 comparison sets). Report their real views/replies/reposts/shares and say why the draft looks stronger, weaker, or meaningfully different.
-3. **Comment-type distribution** — read `compiled/reader_personas.json` / `.md`: how the user's real audience actually comments on comparable posts.
-4. **What-If (optional)** — only when a comparable set of >=5 posts exists, hand one intervention to `references/what-if.md` for a historical-analogy shift. Never causal.
-5. **Psychology note (<=3 lines)** — the qualitative layer: the single most likely stop point, the single most likely share blocker, and one uncertainty. Keep it to three lines.
+1. **Stop** — does a stranger know the subject and tension? Use same-format Hook analog views only as a proxy.
+2. **Keep** — does the first 30% of the body pay off the Hook?
+3. **Trust** — is there a concrete case, constraint, mechanism, or source?
+4. **Pass-on** — is there one unit a reader can retell or DM? Use shares+reposts/view from close analogs when available.
+
+Each gate cites draft text plus a historical post ID/metric; unavailable evidence is `unknown`. Return only `可發`, `先修一處`, or `證據不足`, with the single highest-impact bottleneck. Comment-type distribution and What-If are optional supporting notes only when they change that decision.
 
 Output is honest about confidence and never claims a viral guarantee.
 
@@ -40,7 +41,7 @@ Read it as "this is how this audience has historically responded", not "this is 
 
 When comments are missing, engagement shape is a weaker fallback signal:
 
-- high views vs the comparable baseline, low engagement → the hook/cold reach worked but depth or action value was weak.
+- high views vs the comparable baseline, low engagement → the Hook may have worked while depth/action value lagged; without discovery source, do not infer cold vs follower reach.
 - high shares/reposts, low replies → silent-spread audience; value is saveable, not argue-able.
 - low views, high reply rate → follower-fit worked but cold reach was weak.
 - views vs comparable baseline is the closest available Stop proxy; treat it as a proxy, not a measurement.

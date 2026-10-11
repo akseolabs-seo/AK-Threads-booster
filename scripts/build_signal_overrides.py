@@ -2,10 +2,9 @@
 """
 AK-Threads-Booster: Account-specific S-signal weight overrides (falsification layer).
 
-`knowledge/algorithm.md` states universal signal weights (e.g. "私訊分享權重是按讚
-的 3-5 倍", "帶 topic 的貼文通常拿到更多 views"). Those are DEFAULTS drawn from
-Mosseri statements and cross-platform studies. This script falsifies them against
-THIS account's own tracker: for each measurable S-signal proxy it splits posts into
+`knowledge/algorithm.md` lists platform/context signal claims. They select candidate
+features but are not universal numeric multipliers. This script checks them against
+THIS account's tracker: for each measurable S-signal proxy it splits posts into
 signal-present vs signal-absent (or above/below median) and compares median views.
 
 The output says, per signal: the universal claim, the account-observed direction and
@@ -13,7 +12,7 @@ magnitude, whether the account data supports / contradicts / is insufficient, an
 
 This is correlation, not causation, and it is honest about small samples:
 
-- total posts < 30  -> global "insufficient data, universal weights apply"
+- total posts < 30  -> global "insufficient data, no numeric adjustment"
 - per-signal group  -> < 10 posts on either side -> that signal "insufficient"
 
 Outputs (derived runtime caches; tracker remains the source of truth):
@@ -44,12 +43,16 @@ try:
     from _atomic import configure_utf8_stdout
 except ModuleNotFoundError:  # pragma: no cover - imported as scripts.build_signal_overrides
     from scripts._atomic import configure_utf8_stdout
+try:
+    from _post_features import tracker_posts
+except ModuleNotFoundError:  # pragma: no cover - imported as scripts.build_signal_overrides
+    from scripts._post_features import tracker_posts
 
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 # Honesty guards.
-TOTAL_POSTS_MIN = 30      # below this, universal weights apply account-wide
+TOTAL_POSTS_MIN = 30      # below this, no account-specific adjustment is allowed
 PER_SIDE_MIN = 10         # below this on either side, the signal is "insufficient"
 SUPPORT_RATIO = 1.15      # present group median must be >=15% higher to "support" amplification
 # Anything at or below SUPPORT_RATIO (once n is sufficient) means the account does not
@@ -173,7 +176,7 @@ SIGNAL_SPECS: List[Dict[str, Any]] = [
     {
         "signal_id": "S1",
         "signal_name": "私訊分享潛力 (shares + reposts present)",
-        "universal_claim": "私訊分享 / 轉發是最強互動信號，權重約按讚的 3-5 倍 (Mosseri 2025；algorithm.md S1/S5)。",
+        "universal_claim": "私訊分享 / 轉發是值得比較的 Threads 互動特徵；不設通用倍率 (algorithm.md S1/S5)。",
         "metric_tested": "median views",
         "split_method": "shares+reposts > 0 vs == 0",
         "split": lambda posts: split_presence(posts, lambda p: shares_reposts(p) > 0),
@@ -284,15 +287,16 @@ def assess(present: List[int], absent: List[int], total_posts: int) -> Dict[str,
         "absent_median_views": median_or_none(absent),
         "magnitude": None,
         "direction": "unknown",
+        "adjustment_allowed": False,
     }
     if total_posts < TOTAL_POSTS_MIN:
         base["strength"] = "insufficient"
-        base["note"] = f"總貼文數 {total_posts} < {TOTAL_POSTS_MIN}，套用 universal 權重。"
+        base["note"] = f"總貼文數 {total_posts} < {TOTAL_POSTS_MIN}，不做數值調整。"
         return base
     if n_present < PER_SIDE_MIN or n_absent < PER_SIDE_MIN:
         base["strength"] = "insufficient"
         base["note"] = (
-            f"訊號兩側樣本不足 (present={n_present}, absent={n_absent}；各需 >= {PER_SIDE_MIN})，套用 universal 權重。"
+            f"訊號兩側樣本不足 (present={n_present}, absent={n_absent}；各需 >= {PER_SIDE_MIN})，不做數值調整。"
         )
         return base
     mp = base["present_median_views"]
@@ -340,7 +344,7 @@ def build_signals(tracker: Dict[str, Any], posts: List[Dict[str, Any]]) -> List[
 
 def build_report(tracker_path: Path) -> Dict[str, Any]:
     tracker = json.loads(tracker_path.read_text(encoding="utf-8"))
-    posts = tracker.get("posts") or []
+    posts = tracker_posts(tracker)
     signals = build_signals(tracker, posts)
     total_posts = len(posts)
     global_status = "active" if total_posts >= TOTAL_POSTS_MIN else "insufficient"
@@ -391,10 +395,10 @@ def render_markdown(payload: Dict[str, Any]) -> str:
     if meta.get("global_status") != "active":
         lines.extend(
             [
-                "## Insufficient data — universal weights apply",
+                "## Insufficient data — no numeric adjustment",
                 "",
                 f"- Only {meta.get('posts_count')} posts in the tracker (need >= {TOTAL_POSTS_MIN} to override).",
-                "- Every signal below falls back to `algorithm.md`'s universal weight until the account grows.",
+                "- Every signal below stays qualitative until account evidence and prediction backtests justify an adjustment.",
                 "",
             ]
         )
@@ -427,7 +431,7 @@ def render_markdown(payload: Dict[str, Any]) -> str:
             "- `supports` (n sufficient): account data agrees with the universal weight — no change.",
             "- `contradicts` (n sufficient): trust the account data over `algorithm.md`, and say so to the user "
             "(e.g. 「在你的帳號上，X 信號未顯示放大效果 (n=14)」).",
-            "- `insufficient`: universal weight applies; do not claim an account-specific effect.",
+            "- `insufficient`: make no numeric adjustment; do not claim an account-specific effect.",
             "- These are median-view associations, not causal proof. One strong post can move a small sample.",
         ]
     )

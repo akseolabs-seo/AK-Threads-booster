@@ -30,6 +30,16 @@ Consolidated 2026-07-10 from the former `principles.md`, `discovery.md`, `config
 | Brief analyze output | Output tokens are a meaningful part of total cost; many runs only need the decision layer. | Users consistently request full reports, or UI-level collapsible sections make output tokens cheap. |
 | Audience Evidence runtime gate | Prevents the audience-evidence layer from running when evidence is thin or the user only needs a quick check. | The comment-type distribution + historical-similarity read become cheap enough to always run without a gate. |
 | Adaptive depth dispatch | Saves token cost on small revisions and makes reruns faster. | The platform provides native diff-aware rerun caching, or user behavior shows rerun savings are not meaningful. |
+| Voice runtime pack | Daily drafting needs a small voice core, one register, corrections and exemplar IDs; loading the full fingerprint wastes context and increases topic leakage. | Native structured retrieval can fetch the same bounded fields with provenance at lower cost. |
+| Exemplar generation feedback | Topic similarity and engagement do not prove an exemplar helps generation; explicit accept/revise/reject outcomes provide a cautious utility proxy. | A consented learned retriever or native A/B system replaces the rule-based n>=3 proxy. |
+
+## Brand Voice evidence boundaries
+
+| Component | Reason | Strip when |
+|---|---|---|
+| `voice_core` vs `domain_term` | Cross-topic spread alone still promotes domain words; only functional frames/endings or explicit corrections should steer composition. | A validated authorship model can separate topic and style on consented Traditional-Chinese Threads data. |
+| `voice_registers` | One author uses different voices for teaching, field notes, opinions and replies; averaging them creates a voice nobody uses. | Holdout tests show a single core profile matches or beats register routing across all supported formats. |
+| Multi-family holdout diagnostic | Extractor-output tests do not prove author likeness; discourse, rhythm, endings, punctuation, code-switch and copy leakage need independent surfaces. | Blind user preference and correction-cost telemetry become the primary automated release gate. |
 
 ---
 

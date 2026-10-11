@@ -1,12 +1,12 @@
 schema_version: "1.1.0"
-updated_at: "2026-07-10"
+updated_at: "2026-08-31"
 purpose: "Self-describing sub-skill registry for AK-Threads-Booster routing."
 reason: "Routing metadata should have one machine-readable home as sub-skill capabilities grow."
 strip_when: "The route table is replaced by a platform-native skill discovery system, or the registry is unused across 3 consecutive routing audits."
 
 skills:
   - name: setup
-    version: "2.0.0"
+    version: "2.1.0"
     path: "skills/setup/SKILL.md"
     trigger_words: ["setup", "import", "initialize", "backfill", "設定", "匯入", "初始化"]
     required_data: []
@@ -15,7 +15,7 @@ skills:
     degradation_tier: "ask for history or import source"
 
   - name: voice
-    version: "2.1.0"
+    version: "2.3.0"
     path: "skills/voice/SKILL.md"
     trigger_words: ["brand voice", "voice", "品牌聲音", "語感分析"]
     required_data: ["tracker"]
@@ -25,7 +25,7 @@ skills:
     degradation_tier: "preliminary observations only"
 
   - name: topics
-    version: "2.3.0"
+    version: "2.4.0"
     path: "skills/topics/SKILL.md"
     trigger_words: ["topics", "topic", "選題", "寫什麼"]
     required_data: ["tracker"]
@@ -35,7 +35,7 @@ skills:
     degradation_tier: "generic ideas with upgrade condition"
 
   - name: draft
-    version: "2.3.0"
+    version: "2.6.0"
     path: "skills/draft/SKILL.md"
     trigger_words: ["draft", "write", "起草", "寫文"]
     required_data: ["style_guide", "brand_voice"]
@@ -44,7 +44,7 @@ skills:
     degradation_tier: "safety-only calibration"
 
   - name: analyze
-    version: "2.3.0"
+    version: "2.5.0"
     path: "skills/analyze/SKILL.md"
     trigger_words: ["analyze", "check", "inspect", "AK-review", "分析", "檢查", "優化", "診斷"]
     required_data: ["tracker"]
@@ -55,7 +55,7 @@ skills:
     degradation_tier: "red-line scan only"
 
   - name: predict
-    version: "2.3.0"
+    version: "2.5.0"
     path: "skills/predict/SKILL.md"
     trigger_words: ["predict", "estimate", "預測", "估計"]
     required_data: ["tracker"]
@@ -66,7 +66,7 @@ skills:
     degradation_tier: "directional only"
 
   - name: review
-    version: "2.3.0"
+    version: "2.5.0"
     path: "skills/review/SKILL.md"
     trigger_words: ["review", "post-publish", "actual", "回顧", "復盤", "發布後"]
     required_data: ["tracker"]
@@ -76,7 +76,7 @@ skills:
     degradation_tier: "manual actual-vs-prediction only"
 
   - name: refresh
-    version: "2.0.0"
+    version: "2.1.0"
     path: "skills/refresh/SKILL.md"
     trigger_words: ["refresh", "update tracker", "scrape profile", "更新貼文", "抓最新數據"]
     required_data: ["tracker_or_api"]
@@ -103,10 +103,10 @@ skills:
     degradation_tier: "report repo/update blocker"
 
   - name: optimize
-    version: "2.0.0"
+    version: "2.1.0"
     path: "skills/optimize/SKILL.md"
     trigger_words: ["optimize", "compound", "優化skill", "自我優化", "閉環"]
-    required_data: ["threads_skill_learnings.log"]
+    required_data: ["threads_skill_learnings.log or current-turn verbatim user signal"]
     allowed_tools: ["Read", "Write", "Edit", "Grep", "Glob"]
     min_posts_for_full: 0
     degradation_tier: "nothing to optimize yet"

@@ -2,6 +2,33 @@
 
 What changed in AK體, in plain language.
 
+## Unreleased — `/voice` 語感保真度：語料清理、排版指紋、口頭禪漂移
+
+起因：實際帳號重跑 Brand Voice 時發現，檔案寫得很完整，`/draft` 出來的文卻不像本人。追下去有四個根因：爬蟲只存到串文第一句的「標題列」被當成完整貼文分析；AI 代寫／逐字稿改寫的貼文被當成本人語感學回去；段落只用空行計算，看不到「一段一行、不空行」的排版；一年前常用、現在已經不用的口頭禪還留在簽名詞和檢查表裡。
+
+- **語料清理**：`build_voice_distillation.py` 新增 `corpus_hygiene`。多則串文但內文過短的列自動判為截斷，選填的 `voice_authorship.json`（或貼文欄位 `authorship`）標記 AI 協作貼文；兩者都排除在語感統計與 `exemplar_bank` 之外，但照常計入題材與數據。語料不足 10 篇時自動退回。
+- **排版指紋**：新增 `layout` / `recent_layout`：空行率、行長 p25/p50/p75、每行句數分佈、主要排版型態（`line_is_paragraph` / `blank_line_paragraphs` / `mixed`）。`evaluate_voice_fidelity.py` 的 rhythm 家族加入 `blank_gap_rate`。
+- **口頭禪漂移表**：新增 `marker_drift`，比較最近三分之一與更早貼文中通用語氣詞、句尾詞、標點與 emoji 的每千字頻率，標記 rising / fading / stable。`fading` 的詞不再進 runtime pack 的句尾詞與 `/draft` 檢查表。
+- **`/voice` 流程**：新增 Step 1.2 語料清理（缺 sidecar 時問一次哪些是 AI 代寫）、Step 2.5 規則一致性檢查（規則互相矛盾、規則與近期實際用法矛盾、與其他規則檔矛盾）、Step 4.5 盲測重建（用新 profile 重寫兩篇本人近期貼文，與原文比對並把「不像我」的修改存進 `voice_corrections.jsonl`）。輸出新增 `Current vs Historical`、`Layout Contract`、`Exemplar Excerpts`、`Rule Consistency Notes`、`Data Gaps`。細節在 `skills/voice/references/fidelity-loop.md`。
+- **`/draft`**：Voice Fidelity Gate 改看 Layout Contract 與 fading markers，取代只看 single-line-paragraph ratio。
+- `extract_user_replies` 支援貼文上的 `my_replies` 清單（布林值照舊忽略）。
+
+實測（151 篇的真實帳號）：自動排除 25 篇截斷列；近 90 天排版判定為 `line_is_paragraph`（空行率中位數 0、行長中位數約 52）；漂移表抓出「幹／離譜／估計／問號／🥲」退場、「而且／我自己／屌／🙃」上升，與人工逐篇閱讀的結論一致。新增 16 個測試，全套 135 個通過。
+
+## 2.6.0 — 2026-08-31 — 蒸餾 X 推薦系統的通用決策層進入 Threads 工作流
+
+這次不是把 X 的內部權重硬套到 Threads，而是把公開推薦系統中可跨平台的判斷結構，變成 AK-Threads-Booster 的共同決策契約：先定位階段與瓶頸，再選一個可測量的動作。
+
+- **新增共用層**：`knowledge/_shared/recommender-decision-layer.md` 詳列 eligibility/context、distribution hypothesis、action、quality/trust、slate/portfolio、measurement 六個工作流階段；`knowledge/cards/recommender-card.md` 提供低 token 入口。
+- **新增決策表**：`/draft` 與 `/topics` 在正文前先固定 objective、target reader、one proposition、semantic neighborhood、distribution hypothesis、primary action、negative experience、stage、slate role、one test variable。未知不再被模型補成平台事實，而是標記 `unknown_not_proven`。
+- **診斷更精準**：`/analyze` 與 `/review` 先判斷單一主要瓶頸，避免看到低 views 就直接套 CTA、長度或 hashtag 技巧；`/predict` 保留階段／行動假設，但不把它轉成演算法分數。
+- **學習鏈可追蹤**：tracker 新增選填 `decision_hypothesis`，compiled `post_feature_index.jsonl` 只投影文件化欄位；復盤可沿著「計畫 → 實際窗口 → action rate/品質 → matched comparison → 下一個單一測試」更新。
+- **明確不移植**：Thunder、SimClusters、Phoenix、UAS、VF、OON、DPP、X action weights、X thresholds 與其他 X serving 常數均留在 X Booster 邊界，不成為 Threads 規則。
+
+新增對應的 schema projection、skill contract 與 evaluator fixture；所有結果仍受既有 tracker source-of-truth、R/S red-line、Brand Voice 與 data-confidence gate 約束。
+
+---
+
 ## 2.3.0 — 2026-07-10 — 2.0 大改版彙整（五階段）
 
 這是一次跨五個階段的整併發布。前四階段各自把 `SKILL.md` 版號留給本階段統一 bump；第五階段做 token 成本大改造並統一升到 `2.3.0`（主 `SKILL.md` + `analyze` / `predict` / `review` / `draft` / `topics` 子技能 + `registry.yaml` + eval rubric 同步）。

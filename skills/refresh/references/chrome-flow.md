@@ -88,7 +88,8 @@ If a pending placeholder matches a newly scraped post, merge the prediction snap
 3. Existing post, new replies → append replies, do not delete old ones.
 4. New post → insert with the current tracker skeleton.
 5. Existing `prediction_snapshot` → keep untouched.
-6. If the snapshot lands near 24h / 72h / 7d, also fill `performance_windows`.
+6. Existing `decision_hypothesis` → keep untouched; refresh must not replace a planned hypothesis with an inferred platform claim.
+7. If the snapshot lands near 24h / 72h / 7d, also fill `performance_windows`.
 
 Always update `last_updated` to the refresh timestamp.
 

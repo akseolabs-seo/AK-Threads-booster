@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _atomic import configure_utf8_stdout  # noqa: E402
+from _post_features import tracker_posts  # noqa: E402
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -207,7 +208,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     tracker = json.loads(tracker_path.read_text(encoding="utf-8"))
-    posts_raw = tracker.get("posts") or []
+    posts_raw = tracker_posts(tracker)
     if isinstance(posts_raw, dict):
         print("[render_companions] tracker uses legacy dict shape for posts; run /setup Path E migration first.", file=sys.stderr)
         return 2

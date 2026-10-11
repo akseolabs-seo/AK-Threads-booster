@@ -22,9 +22,12 @@ from build_voice_distillation import (  # noqa: E402
     cjk_ngrams_in_text,
     distinctive_ngrams,
     embedded_english_terms,
+    extract_user_replies,
     lexicon,
     particle_stats,
+    rhythm_stats,
     verbatim_boundaries,
+    word_count,
 )
 
 
@@ -129,9 +132,27 @@ class ParticleStatsTest(unittest.TestCase):
         self.assertGreater(by_particle.get("啦", 0), 0)
         self.assertGreater(by_particle.get("欸", 0), 0)
         self.assertGreater(stats["total_sentences"], 0)
-        # Normalization is emitted.
         for row in stats["particles"]:
-            self.assertIn("per_100_sentences", row)
+            self.assertIn("per_100_clauses", row)
+
+
+class ChineseRhythmTest(unittest.TestCase):
+    def test_chinese_text_counts_content_units_and_lines(self):
+        text = "這是一句沒有空格的中文。\n第二行也沒有空格。\n第三行很短。"
+        self.assertGreater(word_count(text), 10)
+        rhythm = rhythm_stats([{"id": "p1", "text": text}])
+        self.assertEqual(rhythm["nonempty_line_count_avg"], 3.0)
+        self.assertGreater(rhythm["first_sentence_word_count_avg"], 1)
+
+
+class AuthorReplyIsolationTest(unittest.TestCase):
+    def test_bare_audience_comments_are_not_author_voice(self):
+        post = {"comments": ["讀者留言", {"text": "也是讀者", "is_author": False}]}
+        self.assertEqual(extract_user_replies(post), [])
+
+    def test_explicit_author_reply_is_kept(self):
+        post = {"comments": [{"text": "這是作者回覆", "is_author": True}]}
+        self.assertEqual(extract_user_replies(post), ["這是作者回覆"])
 
 
 class EmbeddedTermTest(unittest.TestCase):

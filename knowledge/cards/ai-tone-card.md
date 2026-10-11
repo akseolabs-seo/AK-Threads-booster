@@ -32,7 +32,7 @@ Use this for `lite` and `standard` runtime. Load `knowledge/ai-detection.md` onl
 
 ## Voice Whitelist (check before flagging)
 
-A pattern that is **confirmed in the user's own high-engagement posts is the user's voice, not AI tone** — do not flag it. The whitelist source is the voice fingerprint: `brand_voice.md` → Voice Fingerprint / lexicon (distinctive n-grams, sentence-final particles, verbatim openers/closers, engagement-validated quirks), or `compiled/voice_fingerprint.json` when `brand_voice.md` is thin.
+A pattern is exempt only when it is a supported cross-topic voice-core habit, matching-register feature, or explicit Manual Refinement/correction. Raw repeated n-grams, domain vocabulary, and one high-engagement post do not create a whitelist. Low-token source: `voice_runtime_pack.md`; deep provenance: `voice_fingerprint.json`.
 
 This especially exempts the "Possible AI-Tone Patterns" above when they are engagement-validated:
 

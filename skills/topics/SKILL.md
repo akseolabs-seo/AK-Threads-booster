@@ -1,7 +1,7 @@
 ---
 name: topics
 description: "Mine insights from comments and historical data to recommend the next worthwhile topics. Trigger words: 'topics', 'topic', '選題', '寫什麼'."
-version: "2.3.0"
+version: "2.4.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch
 ---
 
@@ -21,8 +21,9 @@ The goal is not to chase generic traffic. The goal is to find topics that fit th
 
 **Step C — load knowledge + data for the resolved mode:**
 
-- Both modes: `_shared/next-move-engine.md`, `psychology-card.md`, `algorithm-card.md`, `knowledge/data-confidence.md`.
+- Both modes: `_shared/next-move-engine.md`, `psychology-card.md`, `algorithm-card.md`, `recommender-card.md`, `knowledge/data-confidence.md`.
 - High-token (`deep`): also full `psychology.md` / `algorithm.md` (load them too when external freshness or suppression risk is ambiguous, or on a deep topic audit).
+- When a candidate's stage or distribution claim is ambiguous, load `_shared/recommender-decision-layer.md`; its stage names are workflow hypotheses, not Threads implementation facts.
 - User data: `threads_daily_tracker.json` + compiled memory when available (canonical list in `runtime.md`; `/topics` reads `account_wiki`, `account_state`, `personal_signal_memory`, `next_move_queue`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window`), plus `style_guide.md` and `concept_library.md`. If the tracker is missing, tell the user to run `/setup` first.
 
 Apply `knowledge/data-confidence.md` Behavior Gates after data acquisition. If the level is `Directional`, provide generic ideas with a clear upgrade condition instead of claiming account-specific topic proof. If `Weak`, rely more on comment demand than performance patterns.
@@ -80,6 +81,8 @@ Generate candidates using:
 - semantic-neighborhood fit
 - concept-library extension opportunities
 
+For every candidate, fill the recommender decision fields before ranking: one proposition and semantic neighborhood, distribution hypothesis plus evidence label, primary action, negative experience to avoid, slate role, and one test variable. Do not rank a candidate from a hidden-platform claim or a cross-app multiplier. If the distribution hypothesis is not supported by discovery-surface data or account history, mark it `unknown_not_proven` and keep the recommendation directional.
+
 **Signal weight overrides (account data beats universal weights).** When ranking candidates by expected signal payoff (share potential, reply depth, topic-tag reach), read `compiled/signal_weight_overrides.md` first. Where a signal `contradicts` its `algorithm.md` universal weight with sufficient n, trust the account data and say so — do not recommend a topic mainly because a universal weight says a signal amplifies reach when this account's data shows it does not. `compiled/signal_weight_overrides.*` is the single source for this; do not re-derive the association here.
 
 ### Step 3.5: External Freshness Filter
@@ -108,6 +111,7 @@ Recommend 3-5 topics. For each one, include:
 - Cache: Hit / Miss / Not checked
 - Suggested angle: [1-2 viable angles]
 - Notes: [concept-library reminder, comment demand note, or freshness caution]
+- Decision layer: [stage bottleneck / distribution hypothesis / primary action / slate role / one test variable]
 ```
 
 ---

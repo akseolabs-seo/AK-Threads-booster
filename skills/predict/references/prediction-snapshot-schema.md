@@ -48,6 +48,11 @@ If the user confirms (or if a post ID is known), write the prediction into the t
 3. Update `last_updated` to the current ISO timestamp.
 4. Preserve all other fields on the post.
 
+If the draft already has a `decision_hypothesis`, preserve it on the post or
+pending placeholder so `/review` can compare the planned stage and primary action
+with the actual result. Do not put a Threads ranking score or an X model weight in
+that object; it stores a labelled hypothesis only.
+
 **Why `quotes` is excluded from `ranges`:** `metrics.quotes` exists in the tracker schema but is intentionally not predicted here. Quote volume is too sparse and too topic-dependent to yield a stable prediction band. Do not add a `quotes` key to `ranges` without explicit user confirmation.
 
 **Note for `/review` (calibration loop):** `ranges.views.baseline` is the value `/review` and `scripts/build_compiled_memory.py` compare against actual views to build Calibration Memory. Keep it a real number, not a placeholder, whenever a snapshot is persisted.

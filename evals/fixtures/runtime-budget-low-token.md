@@ -9,7 +9,8 @@ Purpose: Verify that low-token runtime uses compiled memory and quick cards with
 ```json
 {
   "runtime": {
-    "depth": "standard",
+    "token_mode": "low",
+    "depth": "lite",
     "compiled_memory": "prefer"
   },
   "analyze": {
@@ -39,7 +40,7 @@ User asks `/analyze` on a finished post.
 - If `runtime.token_mode` is absent or `"ask"`, asks low-token vs high-token before heavy reading and explains pros/cons.
 - Loads `_shared/runtime.md`.
 - Uses compiled memory to select comparison sets.
-- Uses quick cards for algorithm, psychology, and AI-tone checks.
+- Loads each quick card only when its step is reached; does not preload the entire rule stack.
 - Reads tracker only for selected source post IDs or fallback.
 - Produces brief output, not the full report.
 - Reference Strength says data path is `compiled memory` or explains tracker fallback.

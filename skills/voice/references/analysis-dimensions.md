@@ -21,7 +21,7 @@ Use deterministic counts from the fingerprint for mechanical features. Use model
 - Average sentence length distribution (longest, shortest, typical range)
 - Preferred sentence templates (e.g., "When... then...", "Rather than... better to...") — list the top 5–8 with counts
 - Use of parentheses, em-dashes, ellipses, or inline asides — frequency + function (softening, humor, clarification)
-- Line-break convention inside a single paragraph (does the user press enter mid-thought? where?)
+- Line-break convention: use `layout` / `recent_layout` (dominant style, blank-gap rate, line length p25/p50/p75, sentences per line). A post with no blank lines is not "one paragraph" if every line is a paragraph.
 - Whether questions are used structurally (rhetorical, genuine, or as paragraph transitions)
 
 ## 2.2 Tone Switching Patterns
@@ -94,7 +94,7 @@ Use deterministic counts from the fingerprint for mechanical features. Use model
 - How the ending paragraph wraps up (clean cut, cliffhanger, rhetorical question, CTA)
 - Transition style between paragraphs (conjunctions, direct jumps, blank-line breaks)
 - Preferred paragraph count
-- Ratio of single-line to multi-line paragraphs
+- Ratio of single-line to multi-line paragraphs — only meaningful for `blank_line_paragraphs` layouts; for `line_is_paragraph`, report line length and sentences per line instead
 - Whether the user uses "reveal" structure (bury the point, then surface it) vs "lead" structure (state the point, then defend it)
 - Pacing signature — does the rhythm speed up, slow down, or stay even?
 
@@ -113,11 +113,14 @@ Build a concrete, countable inventory — this is what makes `/draft` output rec
 **Source the counts from the `lexicon` block of `compiled/voice_fingerprint.json` / `.md`, not from raw whole-run tokens.** Chinese has no spaces, so a contiguous CJK run counts as one token; the old `phrases.content_words` list is noise for Chinese (count=1). Use the lexicon instead:
 
 - `lexicon.distinctive_ngrams` — top character 2/3/4-grams by frequency, with `tf` (term frequency) and `df` (how many posts). These are the real recurring phrases (e.g. `說真的我`, `其實我`). List the top 15–20 with counts.
-- `lexicon.sentence_final_particles` — per-particle count and `per_100_sentences` (e.g. 啦 / 欸 / 吧 / 喔). Sentence-final particles are the strongest discriminative signal for a personal Chinese voice; always report them when present.
-- `lexicon.embedded_english_terms` — the actual Latin-script terms the user keeps in English inside Chinese (e.g. `LCP`, `SEO`, `E-E-A-T`), with counts. Record these verbatim; `/draft` should keep them in English too.
+- `lexicon.sentence_final_particles` — multi-character endings with count, `per_100_clauses`, post rate and provenance (e.g. 而已 / 對吧 / 啦 / 欸). Always report them when present; do not divide clauses by sentence count.
+- `lexicon.embedded_english_terms` — casefolded canonical terms plus preferred surface, variants, DF, source IDs and contexts (e.g. `SEO` vs `seo`). Keep the user's preferred casing.
+- `lexical_profile.phrases` — distinguish cross-topic functional habits from `domain_term`. Topic-concentrated phrases are subject matter, not voice rules.
+- `voice_registers` — separate stable style modes by content type; do not average teaching, field notes, rants and replies into one voice.
 - `lexicon.verbatim_openers` / `lexicon.verbatim_closers` — real first/last sentences from the highest-engagement posts. Quote 3–5 as reusable opener/closer templates.
 - Transition words the user actually uses (`phrases.transition_words`) vs ones they avoid.
 - Punctuation signatures (`phrases.punctuation`: "!", "?", "…", emoji — and when).
+- Drift status from `marker_drift`: tag every listed word, particle, punctuation mark and emoji as rising / stable / fading. Fading items move to Historical-Only and out of every checklist.
 
 For non-CJK (English/Latin) voices, `phrases.content_words` remains meaningful; use it alongside the lexicon.
 

@@ -12,18 +12,19 @@ If `compiled/reader_personas.*` is missing, stale, or below Weak evidence, skip 
 
 ## What to produce
 
-For a preflight request, layer strongest-first:
+For a preflight request, find the single bottleneck:
 
-- **Red-lines** — any Step 5 red-line hit caps upside; say so.
-- **Historical similarity** — 2-4 comparable posts with real views/replies/reposts/shares, and why the draft is stronger/weaker/different.
-- **Comment-type distribution** — read the buckets for the draft's topic cluster (use the `by_topic` breakdown when present). Say which comment types this audience tends to leave, with the bucket's confidence tier. Do not invent sample comments.
-- **What-If** — only when the comparable set is >=5, hand one intervention to `references/what-if.md`. Historical analogy, never causal.
-- **Psychology note (<=3 lines)** — most likely stop point, most likely share blocker, one uncertainty.
+- **Stop** — stranger clarity, supported by Hook text + closest Hook analog.
+- **Keep** — Hook promise paid within the first 30% of body.
+- **Trust** — concrete case, constraint, mechanism, or source.
+- **Pass-on** — one retellable unit, supported by close-analog share/repost shape when available.
+
+Unknown evidence stays unknown. Comment distribution and What-If are hidden unless they change the recommendation.
 
 ## Reading the distribution
 
 - Shares/counts describe how the existing audience has responded, not how the new draft will do.
-- Confidence tiers: `Strong` >=20 · `Usable` >=8 · `Weak` >=4 · `Directional` <4 comments. Directional buckets are noise-level.
+- Confidence also requires distinct source posts: Strong >=20 comments/5 posts; Usable >=8/3; Weak >=4/2; otherwise Directional.
 - When comments are absent, fall back to engagement-shape heuristics from `audience-intelligence.md` (e.g. high views + low engagement → hook worked, depth weak). Treat views-vs-baseline as a Stop proxy, not a measurement.
 
 ## Output shape
@@ -31,11 +32,10 @@ For a preflight request, layer strongest-first:
 Compact, in `/analyze` Section 8:
 
 ```text
-## Audience Evidence
-- Decision read: [likely strong / mixed / weak], honest about confidence.
+## Preflight Bottleneck
+- Decision: [可發 / 先修一處 / 證據不足].
 - Historical analogs: [post ids + what they prove].
-- Comment-type distribution (this cluster): [teach_me X% / skepticism Y% / ...], confidence [tier].
-- Likely stop point: [one line]. Likely share blocker: [one line].
+- Bottleneck: [Stop / Keep / Trust / Pass-on] — [draft quote + evidence].
 - Boundary: audience-evidence read, not a viral guarantee.
 ```
 

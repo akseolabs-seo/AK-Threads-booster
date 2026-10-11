@@ -11,12 +11,12 @@
 
 當來源彼此衝突時，一律照這個順序裁決，高層級壓過低層級：
 
-1. **操作者第一手觀察（有日期）** — 本人在自己帳號上實測到的分發行為。最高權重，但要標日期，因為平台會變。
-2. **官方聲明** — Mosseri 貼文、Meta newsroom（about.fb.com）公告。
+1. **官方 Threads／Meta 一手資料** — 決定平台通用規則、eligibility 與產品表面。
+2. **操作者第一手觀察** — 只對該帳號優先；必須有 account、post_ids、n、observed_metric、discovery_surface 與 alternative_explanations，否則是 hypothesis。
 3. **可信產業媒體** — Social Media Today、Buffer、TechCrunch、Engadget 等。
 4. **歷史 / 洩露資料** — Facebook News Feed 時代的洩露計分、專利。最低，只作脈絡參考，未在 Threads 驗證。
 
-規則：低層級不得推翻高層級。若操作者觀察與舊媒體報導衝突，以操作者觀察為準，並在 algorithm.md 標注「平台行為已改變，operator-observed，日期為證」。
+規則：帳號觀察可以推翻該帳號的舊假設，不能推翻官方平台通用規則。缺少上述證據欄位時標 `account hypothesis`，不可生成通用 multiplier 或硬紅線。
 
 ---
 
@@ -25,8 +25,11 @@
 每則觀察用以下欄位：
 
 - **日期**：觀察成立的日期
+- **Account / post_ids / n**：哪個帳號、哪些貼文、多少樣本
+- **Observed metric / discovery surface**：實際變動的指標與可見來源面
 - **觀察**：實際看到的分發 / 觸及行為
 - **推論機制**：為什麼會這樣（假設，非定論）
+- **Alternative explanations**：至少一個競爭解釋
 - **信心**：低 / 中 / 高
 - **狀態**：active（現行）/ superseded（已被更新觀察取代，保留供對照）
 
@@ -52,6 +55,7 @@
 - **推論機制**：分發從 follower graph 明顯往外推。「互動過但沒追蹤」是一個獨立且重要的分發層——他們是最溫的、最容易轉成粉絲的池子。
 - **信心**：高
 - **狀態**：active
+- **證據狀態**：account hypothesis（缺 post_ids / n / discovery surface，不可升級成平台規則）
 - **對 algorithm.md 的影響**：每篇文都要能對「零脈絡的冷讀者」成立（cold-reader test）；並把「互動過但沒追蹤」當成獨立分發層看待。與 2024-11「connected reach rebalancing」報導方向相反——平台行為又變了，以此 dated 觀察為準。
 
 ### OBS-2026-07-02 · 海巡（主動回覆別人）現在報酬很高
@@ -61,6 +65,7 @@
 - **推論機制**：回覆會把你帶進別人貼文的受眾面；在 stranger-first 環境下，這是目前 CP 值最高的曝光槓桿。與 Mosseri 公開說法收斂：成長最快的創作者，回覆別人的量大約和自己發文的量差不多。
 - **信心**：高（操作者觀察 + 官方聲明雙向支持）
 - **狀態**：active
+- **證據狀態**：account hypothesis（缺 post_ids / n / discovery surface；官方只支持 replies 對成長有價值）
 
 ### OBS-2026-07-03 · 每日更新型連載 / 挑戰貼文現在觸及很差
 
@@ -69,4 +74,5 @@
 - **推論機制**：連載格式吃「粉絲連續性」——讀者要看過前面才懂。但在 stranger-first 分發下，「Day 17」落到零脈絡的冷讀者手上 → 停留壓力弱 → 演算法停止外推。依賴粉絲連續性的格式（每日挑戰、序列化分集、上集/下集）目前實質被降權。
 - **信心**：中高
 - **狀態**：active
+- **證據狀態**：account hypothesis（缺 post_ids / n / discovery surface，不可宣稱格式被平台降權）
 - **對 algorithm.md 的影響**：每篇文都要能獨立成立（standalone value），連載身分只能當加分層，不能當理解的前提。與 S14 題材新鮮度一致（不重複），但這裡談的是**格式的冷讀者可讀性**，不是題材疲勞。

@@ -21,6 +21,8 @@ Append-only logs — require atomic append, no backup needed:
 - `threads_freshness.log`
 - `threads_refresh.log`
 - `threads_skill_learnings.log`
+- `voice_corrections.jsonl`
+- `voice_generation_feedback.jsonl`
 
 Companion markdown (human-readable archives generated from tracker) — rebuild, not mutate:
 

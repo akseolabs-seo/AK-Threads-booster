@@ -559,7 +559,7 @@ M6.4 接收到一篇完整貼文後，按以下順序掃描：
 
 ### 聲音白名單（標記前先檢查）
 
-**在用戶自己的高互動貼文中被證實的模式，是用戶的聲音，不是 AI 味——不要標記。** 白名單來源是聲音指紋：`brand_voice.md` 的 Voice Fingerprint / lexicon（distinctive n-grams、句尾語氣詞、逐字 opener/closer、engagement-validated quirks），或在 `brand_voice.md` 太薄時讀 `compiled/voice_fingerprint.json`。
+**只有跨題材穩定的 voice-core、符合當下 register 的特徵，或使用者明確確認的修正，才可豁免 AI 味。** 原始 n-gram、領域詞、單篇高互動文不能自動進白名單。低 token 讀 `voice_runtime_pack.md`；需要來源時再查 `voice_fingerprint.json`。
 
 這條特別用來豁免以下「本來會被標記」的項目，當它們在高互動貼文中反覆出現時：
 

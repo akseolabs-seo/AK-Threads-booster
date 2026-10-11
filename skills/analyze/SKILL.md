@@ -1,7 +1,7 @@
 ---
 name: analyze
 description: "Decision-first analysis for a finished Threads post: style matching, psychology analysis, algorithm alignment, upside drivers, suppression risks, and AI-tone detection. Use after the user writes a post, or when they ask to analyze, check, inspect, or AK-review a draft."
-version: "2.3.0"
+version: "2.5.0"
 allowed-tools: Read, Grep, Glob
 ---
 
@@ -41,11 +41,14 @@ If the user pastes a post whose format is deliberately non-standard (fragmented,
 
 Low-token (`lite` / `standard`):
 - quick cards: `knowledge/cards/psychology-card.md`, `algorithm-card.md`, `ai-tone-card.md`
+- `knowledge/cards/recommender-card.md` before stage, distribution, action, portfolio, or measurement judgments
 - `knowledge/data-confidence.md`
 - compiled memory when `runtime.compiled_memory` is `prefer`/`require_fresh` (canonical list in `runtime.md`; the sets this skill uses are `account_wiki`, `account_state`, `personal_signal_memory`, `next_move_queue`, `post_feature_index.jsonl`, `cluster_wiki.json`, `exemplar_bank`, `recent_window`). Validate freshness per `runtime.md`, then use it to select nearest neighbors, top-quartile examples, recent repetition, and cluster freshness. Read tracker excerpts only for selected post IDs when provenance or exact wording is needed.
 - if compiled memory is missing or stale, fall back to Path A/B/C in `references/data-paths.md` and say tracker-only fallback was used.
 
 High-token (`deep`): everything above **plus** full `knowledge/psychology.md`, `algorithm.md`, `ai-detection.md`, and deeper tracker reads via `references/data-paths.md`.
+
+When the recommender card cannot resolve the diagnosis, load `knowledge/_shared/recommender-decision-layer.md`. Treat its stages as workflow hypotheses, not confirmed Threads internals.
 
 On-demand (any mode, only when the trigger fires):
 - `knowledge/_shared/red-lines.md` — canonical R/S definitions, for Step 5. Load once.
@@ -79,12 +82,12 @@ If no reliable previous analysis exists, default to Full Run.
 
 After receiving a post, work through Steps 1–6 per `references/analysis-dimensions.md`:
 
-- **Step 1** — extract post features (content type, hook type, word count, emotional arc, etc.).
+- **Step 1** — extract post features (content type, hook type, word count, emotional arc, etc.) plus the decision-layer fields: objective if supplied, target reader/context, one proposition, semantic neighborhood, intended primary action, negative experience to avoid, slate role, and any stated test variable. Unknowns stay unknown.
 - **Step 2** — build comparison sets (nearest neighbors, top-quartile, recent repetition, semantic-cluster freshness). If one set cannot be built, say so explicitly and continue.
 - **Step 3 (Dimension 1)** — Style Matching against the user's own patterns, phrased as observations, not verdicts.
 - **Step 4 (Dimension 2)** — Psychology Analysis Lens, anchored in the user's historical audience response.
-- **Step 4.5** — Audience Evidence (runs only on a pre-publish audience question: "會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", or similar). Load `_shared/audience-intelligence.md` first, then follow `references/audience-evidence.md`. Layer red-lines → historical similarity → comment-type distribution from `compiled/reader_personas.*` → What-If (only when comparable set >=5) → a <=3-line psychology note. Be honest about confidence. Do not invent sample comments and do not claim a viral guarantee.
-- **Step 5 (Dimension 3)** — Algorithm Alignment Check, loading canonical red-lines from `knowledge/_shared/red-lines.md`. Round 1 red-line scan (R1–R7, R10, R11) → Round 2 suppression-risk scan (R8, R9, R12 stacking + unnumbered risks) → Round 3 signal assessment (S1, S2, S3, S6, S7, S8, S9, S14). R12 stacks — raise it **in addition to** the individual risks, not instead of them.
+- **Step 4.5** — Preflight Bottleneck (on "會不會爆", "哪版比較好", "虛擬觀眾", etc.). Test Stop → Keep → Trust → Pass-on, cite draft text and historical analog evidence, then return only `可發 / 先修一處 / 證據不足`. Comment distribution appears only when it changes the decision. No simulated readers, self-scores, or viral probability.
+- **Step 5 (Dimension 3)** — Algorithm Alignment Check, loading canonical red-lines from `knowledge/_shared/red-lines.md`. Round 1 red-line scan (R1–R7, R10, R11) → Round 2 suppression-risk scan (R8, R9, R12 stacking + unnumbered risks) → Round 3 signal assessment (S1, S2, S3, S6, S7, S8, S9, S14). Then classify the single strongest decision-layer bottleneck: eligibility/context, distribution hypothesis, action design, quality/trust, slate/portfolio, measurement, or `unknown_not_proven`. R12 stacks — raise it **in addition to** the individual risks, not instead of them.
 - **Step 5.5** — What-If Projection, loading `references/what-if.md` when the user asks for likely impact or when one clear intervention addresses a major blocker. This is historical analogy, not causal inference. What-If owns any historical performance-shift estimate.
 - **Step 6 (Dimension 4)** — AI-Tone Detection, sentence/structure/content scanning. Report only what is materially noticeable.
 

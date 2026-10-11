@@ -37,6 +37,7 @@ Moved out of `SKILL.md` verbatim. No semantic change. Use this exact shape for t
 - Signal overrides applied: [none | S-signal(s) trusted over universal weight, with n]
 - Degradation: none | Weak | Directional
 - Depth: full | partial | quick
+- Decision layer: stage hypothesis / primary action / negative experience / test variable, or `unknown_not_proven`
 ```
 
 If a signal-weight override contradicts a universal weight with sufficient n, name it in the report body and in the Audit Tag `Signal overrides applied` line — see `SKILL.md` Step 3.6.

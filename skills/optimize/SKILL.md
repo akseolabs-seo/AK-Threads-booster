@@ -1,7 +1,7 @@
 ---
 name: optimize
 description: "Self-contained compound loop: read threads_skill_learnings.log, cluster the misses, propose concrete sub-skill rule edits, and apply them with the user's approval. The fourth step after Plan / Work / Review. Trigger words: 'optimize', 'compound', '優化skill', '自我優化', '閉環'."
-version: "2.0.0"
+version: "2.1.0"
 allowed-tools: Read, Write, Edit, Grep, Glob
 ---
 
@@ -19,7 +19,7 @@ Load `knowledge/_shared/runtime.md` (operating principles, file discovery) and `
 
 Core rules:
 
-1. **User signal is sacred.** Never propose a rule change that is not backed by at least one `user_signal` quote in the log. If a cluster has zero user signals, it cannot drive an edit.
+1. **User signal is sacred.** A verbatim signal may come from the append-only log or the user's current request. Never turn maintainer inference into a user signal.
 2. **Propose, do not auto-patch.** Every edit — even trivial wording — waits for an explicit "yes" from the user on that specific proposal. Batch approvals ("do them all") are fine; silent writes are not.
 3. **Strip the log honestly.** When the user approves an edit, append a `supersedes` line referencing the `run_id`s addressed. Do **not** rewrite or delete prior entries.
 4. **Stay inside the skill.** Only edit files under this skill's tree: `skills/*/SKILL.md`, `skills/*/references/*.md`, `knowledge/**/*.md`, `templates/*.md`. Never touch the user's tracker, brand voice, or logs.
@@ -34,7 +34,7 @@ Glob in the working directory and the skill root:
 - `skills/*/SKILL.md` + `skills/*/references/*.md` — sub-skill rule surface
 - `knowledge/_shared/*.md` — shared rules (runtime, red-lines, next-move-engine, compound log format)
 
-If `threads_skill_learnings.log` is missing or empty, tell the user there is nothing to optimize yet and stop cleanly.
+If the log is missing or empty and the current request contains no explicit skill-level miss, stop cleanly. If the current request names a miss verbatim, treat it as a one-entry direct-signal cluster; do not fabricate a run_id or append a supersedes record.
 
 ---
 
@@ -65,13 +65,13 @@ For each cluster worth acting on (≥ 2 entries, or the user explicitly picks a 
 
 - **Cluster**: `<sub_skill> / <category>` with count.
 - **What the misses have in common**: one sentence synthesizing the `summary` and `user_signal` fields.
-- **Evidence**: quote 1–3 `user_signal` strings verbatim, with run_ids.
+- **Evidence**: quote 1–3 `user_signal` strings verbatim, with run_ids or `current-turn` for a direct request.
 - **Proposed edit**: concrete change — exact file, section, and before/after text. If the edit belongs in `knowledge/_shared/red-lines.md` or another shared file, say so.
 - **Reason**: why this edit addresses the pattern.
 - **Strip when**: a condition under which this rule should later be retired (e.g. "when `/analyze` no longer mis-flags pronoun-only hooks for 20 consecutive runs"). Every new rule needs an exit criterion — otherwise rules accumulate forever.
 - **Priority**: High (repeating red-line miss), Medium (upside gap), Low (polish).
 
-Present all proposals in a single list, then wait for the user. Do not apply anything yet.
+Present all proposals in a single list, then wait unless the same request explicitly authorizes the concrete batch (for example, "規劃完直接完成"). That authorization applies only to the named scope.
 
 ### Step 3: User Review
 
@@ -131,8 +131,8 @@ Also tell the user that CHANGELOG.md should get a manual entry if any rule chang
 
 ## Boundary Reminders
 
-- No proposal without a verbatim `user_signal` quote. A `/optimize` run that guesses what went wrong is a regression.
+- No proposal without a verbatim `user_signal` quote from the log or current request. A `/optimize` run that guesses what went wrong is a regression.
 - Do not touch files outside the skill tree. User content (tracker, brand_voice.md, working-dir drafts) is off limits.
 - Do not auto-bump the main SKILL.md version for sub-skill-only edits. Only bump the main when a shared file changes.
-- If the log is empty or every entry is already superseded, say so and stop. Success looks like "nothing to do".
+- If the log is empty and the current request contains no explicit miss, say so and stop. Success can be "nothing to do".
 - Do not run `/optimize` unprompted inside `/review`. `/review` surfaces the threshold reminder; the user invokes `/optimize` separately.

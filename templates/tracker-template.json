@@ -3,7 +3,7 @@
   "_meta": {
     "schema_version_notes": "Bump on breaking changes (required field added, field renamed, field type changed). Additive optional fields do not bump.",
     "generated_by": "ak-threads-booster",
-    "template_version": "1.1.0"
+    "template_version": "1.2.0"
   },
   "account": {
     "handle": "@your_threads_handle",
@@ -36,6 +36,22 @@
       "word_count": null,
       "paragraph_count": null,
       "posting_time_slot": null,
+      "decision_hypothesis": {
+        "objective": null,
+        "target_reader_context": null,
+        "proposition": null,
+        "semantic_neighborhood": [],
+        "distribution_hypothesis": null,
+        "evidence_label": null,
+        "primary_action": null,
+        "secondary_action": null,
+        "negative_experience_to_avoid": null,
+        "stage_bottleneck": null,
+        "hard_gate_status": null,
+        "slate_role": null,
+        "test_variable": null,
+        "measurement_window": null
+      },
       "algorithm_signals": {
         "discovery_surface": {
           "threads": null,
@@ -122,7 +138,8 @@
           "hook_payoff_gap_notes": null,
           "share_motive_split_notes": null,
           "retellability_notes": null
-        }
+        },
+        "decision_layer_notes": null
       },
       "comments": [
         {

@@ -1,7 +1,7 @@
 ---
 name: refresh
 description: "Refresh threads_daily_tracker.json. Prefer the Threads API when available; fall back to authenticated browser profile scraping when API access is not available. Trigger words: 'refresh', 'update tracker', 'scrape profile', '更新貼文', '抓最新數據'."
-version: "2.0.0"
+version: "2.1.0"
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
@@ -54,7 +54,7 @@ Follow `references/chrome-flow.md` for Steps 1–7:
 - **Step 4** — extract post data (id, text, created_at, permalink, media_type, metrics); preserve last-known tracker value when a metric token fails to parse
 - **Step 5** — extract replies only for posts that are new or whose reply count changed
 - **Step 5.5** — sweep expired `pending-` placeholders (into `discarded_drafts[]`, merge snapshot into real post if matched)
-- **Step 6** — merge into tracker per the 6-rule merge matrix; keep existing `prediction_snapshot` untouched
+- **Step 6** — merge into tracker per the 6-rule merge matrix; keep existing `prediction_snapshot` and optional `decision_hypothesis` untouched
 - **Step 7** — persist under `templates/FAILSAFE.md`: backup → prune to 5 → write temp → atomic rename → regenerate companions → rebuild compiled memory → write headless log if applicable. Companion and compiled-memory failures are non-fatal.
 
 ### Step 8: Report

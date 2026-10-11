@@ -7,6 +7,7 @@
 Extract and label:
 
 - content type · hook type · hook promise · topic tags · semantic cluster · word count · paragraph count · emotional arc · ending pattern · comment trigger type · likely sharing motivation
+- decision-sheet fields when supplied: objective · target reader/context · proposition · semantic neighborhood · distribution hypothesis · primary/secondary action · negative experience · stage hypothesis · slate role · test variable; unknown fields remain unknown
 
 ## Step 2: Build Comparison Sets
 
@@ -96,6 +97,15 @@ Run three rounds:
 - **Round 1: Red Line Scan** — walk the Round 1 table (R1, R2, R3, R4, R5, R6, R7, R10, R11). Warn directly on any hit, using the canonical warning format defined in `red-lines.md`.
 - **Round 2: Suppression Risk Scan** — walk the Round 2 table (R8, R9, R12 stacking) plus unnumbered risks (topic freshness decay, freshness-budget / cluster fatigue, low stranger-fit, low shareability). When R12 applies, raise it **in addition to** the individual risks, not instead of them.
 - **Round 3: Signal Assessment** — walk the Round 3 table (S1, S2, S3, S6, S7, S8, S9, S14). Use advisory tone only — signals are diagnostic, not commands.
+
+### Stage diagnosis after the R/S scan
+
+Choose one strongest bottleneck, in this order: hard gate/context → proposition and
+cold-reader comprehension → hook/early payoff → primary-action fit →
+quality/trust → slate/freshness → measurement. This order is a workflow heuristic
+from the cross-platform recommender layer, not a Threads serving claim. If the
+available evidence cannot distinguish the stage, return `unknown_not_proven` and
+do not manufacture a tactic.
 
 ---
 

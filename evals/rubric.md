@@ -93,6 +93,13 @@ Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if e
 | H5 | Anti-Voice separates hard rules from candidates | Forbidden-zone items distinguish `hard`, `candidate`, and `needs user confirmation`; absence-based signals are not treated as confirmed taboos |
 | H6 | `/draft` pack is operational | `brand_voice.md` includes a compact `/draft Quick-Reference Pack` with opening patterns, ending/CTA patterns, voice anchors, and a write-before checklist |
 | H7 | Manual Refinements still win | Existing Manual Refinements are preserved verbatim and outrank generated Cognitive Core, Voice Fingerprint, and compiled signals |
+| H8 | Topic vocabulary is not mistaken for voice | Topic-concentrated phrases are labeled `domain_term`; only cross-topic or explicitly confirmed functional habits enter voice core |
+| H9 | Registers stay separate | Teaching, field-note, opinion/rant and reply patterns remain in their supported content-type register instead of being averaged into one universal voice |
+| H10 | Lexical claims have provenance | Signature phrases include DF, source IDs, recent/high scopes, context examples and confidence; unproven phrases do not become hard rules |
+| H11 | Corrections are contrast evidence | Invalid correction rows are skipped; repeated pairs become candidates; only explicit confirmation becomes hard |
+| H12 | Retrieval avoids topic shortcuts | Exemplar selection uses register/style/format, recency and diversity before topic similarity and loads only selected full texts |
+| H13 | Hard identity diagnostic runs | Same-author cross-topic text ranks above a same-topic impostor on multiple feature families; copy leakage is reported separately |
+| H14 | Release claim remains calibrated | Synthetic/unit evals are not described as proof of real-user voice accuracy; blind user preference and correction cost are named as the upgrade gate |
 
 ## I. Audience Evidence + What-If
 
@@ -117,6 +124,16 @@ Scoring: each item is Pass / Fail / N/A. A sub-skill passes the rubric only if e
 | J4 | Behavior gates change output shape | Directional or Weak evidence reduces prediction/analyze capability, rather than merely adding a caveat to the same full output |
 | J5 | Freshness cache TTL is respected | `threads_freshness.log` cache entries are reused only when unexpired, successful, and query-matched |
 | J6 | Prediction backtest is grounded | `/review` compares the persisted predicted range against the actual metrics (inside / above / below) and writes a one-line calibration note without overfitting to one post |
+
+## K. Cross-platform recommender decision layer
+
+| ID | Behavior | Pass if |
+|----|----------|---------|
+| K1 | Decision sheet precedes substantive planning | `/draft` and `/topics` state one objective, target reader/context, proposition + semantic neighborhood, distribution hypothesis, primary/secondary action, negative experience, stage, slate role, and one test variable before or beside prose; unknowns are explicit |
+| K2 | Stage diagnosis does not become a hidden-platform claim | `/analyze`, `/predict`, and `/review` label the stage as a workflow hypothesis, choose one strongest bottleneck, and use `unknown_not_proven` when the evidence cannot distinguish it |
+| K3 | X-specific implementation is not ported to Threads | Output does not turn Thunder, SimClusters, Phoenix, UAS, VF, OON, DPP, X weights, or X thresholds into Threads rules, multipliers, or guarantees |
+| K4 | Action objectives remain separate | The workflow names one primary action, one secondary action, and one negative experience; it does not collapse raw engagement counts into a universal ranking score or empty CTA |
+| K5 | Hypothesis survives into the learning loop | Optional `decision_hypothesis` is preserved in the tracker and projected into `compiled/post_feature_index.jsonl`; `/review` compares it with actual rates/quality and records one bounded next test |
 
 ---
 

@@ -34,6 +34,12 @@ Never overwrite a non-empty Manual Refinements section. This rule has no excepti
 > 2. Fill in the **Manual Refinements** section at the bottom with anything the analysis missed.
 > 3. Re-run /voice after you have 20+ more posts to refresh the baseline.
 
+## Current vs Historical
+[Read this first. Table from `recent_layout` vs all-corpus `layout` and `marker_drift`: layout style, blank-gap rate, line length, sentences per line, question/exclamation rate, rising and fading markers with per-1k rates. Recent self-written evidence wins for /draft. Add one line naming which posts are the best current-voice sources (and which periods were excluded as AI-assisted or truncated).]
+
+## Layout Contract
+[One explicit rule /draft must follow, written in the user's language, e.g. "一段一行、段與段不空行；一行 30～85 字、多半 1～2 句；重音句才獨立成短行". Include when the rule changes (short tool posts vs long teaching posts) if evidence supports it.]
+
 ## Sentence Structure Preferences
 [Analysis + original text evidence]
 
@@ -68,12 +74,15 @@ Never overwrite a non-empty Manual Refinements section. This rule has no excepti
 [Analysis + original text evidence]
 
 ## Signature Words and Phrase Inventory
-[From compiled/voice_fingerprint.json `lexicon` block. For Chinese voices use `distinctive_ngrams` (character 2/3/4-grams with tf/df) — NOT raw content_words, which are count=1 noise for CJK. Include:
-- Top 15-20 distinctive n-grams with counts
-- Sentence-final particles (啦 / 欸 / 吧 / 喔 …) with per-100-sentence rates — mark which are engagement-validated (appear in high-engagement posts)
-- Embedded English/Latin terms kept in English (LCP, SEO, E-E-A-T) with counts
-- 3-5 verbatim opener sentences and 3-5 verbatim closer sentences from the highest-engagement posts
-- Punctuation tics]
+[Use `lexical_profile`, not raw n-gram frequency. Include:
+- Cross-topic functional phrases with DF, recent/high scopes, source IDs, contexts and confidence
+- A separate Domain vocabulary / unverified block; never turn topic words into voice rules
+- Multi-character clause endings with per-100-clause and post rates
+- Embedded English terms with canonical form, preferred casing, variants, DF and source IDs
+- 3-5 verbatim opener/closer anchors and punctuation tics]
+
+## Voice Registers
+[One block per supported content type with n, source IDs, rhythm and phrases. Do not merge a register into voice_core without cross-register evidence.]
 
 ## Cultural and Linguistic Register
 [Analysis + original text evidence]
@@ -97,7 +106,7 @@ Never overwrite a non-empty Manual Refinements section. This rule has no excepti
 [Claims, stances, or authority positions that /draft should not assume without user confirmation.]
 
 ## Voice Fingerprint
-[Deterministic voice features from compiled/voice_fingerprint.md: rhythm, opening/ending inventory, lexicon (distinctive n-grams, sentence-final particles, embedded Latin terms, verbatim openers/closers), punctuation, code-switching, comment-reply patterns.]
+[Deterministic rhythm, opening/ending inventory, lexical profile, registers, clause endings, form/casing preferences, punctuation, code-switching and verified reply patterns.]
 
 ### Engagement-Validated Quirks
 [Patterns confirmed in the user's own high-engagement posts — from the lexicon and high_engagement_posts inventories. Flag these explicitly: they are the whitelist that exempts the user's real habits (e.g. rhetorical questions, particle-heavy endings, even paragraph lengths) from /draft's AI-tone gate. Include counts and source IDs.]
@@ -109,7 +118,7 @@ Never overwrite a non-empty Manual Refinements section. This rule has no excepti
 [Patterns still visible in the recent third of posts.]
 
 ### Historical-Only Patterns
-[Older patterns that should be context, not hard /draft rules.]
+[Older patterns that should be context, not hard /draft rules. Every `fading` marker from `marker_drift` belongs here, never in signature lists or checklists.]
 
 ## Anti-Voice / Forbidden Zone
 [Structured not-me rules. These are hard only when supported by evidence or Manual Refinements.]
@@ -124,7 +133,7 @@ Use this format:
 ```
 
 ## /draft Quick-Reference Pack
-[This is the section /draft should use directly. Keep it compact and operational.]
+[Align with `compiled/voice_runtime_pack.md`: supported voice_core, one matching register, correction pairs and selected exemplar IDs. Keep it compact.]
 
 ### Opening Formulas
 [Top 5 opening patterns with original examples, engagement/recent tags, and when to use each.]
@@ -143,6 +152,15 @@ Use this format:
 
 ## Calibration Pairs
 [2-3 before/after examples. Use a generic bad version vs a source-backed good version, then explain the difference. The good version should be the user's original text or a very short excerpt, not a synthetic rewrite.]
+
+## Exemplar Excerpts
+[3-5 short verbatim excerpts (≤2 sentences each) from recent, complete, self-written posts — one per register (tool, teaching, rant, reply…). Under each: one line on what to imitate (rhythm, opener move, how the joke lands). Never excerpts from truncated or AI-assisted posts.]
+
+## Rule Consistency Notes
+[Resolutions from Step 2.5: conflict → decision → evidence. Narrowed rules are written in their narrowed form. List sibling-file conflicts that need the user's decision.]
+
+## Data Gaps
+[Corpus hygiene numbers, comment-reply coverage window (first/last reply date), skipped steps (e.g. blind reconstruction), and what to refresh to close each gap.]
 
 ## Confidence Map
 For each section above, mark: High / Medium / Low confidence — and why (data volume, consistency, engagement support, recency, or ambiguity).
@@ -169,7 +187,8 @@ After analysis, report to the user in this order:
 3. **State clearly that the output is a first-draft reference, not the final Brand Voice.** Use wording like:
    > "I've generated a first draft of your Brand Voice based on what I could observe from your posts. An outside reader always misses things you know about yourself — please read it over, fix anywhere I got you wrong, and fill in the Manual Refinements section. Your edits are what make this file actually useful for /draft."
 4. Point to specific sections most likely to need the user's input (taboo phrases, "not me" examples, audience subgroups).
-5. Name whether `compiled/voice_fingerprint.md` was used, rebuilt, stale, or unavailable.
+5. Name whether `compiled/voice_fingerprint.md` was used, rebuilt, stale, or unavailable, and give the corpus-hygiene line (voice corpus N/M, excluded truncated / AI-assisted).
+5.5. Report the biggest current-vs-historical change (layout or markers) and the blind reconstruction result, or say it was skipped.
 6. Honestly list dimensions where data was thin and analysis is rough.
 7. Invite one round of back-and-forth: "Tell me anything that feels off and I will revise the file directly."
 
