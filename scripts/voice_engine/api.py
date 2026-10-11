@@ -101,7 +101,9 @@ def build(tracker_path, out_dir=None, data_root=None, folds: Optional[int] = Non
         _io.atomic_write_json(vdir / "eval.json", profile["eval"], backup=False)
     if L.voice_path(root).exists():
         L.ensure_voice_file(root)  # one-time migration of a legacy brand_voice.md (backed up first)
-    _CACHE.pop((str(vdir), ""), None)
+    # A rebuild can land in the same timestamp as the previous one, so the cache key
+    # (generated_at) is not enough to tell them apart: drop the cached model outright.
+    _CACHE.clear()
     out = dict(manifest)
     out.update({"corpus_hygiene": hygiene, "eval": profile["eval"], "voice_dir": str(vdir),
                 "habit_phrases": [h["phrase"] for h in profile["habit_display"][:15]]})

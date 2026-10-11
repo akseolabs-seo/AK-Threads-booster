@@ -297,6 +297,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_HEAD(self) -> None:
         self.send_error_json(405, "method_not_allowed", "HEAD is not supported")
 
+    def _drain_small_body(self) -> None:
+        """Discard a small unread body before answering a rejected request.
+
+        Closing a socket with unread data makes Windows reset the connection, and the
+        client then sees a network error instead of the 403.  Large bodies are not read."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return
+        if 0 < length <= MAX_BODY:
+            try:
+                self.rfile.read(length)
+            except OSError:
+                pass
+
     def do_OPTIONS(self) -> None:
         self.send_error_json(405, "method_not_allowed", "No CORS: this API is same-origin only")
 
@@ -307,6 +322,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if bad:
                 if write:
                     self.close_connection = True
+                    self._drain_small_body()
                 return self.send_error_json(*bad)
             parsed = urllib.parse.urlsplit(self.path)
             path = urllib.parse.unquote(parsed.path)
