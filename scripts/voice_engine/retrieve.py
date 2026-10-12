@@ -190,15 +190,45 @@ def _fence(text: str) -> str:
 
 
 def render_markdown(exemplars: Sequence[Dict[str, Any]], checklist: Sequence[str], never: Sequence[str],
-                    learned: Sequence[str], confidence: str) -> str:
+                    learned: Sequence[str], confidence: str, pairs: Optional[Sequence[Dict[str, Any]]] = None,
+                    skeleton: Optional[Dict[str, Any]] = None, move_plan: Optional[Sequence[Dict[str, Any]]] = None,
+                    rules: Optional[Sequence[Dict[str, Any]]] = None, mind: Optional[Sequence[Dict[str, Any]]] = None,
+                    vocab: Optional[Sequence[str]] = None) -> str:
     out: List[str] = [f"# 聲音封包（confidence: {confidence}）", ""]
+    paired = {p["id"]: p for p in pairs or []}
     if exemplars:
         out.append(f"## 範例貼文（{len(exemplars)} 篇，原文逐字、保留換行）")
         for n, ex in enumerate(exemplars, 1):
+            out.append(f"### {n}. `{ex['id']}` · {ex['why']}")
+            pr = paired.get(ex["id"])
+            if pr:
+                f1 = _fence(pr["neutral"])
+                out += ["平淡版（同樣內容，去掉個人風格）：", f1 + "text", pr["neutral"], f1, "→ 你的原文："]
             fence = _fence(ex["text"])
-            out += [f"### {n}. `{ex['id']}` · {ex['why']}", fence + "text", ex["text"], fence, ""]
+            out += [fence + "text", ex["text"], fence, ""]
     else:
         out += ["## 範例貼文", "（語料不足，沒有可用範例）", ""]
+    if move_plan:
+        head = "## 結構計畫（照這篇範例的骨架走，不是照主題）"
+        out.append(head)
+        if skeleton:
+            out.append(f"骨架取自 `{skeleton['id']}`：{skeleton.get('why', '')}")
+        out += [f"{i}. {m['text']}" for i, m in enumerate(move_plan, 1)] + [""]
+    if rules:
+        out.append("## 改寫規則（把平淡的寫法改成你的寫法）")
+        for r in rules:
+            out.append(f"- **{r['name']}**：{r['description']}")
+            for ex in (r.get("examples") or [])[:2]:
+                out.append(f"  - 平淡：{ex['neutral']} → 你的：{ex['real']}")
+        out.append("")
+    if mind:
+        out.append("## 我怎麼想（定立場用；不能蓋過事實或使用者指定的角度）")
+        for m in mind:
+            flag = "（暫定）" if m.get("tentative") else ""
+            out.append(f"- [{m['kind_name']}] {m['statement']}{flag}")
+        out.append("")
+    if vocab:
+        out += ["## 你的用字傾向（跟去掉風格的版本相比更常出現）", "、".join(vocab), ""]
     if checklist:
         out += ["## 語感檢查表（核對用，不是生成指令）"] + [f"- {x}" for x in checklist] + [""]
     if never:

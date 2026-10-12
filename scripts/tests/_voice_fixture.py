@@ -47,3 +47,42 @@ def write_tracker(directory, posts=None, shape="dict", **kw):
     path = Path(directory) / "threads_daily_tracker.json"
     path.write_text(json.dumps({"account": {"handle": "@syn"}, "posts": body}, ensure_ascii=False), encoding="utf-8")
     return path
+
+
+# ---- an author with clear structural moves (question openers, standalone short lines, numbered lists) ----
+
+MOVE_TOPICS = {
+    "搜尋": ["排名", "關鍵字", "索引", "外連", "爬蟲", "流量"],
+    "模型": ["提示詞", "代理", "上下文", "微調", "推理", "評測"],
+    "日常": ["咖啡", "通勤", "早餐", "週末", "雨天", "耳機"],
+}
+# (real template, neutral template); {a} {b} {c} are topic words
+MOVE_STYLES = [
+    ("為什麼{a}總是做不好？\n\n因為大家每天都只盯著{b}看，從來沒有人回頭檢查{c}到底有沒有問題。\n\n沒有。\n\n就這樣啦。",
+     "{a}之所以經常做不好，原因在於多數人只關注{b}，而沒有關注{c}，事情就是這樣。"),
+    ("三個重點，我直接說：\n\n1. 先看{a}\n2. 再看{b}\n3. 最後才碰{c}\n\n這樣就夠了啦。",
+     "有三個要點可以參考，首先觀察{a}，接著觀察{b}，最後才處理{c}，這樣便已足夠。"),
+    ("說真的，{a}沒有想的那麼玄。\n\n{b}跟{c}擺在一起看，答案很明顯。\n\n信不信由你。",
+     "{a}並不像一般人想像的那樣複雜，只要把{b}與{c}放在一起比較，結論就十分明確，是否相信由讀者決定。"),
+    ("為什麼要先管{a}？\n\n因為{b}不會自己變好，{c}也不會自己變好，等再久都是一樣的結果。\n\n沒捷徑。",
+     "應當先處理{a}，因為{b}不會自行改善，{c}同樣不會自行改善，並不存在任何捷徑。"),
+]
+
+
+def make_move_posts(n=60, seed=11):
+    """(posts, neutrals): neutrals maps post id -> a style-free paraphrase using the same content words."""
+    rnd = random.Random(seed)
+    names = list(MOVE_TOPICS)
+    posts, neutrals = [], {}
+    for i in range(n):
+        topic = names[i % len(names)]
+        a, b, c = rnd.sample(MOVE_TOPICS[topic], 3)
+        real, neutral = MOVE_STYLES[i % len(MOVE_STYLES)]
+        pid = f"mv{i:03d}"
+        posts.append({
+            "id": pid, "text": real.format(a=a, b=b, c=c), "content_type": "single", "topics": [topic],
+            "created_at": (BASE + timedelta(days=i * 2)).isoformat(),
+            "metrics": {"views": 100 + (i * 41) % 400, "likes": i % 5},
+        })
+        neutrals[pid] = neutral.format(a=a, b=b, c=c)
+    return posts, neutrals

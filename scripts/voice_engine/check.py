@@ -6,7 +6,7 @@ import difflib
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
-from . import features as F
+from . import features as F, moves as M
 from .evaluate import combine_text_values, percentile_of, to_score
 from .profile import FAMILIES, VoiceModel
 
@@ -112,7 +112,8 @@ def _structure_flags(model: VoiceModel, text: str, desc: Dict[str, Any]) -> List
 
 def run_check(model: VoiceModel, cal: Optional[Dict[str, Any]], text: str, never: Sequence[str] = (),
               learned: Optional[Dict[str, Any]] = None, fmt: Optional[str] = None,
-              confidence: str = "ok") -> Dict[str, Any]:
+              confidence: str = "ok", plan_ids: Optional[Sequence[str]] = None,
+              moves_profile: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     learned = learned or {}
     desc = model.describe_text(text, fmt)
     flags: List[Dict[str, Any]] = []
@@ -149,5 +150,6 @@ def run_check(model: VoiceModel, cal: Optional[Dict[str, Any]], text: str, never
     verdict = verdict_for(pct)
     if verdict == "like" and leak["max_ratio"] >= COPY_FLAG_RATIO:
         verdict = "mixed"  # a plagiarised exemplar must not be rewarded
+    moves = M.move_check(text, plan_ids, moves_profile if moves_profile else model, desc["register"])
     return {"score": score, "percentile": pct, "verdict": verdict, "flags": flags, "copy_leak": leak,
-            "metrics": metrics, "confidence": confidence}
+            "metrics": metrics, "confidence": confidence, "moves": moves}

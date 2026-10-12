@@ -16,8 +16,7 @@
       "compiled/voice/profile.md",
       "compiled/voice/manifest.json",
       "compiled/voice/eval.json",
-      "compiled/reader_personas.json",
-      "compiled/reader_personas.md",
+      "compiled/audience_summary.json",
       "compiled/signal_weight_overrides.json",
       "compiled/signal_weight_overrides.md"
     ]
@@ -156,34 +155,26 @@
       "note"
     ]
   },
-  "reader_personas": {
-    "purpose": "Objective comment-type distribution over the user's real non-author comments. Audience-evidence input for /analyze, not Brand Voice rules.",
+  "audience_summary": {
+    "purpose": "Counted coverage and label mix of the user's real reader comments, plus engagement-shape counts. A derived summary of the audience engine; labels, agents and runs live in the data root, not here.",
     "files": {
-      "reader_personas_json": "Counted comment-type distribution with per-bucket share, confidence, real representative comments, per-topic breakdown, and a metric-derived silent-save signal.",
-      "reader_personas_md": "Human-readable low-token runtime summary."
+      "audience_summary_json": "Reader-comment coverage (comments, handles, posts, author-own excluded, bias note), labelled count, overall label mix, shape distribution, silent-save post count, agent count."
     },
     "rules": [
-      "Every bucket count and representative quote comes from real comments; no invented traits, triggers, or dropoffs.",
-      "Buckets are keyword-grounded comment types (teach_me, agreement, skepticism, case_addition, other) plus a metric-derived silent_save signal.",
-      "If comments are sparse, confidence_level must be Directional or Weak and /analyze must skip the distribution and use a short psychology note.",
-      "Never present buckets as reader personas and never invent sample comments.",
+      "Built by scripts/audience_engine via audience.summary(); never contains invented comments or agent traits.",
+      "Zero metrics on legacy imports mean unknown, not zero.",
+      "Agents (audience_agents.json), labels (audience_labels.jsonl) and runs (audience_runs.jsonl) are user data in the data root, not compiled cache.",
       "Must not be copied into brand_voice.md as voice rules."
     ],
     "top_level_keys": [
-      "_meta",
-      "overall_distribution",
-      "by_topic",
-      "silent_save_signal"
-    ],
-    "distribution_row_keys": [
-      "comment_type",
-      "label",
-      "count",
-      "share_pct",
-      "confidence",
-      "representative_comment_ids",
-      "representative_comments",
-      "source_post_ids"
+      "coverage",
+      "labelled",
+      "overall_mix",
+      "shape_distribution",
+      "silent_save_posts",
+      "posts_with_metrics",
+      "agents",
+      "confidence"
     ]
   },
   "next_move_queue_md": {

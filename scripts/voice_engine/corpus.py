@@ -132,12 +132,14 @@ def register_key(fmt: str, length: str, layout: str) -> str:
 
 
 def build_corpus(tracker: Dict[str, Any], authorship: Optional[Dict[str, Any]] = None,
-                 now: Optional[datetime] = None) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    """Return (usable posts, corpus_hygiene)."""
+                 now: Optional[datetime] = None, holdout_ids: Optional[Any] = None
+                 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Return (usable posts, corpus_hygiene).  Posts listed in ``holdout_ids`` are withheld."""
+    holdout_ids = {str(i) for i in (holdout_ids or ())}
     now = now or datetime.now(timezone.utc)
     raw = tracker_posts(tracker)
     usable: List[Dict[str, Any]] = []
-    excl: Dict[str, List[str]] = {"empty": [], "reply_only": [], "truncated": [], "assisted": []}
+    excl: Dict[str, List[str]] = {"empty": [], "reply_only": [], "truncated": [], "assisted": [], "holdout": []}
     auth_counts = {"self": 0, "unknown": 0, "assisted": 0}
     seen_ids = set()
     for index, post in enumerate(raw):
@@ -167,6 +169,9 @@ def build_corpus(tracker: Dict[str, Any], authorship: Optional[Dict[str, Any]] =
         if pid in seen_ids:
             continue
         seen_ids.add(pid)
+        if pid in holdout_ids:
+            excl["holdout"].append(pid)
+            continue
         created = post.get("created_at")
         age = max(0.0, (now - parse_iso_or_min(created)).total_seconds() / 86400.0) if created else 9999.0
         topics = [str(t) for t in (post.get("topics") or []) if str(t).strip()]
@@ -195,6 +200,7 @@ def build_corpus(tracker: Dict[str, Any], authorship: Optional[Dict[str, Any]] =
         "excluded_ids": {k: v[:40] for k, v in excl.items()},
         "authorship": auth_counts,
         "authorship_source": (authorship or {}).get("source"),
+        "holdout_excluded": len(excl["holdout"]),
         "unknown_authorship_used": sum(1 for p in usable if p["authorship"] == "unknown"),
         "note": ("Posts of unknown authorship are used; only posts the sidecar or an "
                  "`authorship` field marks as assisted are excluded."),

@@ -34,6 +34,9 @@ class WriteOutputsUsesVoiceEngineTest(unittest.TestCase):
             for name in ("corpus.jsonl", "profile.json", "profile.md", "manifest.json"):
                 self.assertTrue((out / "voice" / name).exists(), name)
             self.assertTrue((out / "account_wiki.md").exists())
+            summary = json.loads((out / "audience_summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["coverage"]["reader_comments"], 0)
+            self.assertFalse((out / "reader_personas.json").exists())
             self.assertFalse((out / "exemplar_bank.md").exists())
             self.assertFalse((out / "voice_fingerprint.json").exists())
             manifest = json.loads((out / "voice" / "manifest.json").read_text(encoding="utf-8"))

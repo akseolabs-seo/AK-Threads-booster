@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""AK-Threads-Booster voice CLI: build / packet / check / log-draft / learn / eval / profile / never.
+"""AK-Threads-Booster voice CLI: build / packet / check / log-draft / learn / eval / profile / never /
+holdout / pairs / rules / mind / judge.
 
 Examples:
     python scripts/voice.py build
@@ -73,7 +74,11 @@ def cmd_packet(a, tracker, kw):
 
 def cmd_check(a, tracker, kw):
     text = _read_text_arg(a.draft_file, a.text)
-    out = api.check(tracker, text, fmt=a.format, **kw)
+    plan = None
+    if a.plan_file:
+        raw = json.loads(Path(a.plan_file).read_text(encoding="utf-8"))
+        plan = [m["id"] if isinstance(m, dict) else str(m) for m in (raw.get("plan", raw) if isinstance(raw, dict) else raw)]
+    out = api.check(tracker, text, fmt=a.format, plan=plan, exemplar_id=a.exemplar_id, **kw)
     if a.json:
         return _dump(out)
     pct = out["percentile"]
@@ -83,6 +88,12 @@ def cmd_check(a, tracker, kw):
         span = f["span"]
         frag = f" 「{text[span[0]:span[1]]}」" if span else ""
         print(f"- [{f['severity']}] {f['kind']}: {f['message']}{frag}")
+    mv = out.get("moves") or {}
+    if mv.get("planned"):
+        print("planned moves present: " + "、".join(m["name"] for m in mv["planned"] if m["id"] not in {x["id"] for x in mv["missing"]}))
+        print("planned moves MISSING: " + ("、".join(m["name"] for m in mv["missing"]) or "none"))
+    if mv.get("unusual"):
+        print("moves you rarely use: " + "、".join(f"{m['name']}({int(m['rate'] * 100)}%)" for m in mv["unusual"]))
 
 
 def cmd_log_draft(a, tracker, kw):
@@ -134,6 +145,64 @@ def cmd_never(a, tracker, kw):
         _dump({"never": api.read_voice_file(root)["never"]})
 
 
+def _root(tracker, kw):
+    return Path(kw["data_root"]) if kw.get("data_root") else Path(tracker).parent
+
+
+def _load_json_file(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def cmd_holdout(a, tracker, kw):
+    kw = {k: v for k, v in kw.items() if k == "data_root"}
+    if a.action == "init":
+        out = api.holdout_init(tracker, fraction=a.fraction, seed=a.seed, force=a.force, **kw)
+    elif a.action == "status":
+        out = api.holdout_status(tracker, **kw)
+    else:
+        out = api.holdout_todo(tracker, limit=a.limit, **kw)
+    _dump(out)
+    return 0 if out.get("ok", True) else 1
+
+
+def cmd_pairs(a, tracker, kw):
+    if a.action == "todo":
+        out = api.pairs_todo(tracker, limit=a.limit, **kw)
+        if a.json:
+            return _dump(out)
+        print(f"{out['remaining']} posts lack a neutral version; showing {out['shown']}")
+        for it in out["items"]:
+            print(f"--- {it['post_id']} (target ~{it['target_chars']} chars)\n{it['text']}")
+        return 0
+    if a.action == "add":
+        out = api.pairs_add(tracker, _load_json_file(a.file), **kw)
+    else:
+        out = api.pairs_status(tracker, **kw)
+    _dump(out)
+    return 0
+
+
+def cmd_rules(a, tracker, kw):
+    root = _root(tracker, kw)
+    out = api.rules_set(tracker, _load_json_file(a.file), **kw) if a.action == "set" else api.rules_show(root)
+    _dump(out)
+
+
+def cmd_mind(a, tracker, kw):
+    root = _root(tracker, kw)
+    out = api.mind_set(tracker, _load_json_file(a.file), **kw) if a.action == "set" else api.mind_show(root)
+    _dump(out)
+
+
+def cmd_judge(a, tracker, kw):
+    if a.action == "score":
+        _dump(api.judge_score(_load_json_file(a.key), _load_json_file(a.answers)))
+        return 0
+    out = api.judge_make(tracker, _load_json_file(a.pairs), a.out, k=a.k, seed=a.seed, validate=a.validate, **kw)
+    _dump(out)
+    return 1 if out.get("error") else 0
+
+
 def main(argv=None):
     configure_utf8_stdout()
     p = argparse.ArgumentParser(prog="voice.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -150,6 +219,8 @@ def main(argv=None):
     s.set_defaults(fn=cmd_packet)
     s = sub.add_parser("check")
     s.add_argument("--draft-file", default="-"); s.add_argument("--text"); s.add_argument("--format", choices=["single", "thread"])
+    s.add_argument("--plan-file", help="JSON list of move ids the draft should use")
+    s.add_argument("--exemplar-id", help="derive the move plan from this corpus post")
     s.add_argument("--json", action="store_true"); s.set_defaults(fn=cmd_check)
     s = sub.add_parser("log-draft")
     s.add_argument("--draft-file", default="-"); s.add_argument("--text"); s.add_argument("--brief")
@@ -167,6 +238,33 @@ def main(argv=None):
     s.add_argument("--set", nargs="*", help="replace the never-list with these items; omit to list")
     s.set_defaults(fn=cmd_never)
 
+    s = sub.add_parser("holdout", help="fixed holdout of posts kept out of every learning step")
+    hs = s.add_subparsers(dest="action", required=True)
+    h = hs.add_parser("init"); h.add_argument("--fraction", type=float, default=0.2); h.add_argument("--seed", type=int, default=13)
+    h.add_argument("--force", action="store_true")
+    hs.add_parser("status")
+    h = hs.add_parser("todo"); h.add_argument("--limit", type=int)
+    s.set_defaults(fn=cmd_holdout)
+    s = sub.add_parser("pairs", help="neutral paraphrases of the author's posts")
+    ps = s.add_subparsers(dest="action", required=True)
+    h = ps.add_parser("todo"); h.add_argument("--limit", type=int); h.add_argument("--json", action="store_true")
+    h = ps.add_parser("add"); h.add_argument("--file", required=True)
+    ps.add_parser("status")
+    s.set_defaults(fn=cmd_pairs)
+    for name, fn in (("rules", cmd_rules), ("mind", cmd_mind)):
+        s = sub.add_parser(name)
+        ss = s.add_subparsers(dest="action", required=True)
+        h = ss.add_parser("set"); h.add_argument("--file", required=True)
+        ss.add_parser("show")
+        s.set_defaults(fn=fn)
+    s = sub.add_parser("judge", help="blind A/B judge test (no LLM calls here)")
+    js = s.add_subparsers(dest="action", required=True)
+    h = js.add_parser("make"); h.add_argument("--pairs", required=True); h.add_argument("--out", required=True)
+    h.add_argument("--k", type=int, default=5); h.add_argument("--seed", type=int, default=13)
+    h.add_argument("--validate", action="store_true", help="real holdout post vs its neutral paraphrase")
+    h = js.add_parser("score"); h.add_argument("--key", required=True); h.add_argument("--answers", required=True)
+    s.set_defaults(fn=cmd_judge)
+
     a = p.parse_args(argv)
     kw = {}
     if a.out_dir:
@@ -178,8 +276,8 @@ def main(argv=None):
         kw2 = {k: v for k, v in kw.items() if k == "data_root"}
     else:
         kw2 = kw
-    a.fn(a, tracker, kw2)
-    return 0
+    rc = a.fn(a, tracker, kw2)
+    return rc if isinstance(rc, int) else 0
 
 
 if __name__ == "__main__":

@@ -15,8 +15,7 @@ Outputs:
     compiled/cluster_wiki.json
     compiled/recent_window.md
     compiled/voice/corpus.jsonl, profile.json, profile.md, manifest.json, eval.json   (voice_engine)
-    compiled/reader_personas.json
-    compiled/reader_personas.md
+    compiled/audience_summary.json
     compiled/signal_weight_overrides.json
     compiled/signal_weight_overrides.md
 
@@ -51,9 +50,9 @@ except ModuleNotFoundError:
     from scripts.voice_engine import api as voice_api
 
 try:
-    from build_reader_personas import write_outputs as write_reader_persona_outputs
+    from audience_engine import api as audience_api
 except ModuleNotFoundError:
-    from scripts.build_reader_personas import write_outputs as write_reader_persona_outputs
+    from scripts.audience_engine import api as audience_api
 
 try:
     from build_signal_overrides import write_outputs as write_signal_override_outputs
@@ -987,7 +986,11 @@ def write_outputs(tracker_path: Path, output_dir: Path) -> None:
     )
     (output_dir / "recent_window.md").write_text(render_recent_window(meta, posts), encoding="utf-8", newline="\n")
     voice_api.build(tracker_path, out_dir=output_dir)
-    write_reader_persona_outputs(tracker_path, output_dir)
+    (output_dir / "audience_summary.json").write_text(
+        json.dumps(audience_api.summary(tracker_path, data_root=tracker_path.parent), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     write_signal_override_outputs(tracker_path, output_dir)
 
 
