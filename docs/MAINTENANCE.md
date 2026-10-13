@@ -2,7 +2,7 @@
 
 Editor-only companion to `knowledge/_shared/runtime.md`. It holds the `reason` / `strip_when` justification for every runtime rule so the runtime file stays lean. **Runtime never loads this file**: it tells a future maintainer why a rule exists and when to retire it.
 
-Rewritten for 3.0.0. The former token-mode gate, voice runtime pack and exemplar generation feedback were removed with the old voice pipeline.
+Rewritten for 3.0.0; extended in 3.1.0 with Voice 2 and the virtual audience. The former token-mode gate, voice runtime pack and exemplar generation feedback were removed with the old voice pipeline.
 
 ---
 
@@ -28,7 +28,6 @@ Legacy `token_mode` is ignored without error. It was removed because the questio
 | `knowledge/INDEX.md` | Skills load the card and heading a decision needs instead of preloading files. | The platform offers reliable section-level retrieval with provenance. |
 | Compiled memory preference | Comparison sets are mostly deterministic and can be precomputed with provenance. | Native retrieval over the tracker is cheap. |
 | Brief analyze output | Output is part of the cost; many runs need only the decision layer. | Users consistently request full reports. |
-| Audience Evidence gate | Keeps the layer from running on thin evidence. | The read becomes cheap enough to always run. |
 | Adaptive rerun dispatch | Saves cost on small revisions. | The platform provides diff-aware rerun caching. |
 | `scripts/post_checks.py` first | Counts, fold line, link limit and lexical red-line candidates are deterministic; scripts do them for free and with no drift. | Judgment is never needed on these items (never expected). |
 
@@ -42,6 +41,19 @@ Legacy `token_mode` is ignored without error. It was removed because the questio
 | Edit learning (`voice.py learn`) | The user's edits are the strongest, cheapest signal of "not me". | A consented learned retriever or native A/B system replaces it. |
 | Three-section `brand_voice.md` | Only human-owned lists and one machine block remain, so nothing generated can overwrite the user's words. | Never; ownership boundary. |
 | Check after the red-line gate | Voice fixes must not reintroduce a red line. | Both gates merge into one deterministic pass. |
+
+## Voice 2 and virtual audience (3.1)
+
+| Component | Reason | Strip when |
+|---|---|---|
+| Holdout (`voice.py holdout init`) | Accuracy measured on posts the engine learned from is meaningless; the fixed holdout is the only honest test set. | Never; a differently seeded holdout replaces the set only with consent. |
+| Neutral pairs | The author-vs-neutral contrast is what makes distinctive wording and rewrite rules measurable for any author and topic. | A validated automatic neutraliser replaces the language pass. |
+| Verbatim-quote validation of rules and mind | LLM-written inductions are plausible by default; requiring a quote that exists in the cited post is the cheapest hallucination guard. | The induction is done by a deterministic miner. |
+| Judge validation before any verdict | A judge that cannot tell the real post from its neutral paraphrase says nothing about drafts. | Never. |
+| Agents from labelled real comments | The 2.x agents were invented and scored their own drafts. Evidence-linked, editable agents keep the concept without that failure. | Real survey or native A/B audience data exists. |
+| Isolated run, hook gate first, forced negative, script caps | Each answers one sycophancy path: self-scoring, rescuing a weak hook with the body, all-positive output, uncapped optimism. | The leave-one-out backtest shows the agents add nothing over the baseline: keep only the deterministic brief. |
+| Baseline always shown, `review` and `loo` | Calibration is the only evidence the agents are worth reading; an honest "no demonstrated advantage" is a valid result. | Never. |
+| Reader versus author text in the tracker schema | Mixing the author's replies into reader text made the old audience layer analyse the author's own words. | The importer guarantees the split. |
 
 ## Workspace
 

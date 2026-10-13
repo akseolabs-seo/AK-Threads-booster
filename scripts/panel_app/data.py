@@ -20,9 +20,10 @@ SKIP_DIRS = {"compiled", "node_modules", ".git", STATE_DIR, "__pycache__"}
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str, hint: str = ""):
+    def __init__(self, status: int, code: str, message: str, hint: str = "", extra: Optional[Dict[str, Any]] = None):
         super().__init__(message)
         self.status, self.code, self.message, self.hint = status, code, message, hint
+        self.extra = extra or {}  # merged into the error body (e.g. the engine's rejection list)
 
 
 def utc_now() -> str:

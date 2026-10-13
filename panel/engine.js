@@ -384,7 +384,95 @@
       learned: arr(v.learned).map(strOf).filter(Boolean),
       edits: arr(v.edits),
       eval: ev ? { auc: typeof ev.auc === "number" ? ev.auc : typeof ev.overall_auc === "number" ? ev.overall_auc : null, n: ev.n != null ? ev.n : ev.posts != null ? ev.posts : null, families: ev.families || ev.per_family || null } : null,
+      habitBasis: v.habit_basis === "pairs" ? "pairs" : "generic",
+      moves: normalizeMoves(v.moves),
+      rules: arr(v.rules).filter((r) => r && r.name),
+      mind: normalizeMind(v.mind),
+      pairs: normalizePairs(v.pairs_status),
+      holdout: v.holdout && typeof v.holdout === "object" ? { exists: Boolean(v.holdout.exists), count: v.holdout.count || 0, stillUsable: v.holdout.still_usable != null ? v.holdout.still_usable : null } : { exists: false, count: 0, stillUsable: null },
+      judge: normalizeJudge(v.judge),
     };
+  }
+
+  // Moves with a base rate of at least 5% lead; the rest is a long tail the view folds away.
+  function normalizeMoves(m) {
+    if (!m || !m.overall) return null;
+    const cut = (r) => ({ key: r.key, label: r.label, n: r.n || 0, items: arr(r.items).filter((i) => typeof i.rate === "number" && i.rate > 0) });
+    const overall = cut(m.overall);
+    return { nPosts: m.n_posts || overall.n, overall, lead: overall.items.filter((i) => i.rate >= 0.05).slice(0, 8), registers: arr(m.registers).map(cut) };
+  }
+  const MIND_KINDS = ["beliefs", "frames", "tensions", "boundaries", "recurring_targets"];
+  function normalizeMind(mind) {
+    const out = MIND_KINDS.map((kind) => ({ kind, items: arr(mind && mind[kind]).filter((i) => i && i.statement) }));
+    return { groups: out.filter((g) => g.items.length), total: out.reduce((a, g) => a + g.items.length, 0) };
+  }
+  function normalizePairs(p) {
+    if (!p) return { current: 0, corpus: 0, ratio: 0, stale: 0, approx: false, mode: "generic", min: null };
+    const corpus = p.corpus_posts || 0;
+    const current = p.current || 0;
+    return { current, corpus, ratio: corpus ? Math.min(1, current / corpus) : 0, stale: p.stale || 0, approx: Boolean(p.approx), mode: p.distinctiveness || "generic", min: p.min_pairs_for_distinctiveness || null };
+  }
+  function normalizeJudge(j) {
+    if (!j || typeof j !== "object") return null;
+    const bt = j.by_type || {};
+    const validation = Object.values(bt).find((x) => x && x.wilson95 && x.meaning && /real post over a paraphrase/.test(x.meaning));
+    const w = validation && validation.wilson95;
+    return {
+      answered: j.answered || 0,
+      validationOk: j.validation_ok === true ? true : j.validation_ok === false ? false : null,
+      validation: validation ? { n: validation.n, accuracy: validation.accuracy, lo: Array.isArray(w) ? w[0] : w && w.lo, hi: Array.isArray(w) ? w[1] : w && w.hi } : null,
+    };
+  }
+
+  // --- audience ------------------------------------------------------------
+  const TIER_STEP = { low: 1, mid: 2, high: 3 };
+  const VERDICT_TIER = { "真爆文候選": "high", "中高機率": "high", "安全文": "mid", "暫時不要發": "low" };
+  const tierStep = (tier) => TIER_STEP[tier] || 0;
+  const verdictTier = (verdict) => VERDICT_TIER[verdict] || null;
+  const answerKind = (v) => (v === "yes" || v === "maybe" || v === "no" ? v : null);
+
+  // Follow audience tasks through their single follow-up. `get(id)` returns a task or undefined.
+  function auditionChain(get, id) {
+    const seen = new Set();
+    let task = get(id);
+    let hops = 0;
+    while (task && task.retry_task_id && !seen.has(task.id)) {
+      seen.add(task.id);
+      const next = get(task.retry_task_id);
+      if (!next) return { tail: task, hops, waiting: true, first: get(id) };
+      task = next;
+      hops += 1;
+    }
+    return { tail: task || null, hops, waiting: false, first: get(id) || null };
+  }
+
+  // Compare two Wilson intervals: "a" when a is clearly higher, "b" when b is, "overlap" when neither is proven.
+  function compareIntervals(a, b) {
+    if (!a || !b || a.lo == null || b.lo == null || a.hi == null || b.hi == null) return null;
+    if (a.lo > b.hi) return "a";
+    if (b.lo > a.hi) return "b";
+    return "overlap";
+  }
+
+  // Relative views of 1.0 is the account's usual; 1.4 reads "+40%".
+  const relDelta = (rel) => (typeof rel === "number" && Number.isFinite(rel) ? rel - 1 : null);
+
+  const splitLines = (text) => String(text == null ? "" : text).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+
+  // What the roster editor sends back: only the fields the validator reads, never the derived ones.
+  function agentPayload(a, patch) {
+    const base = Object.assign({}, a, patch || {});
+    const out = {
+      id: base.id, name: String(base.name || "").trim(), who: String(base.who || "").trim(),
+      stop_triggers: arr(base.stop_triggers), comment_triggers: arr(base.comment_triggers),
+      save_forward_triggers: arr(base.save_forward_triggers), scroll_triggers: arr(base.scroll_triggers),
+      evidence_bar: String(base.evidence_bar || "").trim(),
+      typical_comments: arr(base.typical_comments).map((c) => ({ utterance_id: c.utterance_id, text: c.text })),
+      evidence: { labels: arr(base.evidence && base.evidence.labels) },
+      basis: base.basis,
+    };
+    if (base.basis === "user" && typeof base.weight === "number" && Number.isFinite(base.weight)) out.weight = Math.max(0, Math.min(1, base.weight));
+    return out;
   }
 
   return {
@@ -393,5 +481,6 @@
     median, viewsOf, dateOf, sortedAsc, baselineBefore, delta, annotate, trendSeries,
     rankBy, insights, bestTime, filterPosts, sortPosts, formatKey, topicKeys, blockKey, weekdayKey,
     dayKey, freshness, lastPublished, nextAction, splitArgv, validateAgentTemplate, normalizeVoice,
+    tierStep, verdictTier, answerKind, auditionChain, compareIntervals, relDelta, splitLines, agentPayload, MIND_KINDS,
   };
 });

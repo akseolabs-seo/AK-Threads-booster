@@ -1,46 +1,50 @@
 ---
 name: voice
-description: "Build and inspect the author's voice model: corpus hygiene, voice card, never-list, checker accuracy, blind reconstruction. 建立聲音模型、語感檢查、不會這樣寫清單、語料清理. Triggers: voice, brand voice, voice check, 品牌聲音, 語感, 語感分析."
-version: "3.0.0"
+description: "Build and inspect the author's voice model: holdout, neutral pairs, rewrite rules, mind (beliefs and judgment frames), voice card, never-list, blind judge test. 建立聲音模型、中性改寫、改寫規則、我怎麼想、語感檢查、不會這樣寫清單. Triggers: voice, brand voice, voice check, 品牌聲音, 語感, 語感分析."
+version: "3.1.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
 # /voice — voice model
 
-Model: the author's real posts are the generator, a script is the checker, the author's edits are the teacher. There is no long descriptive profile. `/voice` builds the corpus, shows a short card, and lets the user own two lists. `/draft` does the writing.
+Division of labour: the agent does the language work (neutral paraphrases, rewrite rules, mind), scripts count, store, validate and score (they never call a model), the author's edits teach. The key idea is contrast: each post is paired with a style-free paraphrase of the same content, and the engine learns the difference. `/draft` does the writing.
 
 Read `knowledge/_shared/runtime.md` first. Load `knowledge/data-confidence.md` only to name the confidence tier.
 
 ## Inputs
 
-- `threads_daily_tracker.json` (required; if missing, send the user to `/setup`)
-- `voice_authorship.json` (optional): `{"assisted_ids": ["<post id>"], "assisted_ranges": [["YYYY-MM-DD", "YYYY-MM-DD"]], "self_ids": ["<post id>"]}`. Assisted posts and ranges are excluded from the corpus; `self_ids` marks posts confirmed self-written; everything else counts as unknown authorship and is used.
-- `brand_voice.md` (optional), three sections: `## 我的補充`, `## 我不會這樣寫`, `## 學到的偏好`. The last is machine-managed between `<!-- akb:learned:start -->` and `<!-- akb:learned:end -->`; never edit it by hand. A legacy file is backed up and reduced to this form on the first build, with `## Manual Refinements (user-edited)` copied verbatim into `## 我的補充`.
+- `threads_daily_tracker.json` (required; else `/setup`).
+- `voice_authorship.json` (optional): `{"assisted_ids": [], "assisted_ranges": [["YYYY-MM-DD", "YYYY-MM-DD"]], "self_ids": []}`. Assisted posts and ranges are excluded; unknown authorship is used.
+- `brand_voice.md`: user sections `## 我的補充`, `## 我不會這樣寫`; machine blocks `## 學到的偏好`, `## 改寫規則`, `## 我怎麼想` between `<!-- akb:...:start -->` / `<!-- akb:...:end -->` markers. Never edit a machine block by hand; text outside the markers is never overwritten.
+- Written by this skill (user data): `voice_holdout.json`, `voice_pairs.jsonl`, `voice_rules.json`, `voice_mind.json`.
 
-CLI note: `--tracker`, `--out-dir` and `--data-root` go before the subcommand; by default the tracker is searched in the working directory.
+`--tracker`, `--out-dir`, `--data-root` go before the subcommand.
 
 ## Steps
 
-1. **Build.** `python scripts/voice.py build`. Report: usable posts / total, what was excluded (truncated, reply-only, AI-assisted), confidence tier, checker AUC if shown.
-2. **Authorship (ask once).** If `voice_authorship.json` does not exist, ask once: "Which posts or periods did AI write or heavily rewrite?" Write the answer to `voice_authorship.json` (FAILSAFE), then rebuild. If the user says none, write `{"assisted_ids": [], "assisted_ranges": [], "self_ids": []}` so the question is not repeated.
-3. **Show the card.** `python scripts/voice.py profile`. Present the habit phrases, layout (line breaks, line length), sentence rhythm and clause-final habits in 6 to 10 plain lines. Say these are measurements of the author's own posts, not a personality description. Name the confidence tier; below 20 usable posts say the card is rough.
-4. **Own the lists.** Show the current never-list (`python scripts/voice.py never`). Ask which phrases the user never says and what else the checker should know. Save the never-list with `python scripts/voice.py never --set "<item>" "<item>"` (this replaces the list; pass the full list). Put free-text notes in `## 我的補充` with Edit, following `templates/FAILSAFE.md`; touch nothing else in the file.
-5. **Evaluate.** `python scripts/voice.py eval`. Explain in plain words: the checker was tested on this account's own posts against texts that are not the author's; AUC 0.5 means no better than chance, 1.0 means perfect separation; read the per-family numbers to say which signals carry it (layout, rhythm, punctuation, endings, foreign-phrase list). State the sample size. Never present the number as proof the drafts will pass as the author.
-6. **Offer a blind reconstruction** of 2 held-out posts (needs at least 8 usable posts). Follow `references/blind-reconstruction.md`. If declined or too few posts, say so and stop.
+1. **Holdout, then build.** `python scripts/voice.py holdout status`. If absent, `python scripts/voice.py holdout init` (once): it sets aside about 20% of posts, stratified by format and length, that no learning step ever sees, so later accuracy is measured on posts the engine did not learn from. Never `--force` without the user's consent (it invalidates every earlier number). Then `python scripts/voice.py build`; report usable / total, exclusions, confidence tier.
+2. **Authorship (ask once).** If `voice_authorship.json` is missing, ask which posts or periods AI wrote or heavily rewrote; write the answer (or the empty form) under `templates/FAILSAFE.md`; rebuild.
+3. **Neutral pairs.** Follow `references/pairs.md` section 1: loop `pairs todo` then `pairs add` until none remain. One LLM pass over the corpus, incremental afterwards.
+4. **Rewrite rules.** `references/pairs.md` section 2: up to 12 rules with verbatim `neutral → real` fragments, stored by `python scripts/voice.py rules set --file <file>`.
+5. **Mind.** Follow `references/mind.md`: beliefs, frames, tensions, boundaries, recurring targets, stored by `python scripts/voice.py mind set --file <file>`; show the result and ask what is wrong or missing.
+6. **Show the voice card.** `python scripts/voice.py profile`, `rules show`, `mind show`, `pairs status`. Present in plain lines: structural moves with their base rates; distinctive wording (say whether its basis is `pairs` or the generic fallback; under 15 pairs it is generic); the rewrite rules; the mind; corpus hygiene (excluded, holdout); pair coverage. These describe the author's own posts; they are measurements, not a personality.
+7. **Own the lists.** `python scripts/voice.py never` lists the never-list; save the full list with `python scripts/voice.py never --set "<item>" "<item>"`. Free text goes to `## 我的補充` with Edit under FAILSAFE. A user correction there wins over any machine block: striking a rule or mind item means quoting its name or statement in `## 我的補充`.
+8. **Evaluate.** `references/evaluation.md`: `python scripts/voice.py eval` (obvious-mismatch detector only) and the blind judge test on holdout posts.
 
 ## Output shape
 
-Short, in the user's language: corpus line, card, lists saved, checker result with confidence, next step ("run `/draft`; paste your final posts back through `/review` or `/refresh` and the model learns from your edits").
+Short, user's language: corpus and holdout line, card, what the user corrected, evaluation with sample sizes and intervals, next step ("run `/draft`; paste final posts back through `/review` or `/refresh`").
 
 ## Degradations
 
-- Fewer than 5 usable posts: `build` still runs; say the checker gives no verdict and `/draft` falls back to style guide plus safety rules.
-- 5 to 19 posts: preliminary card, checker percentile is rough; do not state a "like / unlike" verdict as reliable.
-- Script or Python unavailable: say so; do not hand-write a voice description as a substitute.
+- Fewer than 10 usable posts: `holdout init` refuses; build still runs; no checker verdict; `/draft` falls back to style guide and safety rules.
+- Under 15 pairs: wording display is generic. 5 to 19 posts: rough card, no reliable like/unlike verdict.
+- Neutral pairs skipped by the user: `/draft` works with exemplars and moves only; say rules and pair-based wording are unavailable.
+- Python unavailable: say so; do not hand-write a voice description as a substitute.
 
 ## Boundaries
 
-- Do not infer "not me" rules from absence. Only the user's never-list and measured data count.
-- Do not copy audience data (`compiled/reader_personas.*`) into `brand_voice.md`.
-- Edits learned by `voice.py learn` are paired draft-to-final examples, not general rules; one edit takes effect for the next packet, patterns need repetition.
+- Never infer "not me" from absence; only the never-list and measured data count.
+- Never infer biography or private facts into rules or mind. Never copy audience data (`audience_agents.json`, `audience_labels.jsonl`) into `brand_voice.md`.
+- `voice.py learn` pairs are examples, not rules; patterns need repetition.
 - Everywhere except `/draft`, `brand_voice.md` is observation-only.

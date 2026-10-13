@@ -9,7 +9,8 @@ Treat the file as legacy if **any** of these is true:
 - top-level `posts` is a JSON object (dict) rather than an array
 - top-level `_meta` exists and top-level `account` does not
 - at least one post entry has `data_snapshots` but no `metrics`
-- at least one post entry has `my_replies` as an array (legacy reply objects) rather than a boolean flag
+
+A `my_replies` array alone is valid v1 and not a legacy signal. If any `comments[]` entry has no `user` handle, report the count: such entries cannot be told from the author's own replies and are excluded from audience analysis; do not guess their author.
 
 If detected, do not overwrite. Walk the user through migration below.
 
@@ -34,7 +35,7 @@ Copy the file to `threads_daily_tracker.json.legacy-<ISO>` in the same directory
 | `posts[id].type` | → | `posts[i].content_type` | pass through as free text; downstream skills re-classify |
 | `posts[id].data_snapshots` (array) | → | `posts[i].snapshots` | rename `snapshot_date` → `captured_at`; rename `replies_count` → `replies`; derive `hours_since_publish` from `created_at` |
 | last entry of `data_snapshots` | → | `posts[i].metrics` | populate `views/likes/replies/reposts/shares`; missing values stay as `0` |
-| `posts[id].my_replies` (array of reply objects) | → | `posts[i].author_replies` (array) + `posts[i].my_replies: true` | preserve full reply objects so `/topics` Validated-Demand logic can still read them; also set the boolean flag so downstream checks work |
+| `posts[id].my_replies` (array of reply objects) | → | `posts[i].my_replies` (array, kept) | keep the author's replies as `{reply_to, context, my_reply, time}`; `context` is the reader's comment and is read by `/audience` and `/topics`. Never move them into `comments[]`, and never convert them to a boolean flag |
 
 Fill all other required and optional fields per the v1 schema (`references/tracker-schema.md`) with `null` defaults.
 
@@ -100,7 +101,7 @@ After transform and enrichment:
 3. Report:
    - posts migrated from tracker
    - posts added from markdown archive
-   - author_replies preserved
+   - my_replies preserved (author replies, with reader context)
    - comments attached (and how many went to `unmatched_comments[]`)
    - text-thin posts remaining
    - `last_updated` value used

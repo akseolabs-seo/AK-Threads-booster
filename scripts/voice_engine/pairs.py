@@ -25,7 +25,7 @@ MIN_RATIO, MAX_RATIO = 0.5, 1.6
 COPY_RATIO = 0.8
 MIN_PAIRS_FOR_DISTINCTIVE = 15
 ALPHA = 0.5
-VOCAB_TOP = 40
+VOCAB_TOP = 60
 
 
 def path(data_root) -> Path:
@@ -210,19 +210,34 @@ def distinctiveness(pair_texts: Sequence[Tuple[str, str]], habits: Sequence[Dict
         real_df.update(_grams(r))
         neut_df.update(_grams(t))
     cands = []
+    # Terms the author uses that no neutral version uses at all are the clearest wording signal, even
+    # when rare (slang, intensifiers, attitude words), so they need less support and are listed first.
+    author_only_floor = min(floor, 3)
     for g, a in real_df.items():
+        b = neut_df.get(g, 0)
+        if b == 0 and a >= author_only_floor:
+            lo, z = log_odds(a, b, n)
+            cands.append((z, a, b, lo, g))
+            continue
         if a < floor:
             continue
-        b = neut_df.get(g, 0)
         lo, z = log_odds(a, b, n)
         if z > 1.64 and a > b:
             cands.append((z, a, b, lo, g))
-    cands.sort(key=lambda c: (-c[0], -c[1], c[4]))
+    cands.sort(key=lambda c: (c[2] > 0, -c[1] if c[2] == 0 else -c[0], -c[1], c[4]))
     vocab: List[Dict[str, Any]] = []
     for z, a, b, lo, g in cands:
-        if any((g in v["term"] or v["term"] in g) and abs(v["real_df"] - a) <= max(1, 0.25 * a) for v in vocab):
+        near = [v for v in vocab if (g in v["term"] or v["term"] in g) and abs(v["real_df"] - a) <= max(1, 0.25 * a)]
+        if near:
+            # Same phrase seen at two lengths: keep the longer, which reads as a word rather than a fragment.
+            for v in near:
+                if len(g) > len(v["term"]) and v["term"] in g:
+                    v.update({"term": g, "real_df": a, "neutral_df": b, "z": round(z, 2),
+                              "distinct": round(math.exp(lo), 2), "author_only": b == 0})
+                    break
             continue
-        vocab.append({"term": g, "real_df": a, "neutral_df": b, "z": round(z, 2), "distinct": round(math.exp(lo), 2)})
+        vocab.append({"term": g, "real_df": a, "neutral_df": b, "z": round(z, 2), "distinct": round(math.exp(lo), 2),
+                      "author_only": b == 0})
         if len(vocab) >= VOCAB_TOP:
             break
     return {"basis": "pairs", "n_pairs": n, "support_floor": floor, "habit_display": rows, "distinct_vocab": vocab}

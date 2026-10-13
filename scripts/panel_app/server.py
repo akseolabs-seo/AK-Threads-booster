@@ -15,12 +15,13 @@ import traceback
 import urllib.parse
 import webbrowser
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import _atomic
 
 from . import PANEL_DIR, VERSION
 from . import agents as A
+from . import audience as AU
 from .data import ApiError, DataStore
 from .sync import ThreadsSync, rebuild_all
 from .tasks import TaskManager
@@ -32,6 +33,8 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 CHECK_MAX_CHARS = 30000
+LONG_TASK_MINUTES = 60.0  # voice_build / audience_build: they label or paraphrase every post
+LONG_ACTIONS = ("voice_build", "audience_build")
 AGENT_TEST_TIMEOUT = 60.0
 MIME = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8",
         ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
@@ -40,16 +43,33 @@ MIME = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-
 
 # ------------------------------------------------------------------- the app --
 
+
+def _wording_for_display(prof: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Wording shown on the voice view.  With neutral pairs, lead with the terms the author uses
+    and no neutral version does (the clearest signal), then other distinctive terms; otherwise
+    fall back to the measured habit phrases."""
+    vocab = [v for v in (prof.get("distinct_vocab") or []) if v.get("term")]
+    if prof.get("habit_display_basis") == "pairs" and vocab:
+        return [{"phrase": v["term"], "count": v.get("real_df"), "author_only": bool(v.get("author_only"))} for v in vocab[:40]]
+    return [{"phrase": h.get("phrase"), "count": h.get("df")}
+            for h in (prof.get("habit_display") or prof.get("habit_phrases", [])) if h.get("phrase")][:40]
+
+
 class PanelApp:
     """Everything the handlers need; built once per server (and per test)."""
 
     def __init__(self, data_root, *, default_agent: Optional[str] = None, task_timeout: float = 900.0,
-                 workers: int = 2, fetch_script: Optional[Path] = None, panel_dir: Path = PANEL_DIR):
+                 workers: int = 2, fetch_script: Optional[Path] = None, panel_dir: Path = PANEL_DIR,
+                 long_task_minutes: float = LONG_TASK_MINUTES):
         self.store = DataStore(data_root)
         self.panel_dir = Path(panel_dir).resolve()
         self.registry = A.AgentRegistry(self.store, default_agent)
-        self.tasks = TaskManager(self.store, self.registry, workers=workers, timeout=task_timeout)
+        long_s = max(60.0, float(long_task_minutes) * 60.0)
+        self.tasks = TaskManager(self.store, self.registry, workers=workers, timeout=task_timeout,
+                                 timeouts={a: max(long_s, task_timeout) for a in LONG_ACTIONS})
         self.tasks.on_done = self._task_done
+        self.tasks.post_process = self._task_post
+        self.tasks.post_actions = {"audience"}
         self.sync = ThreadsSync(self.store, fetch_script)
         self.rebuild_lock = threading.Lock()
         self.agent_test_timeout = AGENT_TEST_TIMEOUT
@@ -65,7 +85,26 @@ class PanelApp:
             return None
         did = voice_api.log_draft(self.store.home(), {"brief": task.get("input", ""), "text": text,
                                                        "exemplar_ids": extra.get("exemplar_ids") or [], "source": "panel"})
-        return {"logged_draft_id": did}
+        # the skeleton exemplar lets the check rail compare the draft with its planned moves
+        return {"logged_draft_id": did, "skeleton_id": extra.get("skeleton_id"), "move_plan": extra.get("move_plan") or []}
+
+    def _task_post(self, task: Dict[str, Any], extra: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Runs while an audience task is still 'running': validate the JSON answer with the engine."""
+        if task.get("action") != "audience":
+            return None
+
+        def retry(rejections, previous_output):
+            return self.tasks.create({"action": "audience", "input": task.get("input", ""), "agent": task.get("agent"),
+                                      "model": task.get("model")}, follow_up_of=task["id"],
+                                     extra={"audience_attempt": 2, "rejections": rejections, "previous_output": previous_output})
+
+        return AU.post_audience(self.store, task, extra, retry)
+
+    def create_task(self, body: Dict[str, Any]) -> Dict[str, Any]:
+        if body.get("action") == "audience":
+            AU.precheck_audience_task(self.store)
+            return self.tasks.create(body, extra={"audience_attempt": 1})
+        return self.tasks.create(body)
 
     def close(self) -> None:
         self.tasks.shutdown()
@@ -97,16 +136,23 @@ class PanelApp:
                                "notes": vf["notes"], "never": vf["never"], "learned": vf["learned"], "edits": edits, "eval": None}
         tracker = self.store.tracker_path()
         vs = post_checks.voice_state(tracker, home, self.store.compiled_dir())
-        if not vs["built"]:
-            return out
-        prof = ApiHelpers.read_profile(self.store.compiled_dir())
-        out.update(ApiHelpers.shape_profile(prof))
-        out.update({"built": True, "stale": vs["stale"], "notes": vf["notes"], "never": vf["never"], "learned": vf["learned"], "edits": edits})
+        prof: Dict[str, Any] = {}
+        if vs["built"]:
+            prof = ApiHelpers.read_profile(self.store.compiled_dir())
+            out.update(ApiHelpers.shape_profile(prof))
+            out.update({"built": True, "stale": vs["stale"], "notes": vf["notes"], "never": vf["never"], "learned": vf["learned"], "edits": edits})
+        out.update(AU.voice_v2(self.store, bool(vs["built"]), bool(vs["stale"]), prof))
         return out
 
-    def check(self, text: str) -> Dict[str, Any]:
+    def check(self, text: str, exemplar_id: Optional[str] = None, plan: Optional[list] = None) -> Dict[str, Any]:
         import post_checks
         res = post_checks.run_checks(text, self.store.tracker_path(), self.store.home(), out_dir=self.store.compiled_dir())
+        if (exemplar_id or plan) and res.get("voice"):
+            from voice_engine import api as voice_api
+            full = voice_api.check(self.store.tracker_path(), text, out_dir=self.store.compiled_dir(), data_root=self.store.home(),
+                                   plan=plan, exemplar_id=exemplar_id)
+            if full.get("moves") is not None:
+                res["voice"]["moves"] = full["moves"]
         return res
 
     def agent_test(self, agent_id: str) -> Dict[str, Any]:
@@ -193,7 +239,7 @@ class ApiHelpers:
             eval_out = {"auc": ev["auc"].get("overall"), "n": ev.get("n_author") or n, "families": ev["auc"].get("by_family")}
         return {"confidence": prof.get("confidence", "none"), "posts_count": prof.get("posts_count", 0), "card": card,
                 "registers": registers[:12], "eval": eval_out, "generated_at": prof.get("generated_at"),
-                "habit_phrases": [{"phrase": h.get("phrase"), "count": h.get("df")} for h in (prof.get("habit_display") or prof.get("habit_phrases", [])) if h.get("phrase")][:40]}
+                "habit_phrases": _wording_for_display(prof)}
 
 
 # ------------------------------------------------------------------- handler --
@@ -334,7 +380,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except ApiError as e:
             if e.status in (411, 413):
                 self.close_connection = True
-            self.send_error_json(e.status, e.code, e.message, e.hint)
+            self.send_json(e.status, {**err_body(e.code, e.message, e.hint), **e.extra})
         except (BrokenPipeError, ConnectionResetError):
             self.close_connection = True
         except Exception:  # pragma: no cover
@@ -380,7 +426,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             ("PUT", "/api/agents"): lambda: self.agents_save(body),
             ("POST", "/api/agents/detect"): lambda: (app.registry.detect(force=True), app.registry.listing())[1],
             ("POST", "/api/agents/test"): lambda: app.agent_test(str(body.get("id") or "")),
-            ("POST", "/api/tasks"): lambda: app.tasks.create(body),
+            ("POST", "/api/tasks"): lambda: app.create_task(body),
+            ("GET", "/api/audience"): lambda: AU.audience_get(app.store),
+            ("PUT", "/api/audience/agents"): lambda: AU.put_agents(app.store, body),
+            ("POST", "/api/audience/brief"): lambda: AU.brief_for(app.store, body.get("text")),
             ("GET", "/api/tasks"): lambda: {"tasks": app.tasks.list(self._int(query, "limit", 20), (query.get("since") or [None])[0])},
             ("POST", "/api/threads/validate"): lambda: app.sync.validate(body),
             ("POST", "/api/threads/sync"): lambda: app.sync.start(body),
@@ -390,6 +439,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         }
         fn = simple.get(route)
         if fn is None:
+            mr = re.fullmatch(r"/api/audience/runs/([^/]{1,80})", route[1])
+            if mr and method == "GET":
+                return self.send_json(200, AU.run_get(app.store, mr.group(1)))
             m = re.fullmatch(r"/api/tasks/([A-Za-z0-9_-]{1,64})(?:/(cancel|follow-up))?", route[1])
             if m:
                 tid, sub = m.group(1), m.group(2)
@@ -425,7 +477,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             raise ApiError(400, "bad_text", "'text' must be a string", "請傳入要檢查的文字。")
         if len(text) > CHECK_MAX_CHARS:
             raise ApiError(413, "text_too_long", "Text is too long to check", "請分段檢查。")
-        return self.panel.check(text)
+        ex = body.get("exemplar_id")
+        plan = body.get("plan")
+        if ex is not None and (not isinstance(ex, str) or len(ex) > 80):
+            raise ApiError(400, "bad_exemplar", "'exemplar_id' must be a short string")
+        if plan is not None and (not isinstance(plan, list) or len(plan) > 40 or not all(isinstance(x, str) and len(x) <= 40 for x in plan)):
+            raise ApiError(400, "bad_plan", "'plan' must be a list of move ids")
+        return self.panel.check(text, exemplar_id=ex or None, plan=plan or None)
 
     def voice_build(self) -> Dict[str, Any]:
         from voice_engine import api as voice_api
@@ -507,11 +565,13 @@ def main(argv=None) -> int:
     p.add_argument("--port", type=int, default=8765, help="preferred port (default 8765; scans upward when busy)")
     p.add_argument("--open", action="store_true", help="open the panel in the default browser")
     p.add_argument("--agent", default="auto", help="default agent id (claude, codex, pi, grok, gemini, or a custom id)")
+    p.add_argument("--long-task-minutes", type=float, default=LONG_TASK_MINUTES,
+                   help=f"time limit for the long build tasks voice_build / audience_build (default {LONG_TASK_MINUTES:g})")
     a = p.parse_args(argv)
     data_root = Path(a.data_root).resolve() if a.data_root else Path.cwd()
     if not data_root.is_dir():
         raise SystemExit(f"--data-root is not a folder: {data_root}")
-    server, port = make_server(data_root, a.port, default_agent=a.agent)
+    server, port = make_server(data_root, a.port, default_agent=a.agent, long_task_minutes=a.long_task_minutes)
     url = f"http://127.0.0.1:{port}/"
     print(f"AK Threads Booster panel: {url}", flush=True)
     print(f"Data root: {data_root}", flush=True)

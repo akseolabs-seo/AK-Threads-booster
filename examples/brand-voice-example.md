@@ -1,6 +1,6 @@
 # Brand Voice
 
-> Synthetic example of the 3.0 `brand_voice.md`. Every line below is invented for illustration. Your file starts nearly empty and grows from your own edits. Only the third section is machine-managed.
+> Synthetic example of the 3.1 `brand_voice.md`. Every line below is invented for illustration. Your file starts nearly empty and grows from your own edits. The blocks between `<!-- akb:...:start -->` and `<!-- akb:...:end -->` are machine-managed; the first two sections are yours.
 
 ## 我的補充
 
@@ -24,3 +24,19 @@
 - 結尾的總結句被刪掉，貼文停在最後一個具體例子
 - 「非常」被改成數字或刪除
 <!-- akb:learned:end -->
+
+## 改寫規則
+
+<!-- akb:rules:start -->
+- **用場景開頭取代概念開頭**：作者先說發生了什麼事，再說結論（2 篇佐證）
+  - 平淡：網站流量下降時，應先檢查結構化資料。 → 你的：上週客戶的流量掉了三成，我先去看 schema。
+  - 平淡：許多站長會對更新感到焦慮。 → 你的：我做八年還是會被更新嚇到。
+<!-- akb:rules:end -->
+
+## 我怎麼想
+
+<!-- akb:mind:start -->
+### 信念
+- 先查自己的設定，再怪演算法更新（2 篇佐證）
+- 數字要附條件才算證據（暫定）（1 篇佐證）
+<!-- akb:mind:end -->

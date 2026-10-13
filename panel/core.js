@@ -337,7 +337,7 @@
     e.status = status || 0;
     return e;
   }
-  const DEMO_ALLOWED_POSTS = new Set(["/api/check", "/api/voice/packet"]);
+  const DEMO_ALLOWED_POSTS = new Set(["/api/check", "/api/voice/packet", "/api/audience/brief"]);
   const cache = {};
 
   const data = (AKB.data = {
@@ -444,6 +444,15 @@
     },
     async start(body) {
       const task = await data.call("POST", "/api/tasks", body);
+      taskStore.set(task.id, task);
+      tasks.emit();
+      tasks.schedule();
+      return task;
+    },
+    // Pick up a task the server created itself (the audience validator's single follow-up) or one that was running before a reload.
+    async adopt(id) {
+      if (taskStore.has(id)) return taskStore.get(id);
+      const task = await data.call("GET", `/api/tasks/${encodeURIComponent(id)}`);
       taskStore.set(task.id, task);
       tasks.emit();
       tasks.schedule();

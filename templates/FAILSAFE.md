@@ -2,7 +2,7 @@
 
 Every sub-skill that mutates a file on disk (tracker, style guide, concept library, brand voice, logs, config) must follow this policy. One policy file, one enforcement point.
 
-Version: 1.3.0
+Version: 1.4.0
 
 ---
 
@@ -13,8 +13,11 @@ Destructive writes — require backup + atomic replace:
 - `threads_daily_tracker.json`
 - `style_guide.md`
 - `concept_library.md`
-- `brand_voice.md` (only the machine-managed block between `<!-- akb:learned:start -->` and `<!-- akb:learned:end -->` and the never-list are written by scripts; everything else is user-owned and never overwritten)
+- `brand_voice.md` (only the machine-managed blocks between `<!-- akb:learned:start -->` / `<!-- akb:learned:end -->`, the rules and mind markers below, and the never-list are written by scripts; everything else, including `## 我的補充`, is user-owned and never overwritten)
 - `voice_authorship.json`
+- `voice_holdout.json` (written once by `voice.py holdout init`; replacing it changes every measured number, so only with the user's consent)
+- `voice_rules.json`, `voice_mind.json` (written only by `voice.py rules set` / `mind set`; their machine blocks in `brand_voice.md` sit between `<!-- akb:rules:start -->` / `<!-- akb:rules:end -->` and `<!-- akb:mind:start -->` / `<!-- akb:mind:end -->`)
+- `audience_agents.json` (written only by `audience.py agents set`; agents with `basis: user` are the user's and survive rebuilds)
 - `threads_booster_config.json`
 - `threads_workspace.json` (re-read before writing; bump `revision`; stop or merge if `revision` changed since your read)
 
@@ -25,6 +28,9 @@ Append-only logs — require atomic append, no backup needed:
 - `threads_skill_learnings.log`
 - `voice_drafts.jsonl`
 - `voice_edits.jsonl`
+- `voice_pairs.jsonl` (neutral paraphrases; last row per post wins, written by `voice.py pairs add`; expensive language output, never rebuilt from scratch)
+- `audience_labels.jsonl` (reader-comment labels, written by `audience.py labels add`)
+- `audience_runs.jsonl` (stored simulation runs, written by `audience.py record`)
 - `voice_corrections.jsonl` (legacy, read-only)
 
 Companion markdown (human-readable archives generated from tracker) — rebuild, not mutate:
@@ -40,8 +46,7 @@ Compiled memory (low-token runtime cache) — rebuild, not hand-edit:
 - `compiled/cluster_wiki.json`
 - `compiled/voice/corpus.jsonl`, `compiled/voice/profile.json`, `compiled/voice/profile.md`, `compiled/voice/manifest.json` (rebuilt by `scripts/voice.py build`)
 - `compiled/recent_window.md`
-- `compiled/reader_personas.json`
-- `compiled/reader_personas.md`
+- `compiled/audience_summary.json`
 
 ---
 
@@ -91,9 +96,9 @@ Compiled memory files are derived from `threads_daily_tracker.json`; the tracker
 3. If a compiled write fails, keep the old compiled files and report that the runtime cache is stale. Do not roll back the tracker write.
 4. If compiled memory disagrees with tracker, ignore the compiled claim and rebuild.
 
-### Comment-type distribution cache
+### Audience summary cache
 
-`compiled/reader_personas.json` / `.md` hold the objective comment-type distribution built by `scripts/build_reader_personas.py`. They are rebuilt derived views, not hand-edited state, and follow the compiled-memory policy above. The tracker always wins.
+`compiled/audience_summary.json` is a small derived view written by `scripts/build_compiled_memory.py` from the reader comments and labels. It is rebuilt, not hand-edited, and follows the compiled-memory policy above. The tracker, `audience_labels.jsonl` and `audience_agents.json` win over it.
 
 ---
 

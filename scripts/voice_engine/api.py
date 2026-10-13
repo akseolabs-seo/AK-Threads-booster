@@ -257,7 +257,7 @@ def packet(tracker_path, brief, fmt=None, length=None, k=4, max_chars=6000, out_
     rules = RU.active(root)
     vecs = R._Vectors([p["text"] for p in model.posts]) if model.posts else None
     mind = MI.for_brief(root, brief or "", vecs, {p["id"]: i for i, p in enumerate(model.posts)}, R.cosine) if vecs else []
-    vocab = [v["term"] for v in (profile.get("distinct_vocab") or [])[:12]]
+    vocab = [v["term"] for v in (profile.get("distinct_vocab") or [])[:30]]
     return {
         "exemplars": exemplars, "card": card, "checklist": checklist,
         "never": voice["never"], "learned": voice["learned"], "notes": voice["notes"],

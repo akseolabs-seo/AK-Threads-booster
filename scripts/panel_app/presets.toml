@@ -7,7 +7,7 @@
 #   {model}   optional model; if absent from argv and the user picks a model, [model_flag, model] is appended.
 #
 # argv          = read-only / restricted run (analyze, predict, ideas, free)
-# argv_scripts  = variant for actions whose skill runs `python scripts/voice.py ...` (draft, today, voice, review)
+# argv_scripts  = variant for actions whose skill runs `python scripts/voice.py ...` (draft, today, voice, review, audience_build, voice_build)
 # sandbox       = what the CLI itself enforces:  "read-only" (OS/CLI sandbox)  |  "tools" (tool allow-list)
 #                 | "workspace" (can write inside the workspace)  | "none" (cannot be restricted)
 # verified      = true ONLY when the flags were confirmed from `<cli> --help` on this machine (2026-10-12)
@@ -47,8 +47,8 @@ argv = ["claude", "-p", "--input-format", "text", "--output-format", "text", "--
         "--permission-mode", "dontAsk", "--add-dir", "{repo}", "--tools", "Read,Glob,Grep"]
 argv_scripts = ["claude", "-p", "--input-format", "text", "--output-format", "text", "--no-session-persistence",
                 "--permission-mode", "dontAsk", "--add-dir", "{repo}", "--tools", "Read,Glob,Grep,Bash",
-                "--allowedTools", "Read,Glob,Grep,Bash(python *voice.py*),Bash(python *post_checks.py*)"]
-note = "Read-only tools (Read, Glob, Grep). Script actions may also run only voice.py / post_checks.py through Bash."
+                "--allowedTools", "Read,Glob,Grep,Bash(python *voice.py*),Bash(python *audience.py*),Bash(python *post_checks.py*)"]
+note = "Read-only tools (Read, Glob, Grep). Script actions may also run only voice.py / audience.py / post_checks.py through Bash."
 
 [[agent]]
 id = "codex"

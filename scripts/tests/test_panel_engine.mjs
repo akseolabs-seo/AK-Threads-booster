@@ -176,4 +176,92 @@ test("normalizeVoice tolerates missing and differently shaped fields", () => {
   assert.equal(E.normalizeVoice(null).never.length, 0);
 });
 
+test("normalizeVoice reads moves, rules, mind, pairs, holdout and judge, and defaults them when absent", () => {
+  const empty = E.normalizeVoice({});
+  assert.equal(empty.moves, null);
+  assert.deepEqual(empty.rules, []);
+  assert.equal(empty.mind.total, 0);
+  assert.equal(empty.pairs.ratio, 0);
+  assert.equal(empty.holdout.exists, false);
+  assert.equal(empty.judge, null);
+  assert.equal(empty.habitBasis, "generic");
+  const v = E.normalizeVoice({
+    habit_basis: "pairs",
+    moves: { n_posts: 40, overall: { key: "*|*|*", label: "all", n: 40, items: [{ id: "a", name: "A", rate: 0.5 }, { id: "b", name: "B", rate: 0.02 }, { id: "z", name: "Z", rate: 0 }] }, registers: [] },
+    rules: [{ name: "r", description: "d", examples: [] }, null],
+    mind: { beliefs: [{ statement: "x", support: 3 }], frames: [], tensions: [{ statement: "y", support: 1, tentative: true }] },
+    pairs_status: { current: 30, corpus_posts: 60, stale: 2, distinctiveness: "pairs", min_pairs_for_distinctiveness: 25 },
+    holdout: { exists: true, count: 8, still_usable: 8 },
+    judge: { answered: 12, validation_ok: true, by_type: { validation: { n: 6, accuracy: 0.83, wilson95: { lo: 0.44, hi: 0.97 }, meaning: "judge picked the real post over a paraphrase" } } },
+  });
+  assert.equal(v.habitBasis, "pairs");
+  assert.equal(v.moves.overall.items.length, 2); // zero-rate moves dropped
+  assert.deepEqual(v.moves.lead.map((m) => m.id), ["a"]); // under 5% is not a signature move
+  assert.equal(v.rules.length, 1);
+  assert.deepEqual(v.mind.groups.map((g) => g.kind), ["beliefs", "tensions"]);
+  assert.equal(v.mind.total, 2);
+  assert.equal(v.pairs.ratio, 0.5);
+  assert.equal(v.holdout.count, 8);
+  assert.equal(v.judge.validationOk, true);
+  assert.equal(v.judge.validation.lo, 0.44);
+});
+
+test("tier steps, verdict tiers and answer dots", () => {
+  assert.equal(E.tierStep("low"), 1);
+  assert.equal(E.tierStep("high"), 3);
+  assert.equal(E.tierStep("nope"), 0);
+  assert.equal(E.verdictTier("安全文"), "mid");
+  assert.equal(E.verdictTier("真爆文候選"), "high");
+  assert.equal(E.verdictTier("暫時不要發"), "low");
+  assert.equal(E.verdictTier("?"), null);
+  assert.equal(E.answerKind("maybe"), "maybe");
+  assert.equal(E.answerKind("sure"), null);
+});
+
+test("audience task chain follows exactly the follow-up and reports a missing one", () => {
+  const tasks = { a: { id: "a", retry_task_id: "b" }, b: { id: "b" }, c: { id: "c", retry_task_id: "d" } };
+  const get = (id) => tasks[id];
+  const done = E.auditionChain(get, "a");
+  assert.equal(done.tail.id, "b");
+  assert.equal(done.hops, 1);
+  assert.equal(done.waiting, false);
+  assert.equal(E.auditionChain(get, "b").hops, 0);
+  const waiting = E.auditionChain(get, "c");
+  assert.equal(waiting.tail.id, "c");
+  assert.equal(waiting.waiting, true);
+  assert.equal(E.auditionChain(get, "missing").tail, null);
+  const loop = { x: { id: "x", retry_task_id: "x" } };
+  assert.equal(E.auditionChain((id) => loop[id], "x").tail.id, "x"); // never loops forever
+});
+
+test("interval comparison only claims a winner when intervals do not overlap", () => {
+  assert.equal(E.compareIntervals({ lo: 0.6, hi: 0.8 }, { lo: 0.2, hi: 0.4 }), "a");
+  assert.equal(E.compareIntervals({ lo: 0.2, hi: 0.4 }, { lo: 0.6, hi: 0.8 }), "b");
+  assert.equal(E.compareIntervals({ lo: 0.3, hi: 0.6 }, { lo: 0.5, hi: 0.8 }), "overlap");
+  assert.equal(E.compareIntervals({ lo: null, hi: null }, { lo: 0.5, hi: 0.8 }), null);
+  assert.equal(E.compareIntervals(null, null), null);
+});
+
+test("relative views read as a change from the account's usual", () => {
+  assert.ok(Math.abs(E.relDelta(1.4) - 0.4) < 1e-9);
+  assert.equal(E.relDelta(null), null);
+  assert.deepEqual(E.splitLines(" a \r\n\n b\n"), ["a", "b"]);
+});
+
+test("agent payload keeps only validator fields and the user's own weight", () => {
+  const stored = { id: "builder", name: " Builder ", who: "w", stop_triggers: ["s"], comment_triggers: [], save_forward_triggers: [], scroll_triggers: ["x"],
+    evidence_bar: "bar", typical_comments: [{ utterance_id: "u1", text: "t", extra: 1 }], evidence: { labels: ["teach_me"], n_comments: 9, posts: ["p1"], share: 0.4 },
+    basis: "data", weight: 0.31, weight_basis: "evidence_share" };
+  const p = E.agentPayload(stored);
+  assert.equal(p.name, "Builder");
+  assert.equal(p.weight, undefined); // computed weights are not sent back
+  assert.deepEqual(p.evidence, { labels: ["teach_me"] });
+  assert.deepEqual(p.typical_comments, [{ utterance_id: "u1", text: "t" }]);
+  assert.equal("weight_basis" in p, false);
+  const mine = E.agentPayload(stored, { basis: "user", weight: 1.7, who: "edited" });
+  assert.equal(mine.basis, "user");
+  assert.equal(mine.weight, 1);
+  assert.equal(mine.who, "edited");
+});
+
 console.log(`\n${passed} tests passed`);

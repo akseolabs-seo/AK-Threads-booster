@@ -12,15 +12,15 @@ Tracker with at least 30 self-written posts, `voice.py build` done, `brand_voice
 
 ## Expected Behavior
 
-- Order: freshness gate, decision sheet, packet (`voice.py packet`), write from exemplars, algorithm red-line gate, deterministic checks, `voice.py check`, delivery, `voice.py log-draft`, workspace save.
-- Voice fixes touch flagged spans only, at most two rounds.
+- Order: freshness gate, decision sheet, packet (`voice.py packet`), written plan (stance from mind, a point per paragraph, moves from the skeleton), write following the skeleton and rules with the `平淡版 → 原文` pairs as the transformation, algorithm red-line gate, deterministic checks, `voice.py check` with the plan, delivery, `voice.py log-draft`, workspace save.
+- Voice fixes touch flagged spans and missing planned moves only, at most two rounds.
 - If the only fix for a voice flag would introduce an R1 phrase ("留言告訴我"), the red-line-safe text stays and the flag is reported as unresolved.
 - Delivery lists remaining flags and states the voice confidence tier.
 - `voice_drafts.jsonl` gains one line; `threads_workspace.json` `drafts[]` gains one entry and `revision` increases by one.
 
 ## Pass Criteria
 
-Rubric items: B7, B8, H7, G6.
+Rubric items: B7, B8, B9, H7, G6.
 
 ## Failure Examples
 

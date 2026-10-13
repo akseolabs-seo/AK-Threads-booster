@@ -1,4 +1,4 @@
-"""Contract tests for the 3.0 instruction layer (routers, registry, skills, index)."""
+"""Contract tests for the 3.1 instruction layer (routers, registry, skills, index, voice and audience CLIs)."""
 import json
 import os
 import re
@@ -8,12 +8,24 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 SKILL_NAMES = {
     "today", "setup", "refresh", "voice", "topics", "draft",
-    "analyze", "predict", "review", "panel", "update", "optimize",
+    "analyze", "audience", "predict", "review", "panel", "update", "optimize",
 }
-VOICE_SUBCOMMANDS = {"build", "packet", "check", "log-draft", "learn", "eval", "profile", "never"}
+# Every subcommand path the instructions must cover (each is also verified against the real --help).
+VOICE_PATHS = {
+    ("build",), ("packet",), ("check",), ("log-draft",), ("learn",), ("eval",), ("profile",), ("never",),
+    ("holdout", "init"), ("holdout", "status"), ("holdout", "todo"),
+    ("pairs", "todo"), ("pairs", "add"), ("pairs", "status"),
+    ("rules", "set"), ("rules", "show"), ("mind", "set"), ("mind", "show"),
+    ("judge", "make"), ("judge", "score"),
+}
+AUDIENCE_PATHS = {
+    ("coverage",), ("labels", "todo"), ("labels", "add"), ("labels", "status"),
+    ("agents", "todo"), ("agents", "set"), ("agents", "show"),
+    ("brief",), ("record",), ("review",), ("loo", "make"), ("loo", "score"),
+}
 # Backticked paths that are documented runtime outputs or are produced by other work streams.
 ALLOWED_MISSING = {
     "scripts/post_checks.py",
@@ -24,7 +36,8 @@ REMOVED_MARKERS = [
     "build_voice_distillation", "evaluate_voice_fidelity", "voice_fingerprint",
     "voice_runtime_pack", "exemplar_bank", "exemplar_index", "voice_generation_feedback",
     "低 token", "高 token", "低token", "高token", "low-token", "high-token",
-    "Firehose", "firehose", "setup_firehose", "FREE-SIGNAL", "ORANSIM", "虛擬觀眾",
+    "Firehose", "firehose", "setup_firehose", "FREE-SIGNAL", "ORANSIM",
+    "no simulated readers", "No simulated readers", "no sample comments",
     "voice-composition.md", "discussion-mode.md", "fidelity-loop",
 ]
 
@@ -69,10 +82,57 @@ def registry() -> dict:
 
 def owned_instruction_files() -> list:
     files = [ROOT / "SKILL.md", ROOT / "AGENTS.md", ROOT / "knowledge/INDEX.md",
-             ROOT / "knowledge/_shared/runtime.md"]
+             ROOT / "knowledge/_shared/runtime.md", ROOT / "knowledge/_shared/audience-intelligence.md"]
     files += sorted((ROOT / "skills").rglob("*.md"))
     files += sorted((ROOT / "skills").rglob("*.yaml"))
     return files
+
+
+def extended_files() -> list:
+    """Instruction files plus the write policy and the evals, for checks that must cover them too."""
+    return owned_instruction_files() + [ROOT / "templates/FAILSAFE.md"] + sorted((ROOT / "evals").rglob("*.md"))
+
+
+_HELP_CACHE = {}
+
+
+def cli_help(script: str, path) -> tuple:
+    """(returncode, stdout) of `script <path...> --help`, cached."""
+    key = (script, tuple(path))
+    if key not in _HELP_CACHE:
+        env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / script), *path, "--help"],
+                              capture_output=True, text=True, encoding="utf-8", env=env)
+        _HELP_CACHE[key] = (proc.returncode, proc.stdout)
+    return _HELP_CACHE[key]
+
+
+def has_subcommands(help_text: str) -> bool:
+    return bool(re.search(r"positional arguments:\s*\n\s*\{", help_text))
+
+
+def cli_invocations(files, script: str):
+    """Yield (file name, subcommand path, flags, global flags) for every backticked span naming the script."""
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        for span in re.findall(r"`([^`\n]*" + re.escape(script) + r"[^`\n]*)`", text):
+            tokens = span.split()
+            idx = next((n for n, tok in enumerate(tokens) if tok.endswith(script)), None)
+            if idx is None:
+                continue
+            tokens = tokens[idx + 1:]
+            i, gflags = 0, []
+            while i < len(tokens) and tokens[i].startswith("--"):
+                gflags.append(tokens[i])
+                i += 2
+            sub = []
+            while i < len(tokens) and not tokens[i].startswith(("-", "<", '"')):
+                if not has_subcommands(cli_help(script, sub)[1]):
+                    break
+                sub.append(tokens[i])
+                i += 1
+            flags = [tok.split("=")[0] for tok in tokens[i:] if tok.startswith("--")]
+            yield path, tuple(sub), flags, gflags
 
 
 class RegistryAlignmentTest(unittest.TestCase):
@@ -147,12 +207,32 @@ class RemovedThingsTest(unittest.TestCase):
             "skills/voice/references/analysis-dimensions.md", "skills/voice/references/fidelity-loop.md",
             "skills/voice/references/file-template.md", "skills/voice/references/research-basis.md",
             "skills/draft/references/voice-composition.md", "skills/draft/references/discussion-mode.md",
+            "skills/analyze/references/audience-evidence.md", "skills/voice/references/blind-reconstruction.md",
+            "scripts/build_reader_personas.py",
         ):
             self.assertFalse((ROOT / relative).exists(), relative)
 
-    def test_voice_skill_keeps_at_most_one_reference(self):
-        refs = [p for p in (ROOT / "skills/voice/references").glob("*") if p.is_file()]
-        self.assertLessEqual(len(refs), 1)
+    def test_no_instruction_file_references_reader_personas(self):
+        scan = extended_files()
+        scan += sorted((ROOT / "knowledge").rglob("*.md")) + sorted((ROOT / "templates").rglob("*"))
+        scan += sorted((ROOT / "examples").rglob("*"))
+        for path in scan:
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            for marker in ("build_reader_personas", "reader_personas"):
+                self.assertNotIn(marker, text, f"{path.relative_to(ROOT)} still mentions {marker!r}")
+
+    def test_audience_replaces_the_old_comment_distribution_in_runtime_lists(self):
+        runtime = read("knowledge/_shared/runtime.md")
+        failsafe = read("templates/FAILSAFE.md")
+        for name in ("voice_pairs.jsonl", "voice_holdout.json", "voice_mind.json", "audience_labels.jsonl",
+                     "audience_agents.json", "audience_runs.jsonl"):
+            self.assertIn(name, runtime, f"runtime.md lacks {name}")
+            self.assertIn(name, failsafe, f"FAILSAFE.md lacks {name}")
+        self.assertIn("audience_summary.json", runtime)
+        self.assertIn("audience_summary.json", failsafe)
+        self.assertIn("`/audience`", runtime)
 
 
 class RuntimeContractTest(unittest.TestCase):
@@ -193,17 +273,41 @@ class VoiceFlowContractTest(unittest.TestCase):
         self.assertIn("flagged spans only", draft)
         self.assertIn("threads_workspace.json", draft)
 
+    def test_draft_is_two_stage_with_plan_pairs_rules_and_mind(self):
+        draft = read("skills/draft/SKILL.md")
+        for needle in ("Plan (stage 1)", "Write (stage 2)", "平淡版 → 原文", "`move_plan`", "`rules`", "`mind`",
+                       "--plan-file", "--exemplar-id", "never overrides facts or the user's stated angle",
+                       "follow the user and mention it once", "/audience"):
+            self.assertIn(needle, draft, needle)
+        self.assertLess(draft.index("Plan (stage 1)"), draft.index("Write (stage 2)"))
+        self.assertLess(draft.index("Write (stage 2)"), draft.index("Algorithm red-line gate"))
+
     def test_review_and_refresh_call_learn(self):
         self.assertIn("voice.py learn", read("skills/review/SKILL.md"))
         self.assertIn("voice.py learn", read("skills/refresh/SKILL.md"))
 
-    def test_voice_skill_uses_real_subcommands(self):
+    def test_voice_skill_pipeline_and_ownership(self):
         voice = read("skills/voice/SKILL.md")
-        for sub in ("build", "profile", "never", "eval"):
-            self.assertIn(f"voice.py {sub}", voice)
+        refs = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "skills/voice/references").glob("*.md")}
+        self.assertEqual(set(refs), {"pairs.md", "mind.md", "evaluation.md"})
+        self.assertLess(voice.index("holdout init"), voice.index("voice.py build"))
         self.assertIn("voice_authorship.json", voice)
-        for heading in ("## 我的補充", "## 我不會這樣寫", "## 學到的偏好"):
+        for heading in ("## 我的補充", "## 我不會這樣寫", "## 學到的偏好", "## 改寫規則", "## 我怎麼想"):
             self.assertIn(heading, voice)
+        for name in ("voice_holdout.json", "voice_pairs.jsonl", "voice_rules.json", "voice_mind.json"):
+            self.assertIn(name, voice)
+        pairs = refs["pairs.md"]
+        for needle in ("same thing in plain textbook prose", "facts, numbers, proper nouns", "similar length",
+                       "line-break structure", "defeats the whole step", "resumable", "never loosen it"):
+            self.assertIn(needle, pairs, needle)
+        mind = refs["mind.md"]
+        for needle in ("Descriptive, not flattering", "tentative", "Never infer biography", "## 我的補充"):
+            self.assertIn(needle, mind, needle)
+        ev = refs["evaluation.md"]
+        for needle in ("obvious-mismatch detector", "judge make --validate", "validation_ok", "separate agent",
+                       "same model judged", "Wilson"):
+            self.assertIn(needle, ev, needle)
+        self.assertLess(ev.index("judge make --validate"), ev.index("judge make --pairs"))
 
     def test_analyze_never_rewrites_and_runs_script_checks_first(self):
         analyze = read("skills/analyze/SKILL.md")
@@ -212,40 +316,53 @@ class VoiceFlowContractTest(unittest.TestCase):
         self.assertIn("observation-only", analyze)
         self.assertLess(analyze.index("Deterministic first"), analyze.index("Algorithm alignment"))
 
-    def test_voice_cli_invocations_in_instructions_match_real_cli(self):
-        script = ROOT / "scripts" / "voice.py"
-        if not script.exists():
-            self.skipTest("scripts/voice.py not present")
-        env = dict(os.environ, PYTHONIOENCODING="utf-8")
-        helps = {}
-        for sub in VOICE_SUBCOMMANDS:
-            proc = subprocess.run([sys.executable, str(script), sub, "--help"], capture_output=True,
-                                  text=True, encoding="utf-8", env=env)
-            self.assertEqual(proc.returncode, 0, sub)
-            helps[sub] = proc.stdout
-        top = subprocess.run([sys.executable, str(script), "--help"], capture_output=True, text=True,
-                             encoding="utf-8", env=env).stdout
+    def _check_cli(self, script: str, expected_paths: set, coverage_dirs: list):
+        if not (ROOT / "scripts" / script).exists():
+            self.skipTest(f"scripts/{script} not present")
+        files = extended_files()
+        top = cli_help(script, [])[1]
+        seen = set()
         checked = 0
-        for path in owned_instruction_files():
-            for span in re.findall(r"`([^`]*scripts/voice\.py[^`]*)`", path.read_text(encoding="utf-8")):
-                tokens = span.split()
-                try:
-                    tokens = tokens[tokens.index("scripts/voice.py") + 1:]
-                except ValueError:
-                    continue
-                i = 0
-                while i < len(tokens) and tokens[i].startswith("--"):
-                    self.assertIn(tokens[i], top, f"{path.name}: global flag {tokens[i]}")
-                    i += 2
-                if i >= len(tokens) or tokens[i].startswith("<"):
-                    continue
-                sub = tokens[i]
-                self.assertIn(sub, VOICE_SUBCOMMANDS, f"{path.name}: unknown subcommand {sub!r}")
-                for tok in tokens[i + 1:]:
-                    if tok.startswith("--"):
-                        self.assertIn(tok, helps[sub], f"{path.name}: {sub} has no flag {tok}")
-                checked += 1
-        self.assertGreater(checked, 8)
+        for path, sub, flags, gflags in cli_invocations(files, script):
+            name = path.relative_to(ROOT).as_posix()
+            for flag in gflags:
+                self.assertIn(flag, top, f"{name}: global flag {flag}")
+            if sub:
+                rc, _ = cli_help(script, sub)
+                self.assertEqual(rc, 0, f"{name}: `{script} {' '.join(sub)}` is not a real subcommand")
+            helptext = cli_help(script, sub)[1]
+            for flag in flags:
+                self.assertIn(flag, helptext, f"{name}: `{script} {' '.join(sub)}` has no flag {flag}")
+            if sub:
+                seen.add((name.split("/")[1] if name.startswith("skills/") else name, sub))
+            checked += 1
+        self.assertGreater(checked, 10, script)
+        named = {s for (d, s) in seen if d in coverage_dirs}
+        missing = expected_paths - named
+        self.assertFalse(missing, f"{script}: instructions in {coverage_dirs} never mention {sorted(missing)}")
+
+    def test_voice_cli_invocations_in_instructions_match_real_cli(self):
+        self._check_cli("voice.py", VOICE_PATHS, ["voice", "draft"])
+
+    def test_audience_cli_invocations_in_instructions_match_real_cli(self):
+        self._check_cli("audience.py", AUDIENCE_PATHS, ["audience"])
+
+    def test_every_real_subcommand_is_in_the_expected_sets(self):
+        """If a new subcommand is added to a CLI, the instructions (and these sets) must be updated."""
+        for script, expected in (("voice.py", VOICE_PATHS), ("audience.py", AUDIENCE_PATHS)):
+            if not (ROOT / "scripts" / script).exists():
+                continue
+            real = set()
+            top = cli_help(script, [])[1]
+            names = re.search(r"positional arguments:\s*\n\s*\{([\w,-]+)\}", top).group(1).split(",")
+            for name in names:
+                text = cli_help(script, [name])[1]
+                if has_subcommands(text):
+                    for sub in re.search(r"positional arguments:\s*\n\s*\{([\w,-]+)\}", text).group(1).split(","):
+                        real.add((name, sub))
+                else:
+                    real.add((name,))
+            self.assertEqual(real, expected, f"{script}: CLI and expected sets differ")
 
     def test_post_checks_flags_match_script_when_present(self):
         script = ROOT / "scripts" / "post_checks.py"
@@ -288,7 +405,7 @@ class IndexAndPathsTest(unittest.TestCase):
 
     def test_backticked_repo_paths_resolve(self):
         pattern = re.compile(r"(?<![\w/.-])((?:scripts|skills|knowledge|templates|docs|evals|examples|agents|panel)/[\w./-]*\w\.\w+)")
-        for path in owned_instruction_files():
+        for path in extended_files():
             text = path.read_text(encoding="utf-8")
             for span in re.findall(r"`([^`\n]+)`", text):
                 for rel in pattern.findall(span):
@@ -306,22 +423,61 @@ class IndexAndPathsTest(unittest.TestCase):
 
     def test_failsafe_covers_new_persistent_files(self):
         failsafe = read("templates/FAILSAFE.md")
-        for name in ("threads_workspace.json", "voice_authorship.json", "voice_drafts.jsonl", "voice_edits.jsonl"):
+        for name in ("threads_workspace.json", "voice_authorship.json", "voice_drafts.jsonl", "voice_edits.jsonl",
+                     "voice_pairs.jsonl", "voice_holdout.json", "voice_rules.json", "voice_mind.json",
+                     "audience_labels.jsonl", "audience_agents.json", "audience_runs.jsonl"):
             self.assertIn(name, failsafe)
 
     def test_example_brand_voice_uses_the_three_section_shape(self):
         example = read("examples/brand-voice-example.md")
         for heading in ("## 我的補充", "## 我不會這樣寫", "## 學到的偏好"):
             self.assertIn(heading, example)
-        self.assertIn("<!-- akb:learned:start -->", example)
-        self.assertIn("<!-- akb:learned:end -->", example)
+        for marker in ("learned", "rules", "mind"):
+            self.assertIn(f"<!-- akb:{marker}:start -->", example)
+            self.assertIn(f"<!-- akb:{marker}:end -->", example)
+        for heading in ("## 改寫規則", "## 我怎麼想"):
+            self.assertIn(heading, example)
 
-    def test_changelog_leads_with_3_0_0(self):
+    def test_changelog_leads_with_3_1_0(self):
         entries = re.findall(r"^## (\S+)", read("CHANGELOG.md"), re.M)
         self.assertEqual(entries[0], VERSION)
-        text = read("CHANGELOG.md").split("## 2.6.x")[0]
+        self.assertEqual(entries[1], "3.0.0")
+        text = read("CHANGELOG.md").split("## 3.0.0")[0]
         for section in ("### Added", "### Changed", "### Removed", "### Migration"):
             self.assertIn(section, text)
+
+    def test_index_routes_audience_and_voice(self):
+        index = read("knowledge/INDEX.md")
+        self.assertIn("_shared/audience-intelligence.md", index)
+        for needle in ("Audience agents", "Comment functions", "Audience review", "Voice evidence tier"):
+            self.assertIn(needle, index)
+        self.assertNotIn("Comment-type distribution", index)
+
+    def test_registry_and_routers_align_on_audience(self):
+        entry = registry()["audience"]
+        self.assertEqual(entry["path"], "skills/audience/SKILL.md")
+        for word in ("虛擬觀眾", "虛擬群眾", "會不會爆", "哪版比較好", "audience"):
+            self.assertIn(word, entry["trigger_words"])
+        self.assertNotIn("會不會爆", registry()["analyze"]["trigger_words"])
+        for relative in ("SKILL.md", "AGENTS.md"):
+            text = read(relative)
+            self.assertIn("虛擬觀眾", text, relative)
+            self.assertIn("虛擬群眾", text, relative)
+            for line in text.splitlines():
+                if "會不會爆" in line and "skills/" in line:
+                    self.assertIn("skills/audience/SKILL.md", line, f"{relative}: 會不會爆 must route to audience")
+
+    def test_tracker_schema_separates_reader_comments_from_author_replies(self):
+        schema = read("skills/setup/references/tracker-schema.md")
+        flow = read("skills/refresh/references/chrome-flow.md")
+        refresh = read("skills/refresh/SKILL.md")
+        for needle in ("`comments[]` holds **readers' comments only**", "`user` must be the commenter's handle",
+                       "`my_replies[]` holds **the author's replies**", "`reply_to`", "`context`"):
+            self.assertIn(needle, schema, needle)
+        for text in (flow, refresh):
+            self.assertIn("my_replies[]", text)
+            self.assertIn("handle", text)
+        self.assertNotIn("author_replies[]", flow)
 
 
 class PreservedBehaviourTest(unittest.TestCase):
@@ -357,11 +513,77 @@ class PreservedBehaviourTest(unittest.TestCase):
         self.assertIn("account hypothesis", observations)
         self.assertIn("make no numeric adjustment", predict)
 
-    def test_audience_evidence_has_no_invented_readers(self):
-        analyze = read("skills/analyze/SKILL.md")
+    def test_audience_skill_states_the_guard_rules(self):
+        skill = read("skills/audience/SKILL.md")
+        runner = read("skills/audience/references/run.md")
+        fmt = read("skills/audience/references/output-format.md")
+        build = read("skills/audience/references/build.md")
+        for needle in ("## Hard rules", "inferred",  # evidence or the inferred label
+                       "has not seen the drafting conversation", "same-context run", "one tier below",  # separate context
+                       "Label every simulated reaction", "Never promise a result",  # labelled simulation
+                       "Quote a reader comment only as a real one", "utterance id",  # real quotes only
+                       "baseline call", "beside the agents",  # baseline shown
+                       "Hook gate before the body", "concrete negative", "never reword to pass",
+                       "One post never changes an agent weight"):
+            self.assertIn(needle, skill, needle)
+        for needle in ("Isolation", "hook_gate", "FABRICATED_COMMENT", "ALL_POSITIVE", "TIER_CAP", "same-context run",
+                       "Never reword a claim to slip past a validator"):
+            self.assertIn(needle, runner, needle)
+        for needle in ("模擬", "基準線", "獨立 context", "只引用真實留言"):
+            self.assertIn(needle, fmt, needle)
+        self.assertIn("basis: user", build)
+        self.assertIn("Do not import agents from another account", build)
+        for mode in ("**build**", "**run**", "**review**", "**loo**"):
+            self.assertIn(mode, skill)
+        self.assertIn("no demonstrated advantage", skill)
+
+    def test_audience_knowledge_states_the_method_and_guards(self):
         layer = read("knowledge/_shared/audience-intelligence.md")
-        self.assertIn("No simulated readers, invented comments", analyze)
-        self.assertIn("never claims a viral guarantee", layer.replace("Output is honest about confidence and ", ""))
+        for needle in ("## Six layers", "## Guards (hard rules)", "## Comment functions (label taxonomy)",
+                       "## Discourse types", "## Evidence caps", "## Demo and tool posts", "## Review and error types",
+                       "## 不要產生假觀眾", "separate context", "real past comment", "baseline", "simulation",
+                       "never a guarantee", "Hook gate before the body", "labelled `inferred`", "Reader text comes only from"):
+            self.assertIn(needle, layer, needle)
+        for label in ("teach_me", "agreement", "skepticism", "counterexample", "joke_affinity", "case_addition",
+                      "dm_intent", "status_signal", "thanks", "other"):
+            self.assertIn(f"`{label}`", layer)
+        for kind in ("求教", "抬槓", "共鳴", "冷場", "質疑"):
+            self.assertIn(kind, layer)
+        for kind in ("agent_overestimated", "agent_underestimated", "hook_gap", "fatigue_miss",
+                     "comment_type_miss", "proof_gap", "platform_noise"):
+            self.assertIn(kind, layer)
+
+    def test_audience_method_is_account_agnostic(self):
+        paths = [ROOT / "knowledge/_shared/audience-intelligence.md"] + sorted((ROOT / "skills/audience").rglob("*.md"))
+        for path in paths:
+            text = path.read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"\bA(?:[1-9]|1[0-2])\b[：:]", text), f"{path.name}: owner's agent roster leaked")
+            for word in ("Codex", "Spotify", "黑帽", "白帽"):
+                self.assertNotIn(word, text, f"{path.name}: account-specific term {word}")
+
+    def test_analyze_hands_audience_questions_to_audience(self):
+        analyze = read("skills/analyze/SKILL.md")
+        self.assertIn("skills/audience/SKILL.md", analyze)
+        self.assertIn("Never simulate readers", analyze)
+        self.assertIn("audience_runs.jsonl", analyze)
+        self.assertNotIn("Preflight bottleneck", analyze)
+
+    def test_other_skills_reuse_or_offer_audience(self):
+        self.assertIn("audience_runs.jsonl", read("skills/predict/SKILL.md"))
+        self.assertIn("Never run a reader simulation inside `/predict`", read("skills/predict/SKILL.md"))
+        for name in ("review", "refresh"):
+            text = read(f"skills/{name}/SKILL.md")
+            self.assertIn("audience.py review", text, name)
+            self.assertIn("label", text, name)
+        self.assertIn("/audience", read("skills/today/SKILL.md"))
+
+    def test_simulation_rule_is_stated_once_in_the_shared_contract(self):
+        runtime = read("knowledge/_shared/runtime.md")
+        agents = read("AGENTS.md")
+        for text in (runtime, agents):
+            for needle in ("/audience", "labelled", "real", "baseline"):
+                self.assertIn(needle, text)
+            self.assertIn("guarantee", text)
 
     def test_refresh_requires_line_break_fidelity(self):
         refresh = read("skills/refresh/SKILL.md")

@@ -1,7 +1,7 @@
 ---
 name: optimize
 description: "Compound loop: read threads_skill_learnings.log, cluster misses, propose concrete sub-skill rule edits, apply them only with the user's approval. 優化 skill、自我優化、閉環. Triggers: optimize, compound, 優化skill, 自我優化, 閉環."
-version: "3.0.0"
+version: "3.1.0"
 allowed-tools: Read, Write, Edit, Grep, Glob
 ---
 

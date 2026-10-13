@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Post-publish loop: collect actual metrics, compare with the prediction, update the tracker carefully, learn from the user's edits and from deviations. 復盤、發布後回顧、預測對照實際. Triggers: review, post-publish, actual, 回顧, 復盤, 發布後."
-version: "3.0.0"
+version: "3.1.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -26,6 +26,7 @@ Read `knowledge/_shared/runtime.md` first. Via `knowledge/INDEX.md` load `_share
 5. **Style guide.** Update `style_guide.md` only for a meaningful new data point (scope in the reference). One post extends a trend; it does not overturn one.
 6. **Concept library.** Add new concepts or analogies with explanation depth and reuse/overuse note.
 6.4. **Rebuild and learn.** `python scripts/build_compiled_memory.py --tracker ./threads_daily_tracker.json` (on failure keep the review updates, report the cache as stale). Then pair drafts with what was published: `python scripts/voice.py learn`. If the user supplies the final text of a draft that is not in the tracker yet, use `python scripts/voice.py learn --draft-file <draft> --final-file <published>`. Report the count of new edits and the one-line learned preferences it prints. If the script is unavailable, say the voice model did not learn this round.
+6.45. **Audience loop.** If `audience_runs.jsonl` exists, run `python scripts/audience.py review --json` and report, per scored run, the verdict tier against the actual tercile with the baseline call beside it, the discourse hit, and the error type (`agent_overestimated`, `agent_underestimated`, `hook_gap`, `fatigue_miss`, or none). Then offer to label the new reader comments (`/audience` mode build, `labels todo` / `labels add`); weights change only if the user reruns `agents set`. One post never rewrites a weight. If no runs exist, skip silently.
 6.5/6.6. **Log hygiene.** Freshness-log and refresh-log checks per `references/log-hygiene.md`; advisory, never blocking.
 7. **Output.** Post-Publish Feedback Report per `references/output-format.md`; omit subsections whose data does not exist.
 8. **Skill-level learning (opt-in).** Only when the user explicitly confirms a skill-level miss this session, with a verbatim `user_signal`: follow `references/skill-learning-capture.md` and `knowledge/_shared/compound-log-format.md`. Never auto-patch sub-skills. At 10 or more entries point to `/optimize`.

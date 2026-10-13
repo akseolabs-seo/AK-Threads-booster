@@ -28,6 +28,8 @@ python scripts/update_snapshots.py \
 
 Token comes from `THREADS_API_TOKEN` unless the user passed `--token` explicitly.
 
+Replies from the API carry the commenter's `username` as `user`; the author's own replies show the account's handle and are excluded from audience analysis. Reader handle and text are captured with `--update-comments`.
+
 After a successful API refresh, regenerate companion files:
 
 ```bash

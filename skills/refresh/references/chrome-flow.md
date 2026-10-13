@@ -78,11 +78,11 @@ If a metric token cannot be parsed, preserve the last-known tracker value instea
 For each post that is new or whose reply count changed:
 
 1. Open the permalink in a new tab.
-2. Extract replies.
-3. If a reply author matches the logged-in handle, append it to `author_replies[]` and set `my_replies = true`.
+2. For every reply, read the author's handle and the text (`innerText`, line breaks kept). Reader replies (handle different from the logged-in handle) go to `comments[]` as `{user: "<handle>", text, created_at, likes}`. Never store a reader reply without its handle.
+3. If a reply author matches the logged-in handle, it is the author's own reply: do **not** put it in `comments[]`. Append `{reply_to: "<handle of the comment it answers>", context: "<that comment's text>", my_reply: "<the author's text>", time}` to `my_replies[]`. Shapes: `skills/setup/references/tracker-schema.md`.
 4. Close the tab.
 
-Skip reply scraping when the reply count has not changed since the last refresh.
+Skip reply scraping when the reply count has not changed since the last refresh. Report in the summary how many reader comments (with handle) and how many author replies were captured, and any comment skipped for lacking a handle.
 
 ## Step 5.5: Sweep Expired Prediction Placeholders
 
@@ -99,7 +99,7 @@ If a pending placeholder matches a newly scraped post, merge the prediction snap
 
 1. Existing post, same metrics → leave unchanged.
 2. Existing post, new metrics → update metrics and append a new snapshot.
-3. Existing post, new replies → append replies, do not delete old ones.
+3. Existing post, new replies → append reader comments to `comments[]` and the author's replies to `my_replies[]`, do not delete old ones.
    - Text repair: if the stored `text` has no line breaks, the scraped `text` has them, and the two are equal after collapsing all whitespace, replace the stored text with the scraped one (it only restores line breaks). Count these in the report as `text_repaired`. Never replace stored text with a scraped version that is shorter or differs in words.
 4. New post → insert with the current tracker skeleton.
 5. Existing `prediction_snapshot` → keep untouched.

@@ -1,7 +1,7 @@
 ---
 name: panel
 description: "Launch the local AK-Threads-Booster panel: today, writing, ideas, library, insights, voice, settings. 開啟本機面板、儀表板、資料座艙. Triggers: panel, dashboard, data cockpit, 面板, 儀表板."
-version: "3.0.0"
+version: "3.1.0"
 allowed-tools: Read, Glob, Bash
 ---
 
@@ -13,7 +13,7 @@ Scope: open or prepare the panel when the user asks for a dashboard, visual pane
 
 ## What the panel offers
 
-Seven views: 今天 (next planned slot, yesterday against the personal baseline, data freshness, one suggested action), 寫作 (composer with live checks, exemplar peek, thread splitter, copy, save draft, "I posted this"), 靈感 (idea inbox), 內容庫 (searchable history with per-post detail), 洞察 (baseline trend, topic / format / time-slot rankings, personal best time with sample size), 聲音 (voice card, never-list, learned preferences, recent edits, checker result), 設定 (agents, data source and sync, language, theme, rebuild).
+Eight views: 今天 (next planned slot, yesterday against the personal baseline, data freshness, one suggested action), 寫作 (composer with live checks, exemplar peek, thread splitter, copy, save draft, "I posted this"), 靈感 (idea inbox), 內容庫 (searchable history with per-post detail), 洞察 (baseline trend, topic / format / time-slot rankings, personal best time with sample size), 群眾 (audience roster built from real reader comments, a labelled simulated read of a draft shown next to the history baseline, run history and measured accuracy), 聲音 (signature moves, wording, rewrite rules, the cognitive layer, pair coverage, never-list, learned preferences, holdout test result), 設定 (agents, data source and sync, language, theme, rebuild).
 
 It can run any locally installed agent CLI (Claude, Codex, Pi, Grok, Gemini or a user-defined command) for the same actions the chat skills perform. Agent presets whose flags are unconfirmed show as unverified. It binds to loopback only and never posts to Threads on the user's behalf: it plans a queue and copies text; the user posts. Demo data is labelled and never shown as the user's own.
 

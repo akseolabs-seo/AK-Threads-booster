@@ -2,6 +2,39 @@
 
 What changed in AK體, in plain language.
 
+## 3.1.0 — 2026-10-13 — 聲音 2.0 與回歸的虛擬群眾
+
+三件事：讓草稿保留你的結構與想法、把虛擬觀眾以可驗證的方式帶回來、修正讀者留言與自己回覆混在一起的問題。引擎（`scripts/voice_engine/`、`scripts/audience_engine/`）已先行提交；這一版是指令層、知識契約與文件。
+
+### Added
+
+- **聲音 2.0**：`/voice` 變成一條由 agent 執行、每一步由腳本驗證的流程：留存貼文（`holdout init`）、中性改寫配對（`pairs todo` / `pairs add`）、改寫規則（`rules set`，最多約 12 條，每條 2 到 3 段逐字的「平淡 → 原文」引文）、「我怎麼想」（`mind set`：信念、判斷框架、並存的立場、不會說的話、常反駁的對象，附貼文編號與逐字引文）、聲音摘要（結構動作與基礎比例、以配對為基礎的用字差異、改寫規則、語料清理、配對覆蓋率）。盲測評審：`judge make --validate` 先驗證評審，再用留存貼文比較草稿，`judge score` 給出正確率與 Wilson 信賴區間。
+- **兩段式起草**：`/draft` 先寫計畫（立場來自「我怎麼想」、每段重點、取自骨架範例的結構動作），再照骨架與改寫規則寫，以「平淡版 → 原文」為模仿對象；`voice.py check` 帶計畫檢查，只修被標出的片段與缺少的計畫動作。
+- **`/audience`（虛擬群眾）**：建立（`coverage`、`labels todo/add`、`agents todo/set`）、執行（`brief`、六層、`record`）、發文後對照（`review`）、留一法回測（`loo make/score`）。讀者角色由真實讀者留言歸納；強制先看開頭、每位讀者必須有具體負面、腳本依證據設上限、基準線永遠並列。方法文件 `knowledge/_shared/audience-intelligence.md` 重寫為這套方法。
+- 新使用者檔案：`voice_holdout.json`、`voice_pairs.jsonl`、`voice_rules.json`、`voice_mind.json`、`audience_labels.jsonl`、`audience_agents.json`、`audience_runs.jsonl`；快取 `compiled/audience_summary.json`。
+- `/refresh` 記錄每則讀者留言的帳號與內容；`/review` 與 `/refresh` 在有儲存的執行時跑 `audience.py review`，並提議標記新的讀者留言；`/today` 可對選定草稿提議跑 `/audience`。
+- 評量：`evals/rubric.md` 新增 B9、H11 到 H14、I1 到 I11，新增三個 fixture。
+
+### Changed
+
+- `/analyze` 保留紅線、確定性檢查與診斷；「會不會爆／哪版比較好／虛擬觀眾／虛擬群眾」交給 `/audience`，已有該文字的儲存執行就直接引用。`/predict` 與 `/review` 重用儲存的執行，不重新模擬。
+- 所有「不可模擬讀者、不可有範例留言」的條文改為：模擬只能透過 `/audience`，一律標示為模擬，以真實讀者留言為依據，引用的留言必須是真實的，絕不是保證，基準線永遠並列。
+- 追蹤檔結構說明：`comments[].user` 必須是留言者帳號；作者自己的回覆放 `my_replies[]`（`reply_to` 加 `context`）。遷移說明保留 `my_replies` 陣列，不再轉成布林旗標。
+- 技能、路由器、registry 版本升到 3.1.0；`scripts/tests/test_skill_contracts.py` 改為驗證所有 `voice.py` 與 `audience.py` 子命令與旗標確實存在，並檢查虛擬群眾的防護條款。
+
+### Removed
+
+- `scripts/build_reader_personas.py` 與 `compiled/reader_personas.*` 的所有引用（由虛擬群眾引擎取代）。
+- `skills/analyze/references/audience-evidence.md`（由 `/audience` 取代）、`skills/voice/references/blind-reconstruction.md`（由留存貼文與盲測評審取代）。
+
+### Migration
+
+- 既有聲音模型重新跑 `/voice`：先 `holdout init`，再寫中性改寫；留存貼文會移出語料，篇數會減少。
+- 若 `comments[]` 把你自己的回覆存成沒有帳號的留言，虛擬群眾會排除並回報數量；跑一次 `/refresh` 讓讀者留言帶帳號。
+- 這一版的數字都要在你自己的資料上量；引擎本身是模擬與驗證工具，不保證草稿像你或貼文會爆。
+
+---
+
 ## 3.0.0 — 2026-10-12 — 技能層重寫、聲音模型換新、本機面板
 
 知識庫內容（演算法、專利、心理學、AI 味檢測、紅線、卡片、資料可信度）原樣保留；變的是技能怎麼呼叫它們，以及聲音怎麼學。

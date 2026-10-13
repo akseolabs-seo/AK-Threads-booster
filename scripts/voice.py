@@ -196,7 +196,16 @@ def cmd_mind(a, tracker, kw):
 
 def cmd_judge(a, tracker, kw):
     if a.action == "score":
-        _dump(api.judge_score(_load_json_file(a.key), _load_json_file(a.answers)))
+        out = api.judge_score(_load_json_file(a.key), _load_json_file(a.answers))
+        # Keep the latest result beside the user's data so the panel can show it.
+        try:
+            from voice_engine import _io
+            from datetime import datetime, timezone
+            _io.atomic_write_json(_root(tracker, kw) / "voice_judge.json",
+                                  dict(out, scored_at=datetime.now(timezone.utc).isoformat(timespec="seconds")), backup=False)
+        except Exception as exc:  # the score itself must still be printed
+            print(f"note: could not store voice_judge.json ({exc})", file=sys.stderr)
+        _dump(out)
         return 0
     out = api.judge_make(tracker, _load_json_file(a.pairs), a.out, k=a.k, seed=a.seed, validate=a.validate, **kw)
     _dump(out)

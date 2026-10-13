@@ -63,7 +63,7 @@ def draft_features(text: str) -> Dict[str, Any]:
         "paragraphs": len([p for p in re.split(r"\n\s*\n", t) if p.strip()]),
         "format_guess": U.draft_format(t),
         "has_link": bool(LINK_RE.search(t)),
-        "numbers": len(re.findall(r"\d+(?:[.,]\d+)?", t)),
+        "numbers": count_numbers(t),
         "has_list": len(LIST_LINE_RE.findall(t)) >= 2,
         "media_hint": bool(MEDIA_RE.search(t)),
         "has_question": bool(re.search(r"[？?]", t)),
@@ -71,9 +71,22 @@ def draft_features(text: str) -> Dict[str, Any]:
     }
 
 
+# A quantity written in digits or in CJK numerals followed by a measure word ("三件事", "八成",
+# "兩小時").  A bare 一 is skipped: it is usually an article, not a count.
+NUMBER_RE = re.compile(
+    r"\d+(?:[.,]\d+)?"
+    r"|[二兩三四五六七八九十百千萬億幾半][一二兩三四五六七八九十百千萬億]*"
+    r"(?:個|件|種|次|年|月|天|週|周|小時|分鐘|秒|成|倍|％|%|萬|億|篇|步|招|點|名|人|位|塊|元|組|項|類|層|張|支|本|家|間)"
+)
+
+
+def count_numbers(text: str) -> int:
+    return len(NUMBER_RE.findall(text or ""))
+
+
 def _hook_concrete(text: str) -> bool:
     hook = hook_extract(text)["hook_text"]
-    return bool(re.search(r"\d|[？?]|[「『“\"]", hook))
+    return bool(NUMBER_RE.search(hook) or re.search(r"[？?]|[「『“\"]", hook))
 
 
 def _depth_ok(text: str) -> bool:

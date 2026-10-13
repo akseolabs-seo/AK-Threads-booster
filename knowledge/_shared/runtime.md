@@ -2,7 +2,7 @@
 
 The single runtime contract. Every sub-skill reads this file first and nothing else before it. Maintenance rationale lives in `docs/MAINTENANCE.md`.
 
-Version: 3.0.0
+Version: 3.1.0
 
 ## Operating principles
 
@@ -10,7 +10,7 @@ Version: 3.0.0
 2. The user's tracker and explicit corrections outrank generic benchmarks. Name any substitution.
 3. Lead with the decision, the main upside, or the confirmed red line.
 4. Data confidence (`knowledge/data-confidence.md`) sets claim strength. One post never overturns a stable pattern.
-5. Never invent evidence: no sample comments, no simulated readers, no viral guarantee, no causal lift.
+5. Never invent evidence: no viral guarantee, no causal lift. Reader simulation exists only through `/audience`, always labelled as simulation, grounded in real reader comments, never presenting an invented comment as a real one, with the deterministic baseline shown beside it.
 6. `/analyze` preserves the submitted text. `brand_voice.md` drives composition only in `/draft`; every other skill treats it as observation-only.
 7. Mirror the user's language. In Chinese output avoid unnecessary English and internal IDs (explain `S2`, `R5` in words).
 8. The tracker is the source of truth. `compiled/` is a cache and never overrides it.
@@ -33,7 +33,7 @@ Glob relative to the plugin root (`**/skills/<name>/SKILL.md`, `**/knowledge/...
 3. `knowledge/data-confidence.md` only before a history-backed claim.
 4. Minimum user data: `threads_daily_tracker.json` plus the compiled files the skill names. Missing files degrade per the skill; never invent.
 
-Special files, load only on their trigger: `knowledge/_shared/red-lines.md` (any algorithm scan), `recommender-decision-layer.md` (deep or ambiguous stage), `next-move-engine.md` (choosing the next post), `audience-intelligence.md` (pre-publish audience question), `compound-log-format.md` (`/review`, `/optimize`), `operator-observations.md` (monthly sync), `chrome-selectors.md` (`/refresh`).
+Special files, load only on their trigger: `knowledge/_shared/red-lines.md` (any algorithm scan), `recommender-decision-layer.md` (deep or ambiguous stage), `next-move-engine.md` (choosing the next post), `audience-intelligence.md` (audience work), `compound-log-format.md` (`/review`, `/optimize`), `operator-observations.md` (monthly sync), `chrome-selectors.md` (`/refresh`).
 
 ## Working directory files
 
@@ -41,10 +41,12 @@ User-owned, in the working directory (not the plugin root):
 
 - `threads_daily_tracker.json` (canonical), `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_authorship.json`
 - `threads_workspace.json` shared with the panel: `{revision, ideas:[], drafts:[], queue:[]}`; template in `templates/workspace-template.json`
+- voice (written by `/voice`; neutral pairs and mind are expensive language output, so they are user data, not cache): `voice_holdout.json`, `voice_pairs.jsonl`, `voice_rules.json`, `voice_mind.json`
+- audience (written by `/audience`): `audience_labels.jsonl`, `audience_agents.json` (user-editable agents), `audience_runs.jsonl`
 - logs: `threads_freshness.log`, `threads_refresh.log`, `threads_skill_learnings.log`, `voice_drafts.jsonl`, `voice_edits.jsonl`
 - optional: `threads_booster_config.json`, companion archives (`posts_by_date.md`, `posts_by_topic.md`, `comments.md`, or their Chinese-named equivalents)
 
-Compiled cache under `compiled/`: `account_wiki.md`, `account_state.md`, `personal_signal_memory.md`, `next_move_queue.md`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window.md`, `reader_personas.md/.json`, `signal_weight_overrides.md/.json`, and `voice/` (corpus, profile, manifest, written by `scripts/voice.py build`).
+Compiled cache under `compiled/`: `account_wiki.md`, `account_state.md`, `personal_signal_memory.md`, `next_move_queue.md`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window.md`, `audience_summary.json`, `signal_weight_overrides.md/.json`, and `voice/` (corpus, profile, manifest, written by `scripts/voice.py build`).
 
 ## Compiled freshness
 

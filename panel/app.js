@@ -7,8 +7,8 @@
   const AKB = window.AKB;
   const { t, h, esc, icon, data, state, store } = AKB;
 
-  const VIEWS = ["today", "compose", "ideas", "library", "insights", "voice", "settings"];
-  const ICONS = { today: "today", compose: "compose", ideas: "ideas", library: "library", insights: "insights", voice: "voice", settings: "settings" };
+  const VIEWS = ["today", "compose", "ideas", "library", "insights", "audience", "voice", "settings"];
+  const ICONS = { today: "today", compose: "compose", ideas: "ideas", library: "library", insights: "insights", audience: "audience", voice: "voice", settings: "settings" };
   const els = {};
   let token = 0;
   let current = null; // { id, view, data }
@@ -132,7 +132,7 @@
   // --- dialogs owned by the shell ---------------------------------------------------------------
   function openHints() {
     const rows = [
-      [isMac ? "⌘ K" : "Ctrl K", "hints.palette"], ["?", "hints.help"], ["1 – 7", "hints.nav"], ["c", "hints.compose"], ["n", "hints.idea"], ["/", "hints.search"],
+      [isMac ? "⌘ K" : "Ctrl K", "hints.palette"], ["?", "hints.help"], ["1 – 8", "hints.nav"], ["c", "hints.compose"], ["n", "hints.idea"], ["/", "hints.search"],
       [isMac ? "⌘ ↵" : "Ctrl ↵", "hints.copy"], ["j / k", "hints.move"], ["d / a", "hints.triage"], ["Esc", "hints.close"],
     ];
     AKB.setHTML(
@@ -305,7 +305,7 @@
     if (event.key === "?") {
       event.preventDefault();
       openHints();
-    } else if (/^[1-7]$/.test(event.key)) AKB.app.go(VIEWS[Number(event.key) - 1]);
+    } else if (/^[1-8]$/.test(event.key)) AKB.app.go(VIEWS[Number(event.key) - 1]);
     else if (event.key === "c") AKB.app.go("compose");
     else if (event.key === "n") {
       AKB.ideasFocus = true;

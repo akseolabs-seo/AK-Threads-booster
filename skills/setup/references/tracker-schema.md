@@ -131,10 +131,18 @@ Regardless of import path, the result must be a valid `threads_daily_tracker.jso
       },
       "comments": [
         {
-          "user": "username",
-          "text": "Comment content",
+          "user": "@reader_handle",
+          "text": "Reader's comment",
           "created_at": "ISO timestamp",
           "likes": 0
+        }
+      ],
+      "my_replies": [
+        {
+          "reply_to": "@reader_handle",
+          "context": "The reader's comment the author answered",
+          "my_reply": "The author's reply",
+          "time": "ISO timestamp"
         }
       ],
       "source": {
@@ -148,6 +156,14 @@ Regardless of import path, the result must be a valid `threads_daily_tracker.jso
 ```
 
 ---
+
+## Reader comments versus the author's own replies
+
+The virtual audience (`/audience`) learns from other people's words, so the two must never be mixed:
+
+- `comments[]` holds **readers' comments only**. `user` must be the commenter's handle. Never store the author's own replies here, and never store a comment without a handle as if it were a reader's (an anonymous entry cannot be told apart from the author's reply and is excluded from audience analysis).
+- `my_replies[]` holds **the author's replies**, each with `reply_to` (the reader's handle) and `context` (the reader's comment being answered), plus `my_reply` and `time`. Because `context` is the reader's text, these entries are also a source of reader comments. Legacy files may have `my_replies: true` (a flag) with replies in `author_replies[]`; those carry no reader text.
+- API imports record `user` for every reply, including the author's own under the account handle; the audience engine recognises the account handle and excludes those.
 
 ## Required core fields
 

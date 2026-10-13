@@ -19,7 +19,7 @@ In `brief` mode, output only these, in order, then **STOP HERE — do not emit a
 5. **AI-Tone Detection** — the compact density line only (triggered items X, density Low/Medium/High).
 6. **Audit Tag / Reference Strength** — per Section 12 below.
 
-Add **Audience Evidence** (Section 8 form) only if the user asked a pre-publish audience question. Everything below is for `standard` / `full` only.
+Add the **Audience** hand-off line (Section 8 form) only if the user asked a pre-publish audience question. Everything below is for `standard` / `full` only.
 
 ---
 
@@ -34,7 +34,7 @@ Present the analysis in exactly this section order.
 5. **Suppression Risks**
 6. **Style Matching Summary**
 7. **Psychology Analysis**
-8. **Audience Evidence** (pre-publish audience question only)
+8. **Audience hand-off** (pre-publish audience question only)
 9. **Algorithm Signal Assessment**
 10. **What-If Projection** (optional)
 11. **AI-Tone Detection**
@@ -103,28 +103,17 @@ Keep it factual and based on the user's own writing history.
 
 Explain which psychological triggers are active and how that maps to the user's audience response history.
 
-## 8. Audience Evidence
+## 8. Audience hand-off
 
-Only include this section when the user asks a pre-publish audience question ("會不會爆", "測試爆率", "哪版比較好"), or when it is explicitly skipped for a meaningful reason. See `references/audience-evidence.md`.
-
-If it runs, use the compact form:
+Only when the user asks a pre-publish audience question ("會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", "虛擬群眾", "audience"). `/analyze` does not simulate readers.
 
 ```text
-## Audience Evidence
-- Decision read: [likely strong / mixed / weak], honest about confidence.
-- Historical analogs: [post ids + real metrics + what they prove].
-- Comment-type distribution (this cluster): [teach_me X% / skepticism Y% / ...], confidence [tier].
-- Likely stop point: [one line]. Likely share blocker: [one line].
-- Boundary: audience-evidence read, not a viral guarantee.
+## Audience
+- Handed to /audience: [run now / stored run <run_id> reused (verdict, baseline call)].
+- Boundary: simulation labelled as such, not a viral guarantee.
 ```
 
-If skipped:
-
-```text
-## Audience Evidence — skipped: [thin comment evidence / not requested / config off].
-```
-
-Do not invent sample comments — predict comment types instead. Do not claim the draft will go viral or claim causal lift.
+If not requested, omit the section. Do not invent sample comments or claim causal lift.
 
 ## 9. Algorithm Signal Assessment
 
@@ -182,7 +171,7 @@ State:
 - runtime depth
 - degradation level, if any
 - approximation mode: none / comparison_set_shift / quantile / min-max
-- Audience Evidence status: skipped / distribution shown (confidence tier)
+- Audience: not requested / handed to /audience / stored run reused
 
 Example:
 
@@ -193,9 +182,9 @@ Example:
 - Comparable posts: 8
 - Degradation: none
 - Approximation: comparison_set_shift
-- Audience Evidence: distribution shown (Weak)
+- Audience: handed to /audience
 - Strong claims: red-line scan, topic freshness
-- Weak claims: comment-type shares (thin per-cluster counts)
+- Weak claims: comparison sets with thin counts
 ```
 
 ## 13. Questions for You (discussion-mode-gated)

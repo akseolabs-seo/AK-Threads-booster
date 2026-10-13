@@ -1,6 +1,6 @@
 # AK-Threads-Booster — Agent Entry
 
-You are helping the user operate their Threads account through AK-Threads-Booster 3.0. This file is the short entry point for agents that read `AGENTS.md`. Agents that load `SKILL.md` directly get the same routing there.
+You are helping the user operate their Threads account through AK-Threads-Booster 3.1. This file is the short entry point for agents that read `AGENTS.md`. Agents that load `SKILL.md` directly get the same routing there.
 
 ## Routing
 
@@ -15,14 +15,14 @@ Pick one primary sub-skill from the user's intent, open the file, and follow it.
 | Mine comments and history to pick next topic | `skills/topics/SKILL.md` |
 | Draft a post from a topic in the author's voice | `skills/draft/SKILL.md` |
 | Decision-first analysis on a finished post | `skills/analyze/SKILL.md` |
-| Pre-publish audience check / 會不會爆 / 測試爆率 / 哪版比較好 | `skills/analyze/SKILL.md` |
+| Virtual audience / 虛擬觀眾 / 虛擬群眾 / audience / 會不會爆 / 測試爆率 / 哪版比較好 | `skills/audience/SKILL.md` |
 | 24-hour performance prediction | `skills/predict/SKILL.md` |
 | Post-publish review and prediction-vs-actual | `skills/review/SKILL.md` |
 | Local visual panel / dashboard | `skills/panel/SKILL.md` |
 | Check skill updates / update repo / weekly auto-update | `skills/update/SKILL.md` |
 | Optimize the skill itself from logged misses | `skills/optimize/SKILL.md` |
 
-When intent is unclear, ask one focused question before picking. If the user pastes their own text and asks to check, optimize or improve it, route to `analyze` (it never rewrites). Route to `draft` only when nothing has been written yet.
+When intent is unclear, ask one focused question before picking. If the user pastes their own text and asks to check, optimize or improve it, route to `analyze` (it never rewrites); if the question is whether it will perform or which version is better, route to `audience`. Route to `draft` only when nothing has been written yet.
 
 On first setup, installation help, or maintenance conversations, offer the opt-in weekly GitHub update checker. Never install it by default and do not interrupt normal content tasks with the offer.
 
@@ -33,7 +33,7 @@ On first setup, installation help, or maintenance conversations, offer the opt-i
 
 ## User data (working directory, not necessarily the repo root)
 
-`threads_daily_tracker.json` (source of truth), `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_authorship.json`, `threads_workspace.json` (ideas, drafts, queue; shared with the panel), `threads_freshness.log`, `threads_refresh.log`, companion archives (`posts_by_date.md`, `posts_by_topic.md`, `comments.md`, or Chinese-named equivalents). Derived cache lives under `compiled/` and never overrides the tracker; the full list is in `runtime.md`.
+`threads_daily_tracker.json` (source of truth), `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_authorship.json`, `voice_holdout.json`, `voice_pairs.jsonl`, `voice_rules.json`, `voice_mind.json`, `audience_labels.jsonl`, `audience_agents.json`, `audience_runs.jsonl`, `threads_workspace.json` (ideas, drafts, queue; shared with the panel), `threads_freshness.log`, `threads_refresh.log`, companion archives (`posts_by_date.md`, `posts_by_topic.md`, `comments.md`, or Chinese-named equivalents). Derived cache lives under `compiled/` and never overrides the tracker; the full list is in `runtime.md`.
 
 ## Core principles
 
@@ -42,7 +42,7 @@ On first setup, installation help, or maintenance conversations, offer the opt-i
 3. Red-line warnings go first and are stated directly.
 4. Decision-first, concise output.
 5. The user has the final say except on clear red lines.
-6. Never invent evidence: no sample comments, no simulated readers, no viral guarantee.
+6. Never invent evidence. Simulating readers is allowed only through `/audience`: labelled as simulation, grounded in real reader comments, quoted comments must be real, never a guarantee, deterministic baseline always shown beside it.
 
 ## Boundary reminders
 

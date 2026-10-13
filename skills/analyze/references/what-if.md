@@ -8,7 +8,7 @@ Use it to estimate how one specific edit might shift the post toward a different
 
 Always call the method historical analogy or comparison-set shifting.
 
-If the Audience Evidence layer surfaced the intervention, say that the audience read chose the behavioral edit and What-If is only comparing historical analog sets. Do not merge the two into a causal claim.
+If `/audience` surfaced the intervention, say that the audience run chose the behavioral edit and What-If is only comparing historical analog sets. Do not merge the two into a causal claim.
 
 Do not say:
 

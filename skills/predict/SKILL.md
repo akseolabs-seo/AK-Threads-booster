@@ -1,7 +1,7 @@
 ---
 name: predict
 description: "Estimate likely 24-hour performance of a finished post as a range from the user's own history. 預測、估計、會有多少瀏覽. Triggers: predict, estimate, 預測, 估計."
-version: "3.0.0"
+version: "3.1.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -29,6 +29,10 @@ Fresh `compiled/` files, else `threads_daily_tracker.json`, plus `style_guide.md
 3.6. **Validated account adjustments only.** Official signals decide what to compare; they are not multipliers. Read `signal_weight_overrides.md` and Calibration Memory. A signal that `contradicts` the universal weight with `n >= 10`: trust the account data, say so in the output and the Audit Tag (「在你的帳號上，私訊分享信號未顯示放大效果 (n=14)，所以我沒有上調預估」). `supports` with enough n: use the universal weight. `insufficient`: make no numeric adjustment and name the uncertainty. A systematic bias in Calibration Memory: nudge the baseline the corrective way and name it.
 4. **Output.** Exactly per `references/output-format.md` (template, range logic, bandwidth as confidence, scenario comparison). Include the stage/action hypothesis in the Audit Tag, or `unknown_not_proven`.
 5. **Persist (offer).** Offer to save so `/review` can compare. Follow `references/prediction-snapshot-schema.md` (overwrite confirmation, backup, rebuild compiled memory). `prediction_snapshot` is owned by `/predict`; never overwrite one without confirmation.
+
+## Audience run (reuse, never re-simulate)
+
+If `audience_runs.jsonl` holds a stored `/audience` run for this exact text, cite its verdict, tiers, baseline call and `run_id` beside the range as a labelled simulation; the range itself still comes from comparables. If the user wants a pre-publish audience read and none exists, point to `/audience`. Never run a reader simulation inside `/predict`.
 
 ## Boundaries
 

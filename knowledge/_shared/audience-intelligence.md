@@ -1,78 +1,114 @@
-# Audience Evidence Layer
+# Virtual Audience (虛擬觀眾 / 虛擬群眾) — method
 
-This is the evidence-based audience check that runs **inside `/analyze`** when the user asks "會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", "preflight", or any pre-publish pressure question.
+The method behind `/audience`. Account-agnostic: no reader types, word lists or thresholds belong to any one account; everything is derived from the user's own tracker or labelled `inferred`.
 
-It is not a focus group, a reader simulation, or a panel of imagined agents. It is a small set of checks grounded in the user's own data. When the data is thin, it degrades to a short qualitative note instead of manufacturing confidence.
+## The idea
 
-## What it runs
+Do not ask "will people like it". Ask: who stops, who reads to the end, who comments, who saves or forwards, and what the comment section becomes. The answer is a decision aid with a visible baseline next to it, never a prediction of virality.
 
-For a preflight request, `/analyze` identifies one bottleneck using four evidence gates:
+The earlier (2.x) version failed because the model that wrote the draft role-played invented readers and scored its own work: agents without data, one context, everyone friendly, no calibration. Every guard below answers one of those failures.
 
-1. **Stop** — does a stranger know the subject and tension? Use same-format Hook analog views only as a proxy.
-2. **Keep** — does the first 30% of the body pay off the Hook?
-3. **Trust** — is there a concrete case, constraint, mechanism, or source?
-4. **Pass-on** — is there one unit a reader can retell or DM? Use shares+reposts/view from close analogs when available.
+## Six layers
 
-Each gate cites draft text plus a historical post ID/metric; unavailable evidence is `unknown`. Return only `可發`, `先修一處`, or `證據不足`, with the single highest-impact bottleneck. Comment-type distribution and What-If are optional supporting notes only when they change that decision.
+Run in this order; the order is part of the method.
 
-Output is honest about confidence and never claims a viral guarantee.
+1. **Historical similarity.** Nearest neighbours, top-quartile analogs and the recent-fatigue set, each with real metrics relative to the account baseline. The draft is never scored in isolation.
+2. **Hook-only gate.** Each hook-reading agent decides stop or scroll from the first one to three sentences (about the first 60 characters) alone, before the body is read. A good body cannot rescue a hook a stranger scrolls past.
+3. **Comment-type inference.** The labelled reader comments on the analogs (and the post's engagement shape where comments are missing) set which agents matter for this draft. Weights come from data, not from taste.
+4. **Agents.** The relevant agents react in a forced structure: stop, read-through, comment, save or forward as yes, maybe or no; a first reaction, one positive, one concrete negative, one change that would win them. Abstaining ("not my post") is allowed and must be explained.
+5. **Discourse.** What the first wave of comments would become (see Discourse types) and what that does to the second wave.
+6. **Counterfactuals and backtest.** At least three interventions compared before publishing; after publishing, the stored run is scored against the real outcome, and a leave-one-out backtest says whether the agents beat the baseline at all.
 
-## Comment-type distribution
+## Guards (hard rules)
 
-`compiled/reader_personas.*` (built by `scripts/build_reader_personas.py`) is an **objective count** of the user's real non-author comments, bucketed by observable wording:
+| Old failure | Guard |
+|---|---|
+| Agents invented from nothing | Agents are built from the account's real reader comments and engagement shape. Each trait cites evidence or is labelled `inferred`. |
+| Wrong corpus | Reader text comes only from fields that hold other people's words. The author's own replies are excluded and counted. |
+| Same model scores its own draft | The run happens in a separate context that has not seen the drafting conversation (subagent, or the panel's own task). If that is impossible, say so in the output and lower confidence one tier. |
+| Everyone says nice things | Hook gate before the body; every non-abstaining agent names one concrete negative; an all-positive result is rejected; scripts apply evidence caps the model cannot override. Output is tiers and rankings, not free scores. |
+| No calibration | The deterministic baseline is always shown next to the agents' call. Every run is stored and later compared with the real outcome. A leave-one-out backtest reports whether the agents beat the baseline; if they do not, say so. |
 
-- `teach_me` — asks how/tool/setup/steps
-- `agreement` — resonance, "same", agreement
-- `skepticism` — asks for proof, feasibility, caveat
-- `case_addition` — adds their own case or context
-- `other` — no clear keyword signal
-- plus a metric-derived `silent_save` signal (share+repost outweighs replies)
+Further rules: a "likely comment" may only be a real past comment quoted with its id; one post never changes an agent's weight (weights move only on `agents set` after new labels); every simulated reaction is marked as simulation; the result is never a guarantee.
 
-Each bucket carries a share %, a real count, real representative quotes, and a confidence tier. A `by_topic` breakdown appears only where a topic has >=4 comments.
+## Reader corpus
 
-Read it as "this is how this audience has historically responded", not "this is how the new draft will do". Do not turn a bucket into a persona and do not invent sample comments.
+Reader text lives in: `my_replies[]` items (`reply_to` is the reader's handle, `context` the reader's comment) and `comments[]` items that carry a non-author `user` handle. Entries without a handle, flagged as the author's, or carrying the account's own handle are excluded and reported (`author_own_excluded`). When the only source is `my_replies`, label mixes lean toward comments the author chose to answer; the coverage report says so. Check coverage before trusting any mix.
 
-### Confidence tiers (per bucket and overall)
+## Comment functions (label taxonomy)
 
-- `Strong` >=20 comments · `Usable` >=8 · `Weak` >=4 · `Directional` <4.
-- Directional buckets are noise-level: mention them, never lean on them.
+Each reader comment gets one function, written by the agent with a verbatim quote and validated by script. Seed taxonomy; new labels are allowed with a definition.
 
-## Indicator-shape heuristics
+| Label | Definition |
+|---|---|
+| `teach_me` | Asks how, asks for steps, tools, a method or an explanation. |
+| `agreement` | Agrees or resonates ("this is me", "exactly"). |
+| `skepticism` | Doubts the claim, asks for proof, pushes back on the logic. |
+| `counterexample` | Offers a case that contradicts or limits the claim. |
+| `joke_affinity` | Banter, humour or playful affinity with the author or post. |
+| `case_addition` | Adds own experience, an example or extra information in support. |
+| `dm_intent` | Wants to talk privately, asks to be contacted, asks for a resource offsite. |
+| `status_signal` | Signals expertise or standing, positions self next to the author. |
+| `thanks` | Thanks or praises without adding substance. |
+| `other` | Fits none of the above. |
 
-When comments are missing, engagement shape is a weaker fallback signal:
+`silent_save` is not a label: it is derived from engagement shape (`reply_heavy`, `share_heavy`, `fan_only`, `view_only`, `balanced`, `unknown`, relative to the account's own median rates). A share-heavy post with below-median replies is a silent-save post. Shape is the fallback for posts without reader text; below 5 measurable posts it is `unknown`.
 
-- high views vs the comparable baseline, low engagement → the Hook may have worked while depth/action value lagged; without discovery source, do not infer cold vs follower reach.
-- high shares/reposts, low replies → silent-spread audience; value is saveable, not argue-able.
-- low views, high reply rate → follower-fit worked but cold reach was weak.
-- views vs comparable baseline is the closest available Stop proxy; treat it as a proxy, not a measurement.
+## Audience agents
 
-## Evidence hierarchy
+Six to twelve per account, stored in `audience_agents.json`. Fields: `id`, `name`, `who`, `stop_triggers`, `comment_triggers`, `save_forward_triggers`, `scroll_triggers`, `evidence_bar`, `typical_comments` (real quotes with utterance ids), `evidence.labels`, `basis`.
 
-Use the strongest available source in this order:
+- `basis: data`: built from labelled comments; weight is computed by script from the evidenced share, shrunk toward zero while few comments are labelled.
+- `basis: inferred`: no comment evidence; weight is a capped prior (never above 0.15). Two always exist: `cold_start_stranger` (meets the post in a feed, owes the author nothing) and `silent_saver` (reads, saves or forwards, does not comment).
+- `basis: user`: written or edited by the user, preserved across rebuilds. A user's own audience notes may seed names and triggers; each trait still needs evidence or the `inferred` label.
 
-1. `threads_daily_tracker.json`
-2. fresh compiled memory (`account_state.md`, `post_feature_index.jsonl`, `cluster_wiki.json`, `recent_window.md`, `reader_personas.*`)
-3. human companion files (`posts_by_topic.md`, `comments.md`, or legacy Chinese equivalents)
-4. qualitative note only
+## Discourse types
 
-Never call this layer data-backed without tracker or companion evidence.
+| Type | What the comments look like | Effect |
+|---|---|---|
+| 求教 | Questions about steps, tools, cost, how to | Positive; signals substance to the second wave. Typical of how-to and demos. |
+| 抬槓 | Argument about feasibility, risk, "is it just a toy" | Reach-positive but can cost trust if the claim looks inflated. |
+| 共鳴 | "Same here", banter, encouragement | Warm, moderate; does not always travel. |
+| 冷場 | Impressed, nothing to answer | Low. Fix: give readers a concrete question, limit, cost or failure point to engage with. |
+| 質疑 | "Too sure, no proof, reads like an ad" | Risky; may reach but harms trust. Fix: add proof, a number, a limit. |
+
+## Evidence caps
+
+The engine caps a tier at `mid` when the draft lacks the feature that dimension needs, unless at least half of the account's own top-quartile analogs (three or more) also lack it:
+
+- Stop: a number, question or quoted term in the first three sentences.
+- Depth: enough length or a list/steps to read through.
+- Discourse: a question, number or list that gives readers a handle.
+- Spread: something to keep or pass on (media, link, number, list).
+
+Fatigue has a floor instead: if recent posts are textually close to the draft, the fatigue risk cannot be below `mid`. A stranger-hook "no" forbids a high Stop tier and the top verdict; fewer than three reliable neighbours caps confidence at Directional.
+
+## Demo and tool posts
+
+These posts most often draw "cool" and no reply: readers cannot tell how to answer, technical readers find nothing to keep, strangers see the author's toy. Treat the caps above strictly and require at least one of: a real demo or screenshot, a short structure or workflow, cost or time or tool list, a failure point or limit, a productisation or trend judgment, or one sentence a non-specialist understands. Without any, Spread and Discourse stay at most `mid`.
+
+## Verdict, tiers and confidence
+
+Tiers are `low|mid|high` for Stop, Depth, Discourse, Spread, plus Fatigue and AI-slop risk. Verdicts: 真爆文候選 (Stop and Spread high, Depth at least mid, fatigue not high, several agents would save or forward), 中高機率 (Stop and Spread at least mid-high, a clear reason to be in the feed, missing proof or a sharp line), 安全文 (solid Depth, weak Stop or Spread; useful, not a breakout), 暫時不要發 (AI-slop or fatigue high, every high-weight agent says "not for me", or no discourse handle). The script enforces caps, floors and the stranger rule; the rest is the method.
+
+Confidence (`Weak`, `Directional`, `Usable`, `Strong`) is capped by the brief from baseline size, scored neighbours and labelled analog comments; the result may be lower, never higher.
+
+## Review and error types
+
+After publishing, `audience.py review` pairs stored runs with the published post and compares the verdict tier with the actual relative-views tercile, the predicted discourse type with the labelled mix, and the baseline's tier with the same outcome. Script error types: `agent_overestimated`, `agent_underestimated`, `hook_gap`, `fatigue_miss`, `none`. The agent may add judgments the script cannot make: `comment_type_miss`, `proof_gap`, `platform_noise` (sample too noisy to update anything). One post adds evidence; it never overturns a stable trend or rewrites weights.
+
+## 不要產生假觀眾
+
+Forbidden: every agent saying good things; presenting generic reader reactions as an accurate prediction; saying "likely to go viral" with no history; presenting an imagined comment as a real one; letting a low-weight agent's taste decide the verdict; rewording a rejected result until it passes.
+
+Required: say which agents carry weight and where each weight came from (label mix, shape, or prior); say which judgments come from history and which are simulation; name the biggest uncertainty; show the baseline call next to the agents' call; downgrade when proof, numbers or structure are missing.
 
 ## Confidence gates
 
-Apply `knowledge/data-confidence.md`:
-
-- `Directional`: no distribution scoring. Output the <=3-line psychology note only and mark the audience check as skipped in the Audit Tag.
-- `Weak`: comment-type distribution may be shown but every bucket is labeled Weak/Directional; no numeric performance claim.
-- `Usable` / `Strong` / `Deep`: full layer may run, subject to runtime depth and config.
-
-## Boundaries
-
-- No causal-lift, "will go viral", or "guaranteed" language. Say "this comparable set historically…" or "this audience tends to…".
-- No invented sample comments unless the user explicitly asks for copy examples. Predict comment *types* instead.
-- The comment-type distribution is audience-response evidence, not Brand Voice. Do not copy it into `brand_voice.md` as writing rules.
+Apply `knowledge/data-confidence.md`. Directional data: no audience run beyond the red-line scan and a short note. Weak: a run may be shown only with the baseline and with every claim marked Weak. Usable and above: full run.
 
 ## Reason + Strip When
 
-Reason: The user needs an audience read grounded in their own account — red-lines, historical analogs, and a real comment-type distribution — not a confident invented focus group.
+Reason: the user wants the audience question answered with the owner's concept (who stops, reads, comments, saves) while the 2.x failure modes (invented readers, self-scoring, no calibration) stay impossible.
 
-Strip when: The platform provides real audience survey data, native A/B tests, or enough post-level causal experiments to replace historical-analogy audience reads.
+Strip when: the platform exposes real audience survey or native A/B data, or the leave-one-out backtest shows for several accounts that the agents never beat the baseline, in which case keep only the deterministic brief.

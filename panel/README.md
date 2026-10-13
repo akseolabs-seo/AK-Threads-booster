@@ -22,9 +22,9 @@ Serve this folder from the panel server (`scripts/panel_app`). To look at it wit
 | `core.js` | Store, i18n `t()`, formatting, escaped `h` template tag, charts, data layer, task polling. |
 | `local.js` | The only network caller. The route list is at the top of the file. |
 | `demo.js` | Sample data, answers the same routes as `local.js`. |
-| `views/*.js` | One object per view: `load`, `render`, `actions`. |
+| `views/*.js` | One object per view (audience.js = 群眾: roster, trial read, history): `load`, `render`, `actions`. |
 | `app.js` | Hash routing, navigation, command palette, delegated events. |
 | `locales/` | `zh-Hant.js` (default) and `en.js`. |
 
 Tests: `node scripts/tests/test_panel_engine.mjs`.
-Keyboard: Ctrl/Cmd+K palette, `?` hints, `1`-`7` pages, `c` compose, `n` new idea, `/` search.
+Keyboard: Ctrl/Cmd+K palette, `?` hints, `1`-`8` pages, `c` compose, `n` new idea, `/` search.

@@ -11,7 +11,7 @@
 
   // --- shared draft state (also used by Today, Ideas and Library to prefill) --------------
   const saved = store.get("compose", null) || {};
-  const draft = { text: saved.text || "", brief: saved.brief || "", draft_id: saved.draft_id || null, idea_id: saved.idea_id || null, ref: saved.ref || null };
+  const draft = { text: saved.text || "", brief: saved.brief || "", draft_id: saved.draft_id || null, idea_id: saved.idea_id || null, ref: saved.ref || null, skeleton_id: saved.skeleton_id || null };
   let persistTimer = 0;
   const persist = () => {
     clearTimeout(persistTimer);
@@ -20,14 +20,14 @@
   AKB.compose = {
     state: draft,
     reset() {
-      Object.assign(draft, { text: "", brief: "", draft_id: null, idea_id: null, ref: null });
+      Object.assign(draft, { text: "", brief: "", draft_id: null, idea_id: null, ref: null, skeleton_id: null });
       store.set("compose", draft);
       view.ui.runs = [];
       view.ui.check = null;
       view.ui.packet = null;
     },
     open(patch) {
-      Object.assign(draft, { text: "", brief: "", draft_id: null, idea_id: null, ref: null }, patch || {});
+      Object.assign(draft, { text: "", brief: "", draft_id: null, idea_id: null, ref: null, skeleton_id: null }, patch || {});
       store.set("compose", draft);
       view.ui.runs = [];
       view.ui.check = null;
@@ -89,7 +89,23 @@
     return h`<h2 class="card-title">${t("compose.checkTitle")}</h2>
       ${counter}${facts}
       <h3 class="sub-title">${t("compose.redTitle")}</h3>${red}
-      <h3 class="sub-title">${t("compose.voiceTitle")}</h3>${voiceHtml}`;
+      <h3 class="sub-title">${t("compose.voiceTitle")}</h3>${voiceHtml}${movesHtml(voice)}`;
+  }
+
+  // Planned structure moves (from the draft task's skeleton exemplar): present, missing, and moves this author rarely uses.
+  function movesHtml(voice) {
+    const mv = voice && voice.moves;
+    if (!draft.skeleton_id || !draft.text.trim() || !mv) return h``;
+    if (mv.plan_error) return h`<h3 class="sub-title">${t("compose.movesTitle")}</h3><p class="muted">${t("compose.movesLost")}</p>`;
+    const planned = mv.planned || [];
+    if (!planned.length) return h``;
+    const have = new Set((mv.present || []).map((m) => m.id));
+    const missing = planned.filter((m) => !have.has(m.id));
+    const unusual = mv.unusual || [];
+    return h`<h3 class="sub-title">${t("compose.movesTitle")}</h3>
+      <p class="muted">${missing.length ? t("compose.movesMissing", { n: missing.length, total: planned.length }) : t("compose.movesAll", { total: planned.length })}</p>
+      <ul class="move-check">${planned.map((m) => (have.has(m.id) ? h`<li class="is-present">${icon("check", "icon-sm")}<span>${m.name}</span></li>` : h`<li class="is-missing"><span class="move-miss" aria-hidden="true"></span><span>${m.text || m.name}<span class="visually-hidden"> ${t("compose.movesMissingTag")}</span></span></li>`))}</ul>
+      ${unusual.length ? h`<p class="muted">${t("compose.movesUnusual", { list: unusual.map((m) => m.name).join("、") })}</p>` : ""}`;
   }
 
   function previewHtml() {
@@ -146,7 +162,7 @@
     }
     const tok = AKB.app.token();
     try {
-      const res = await data.call("POST", "/api/check", { text });
+      const res = await data.call("POST", "/api/check", draft.skeleton_id ? { text, exemplar_id: draft.skeleton_id } : { text });
       if (seq !== ui.seq || !AKB.app.alive(tok)) return;
       ui.check = res;
       ui.checkError = null;
@@ -220,6 +236,7 @@
       <select id="agentSel" class="input" data-bind="agent">${detected.map((a) => h`<option value="${a.id}" ${a.id === d.agent ? "selected" : ""}>${a.label}${a.verified ? "" : " · " + t("agent.unverifiedShort")}</option>`)}</select>
       <div class="stack">
         ${ACTIONS.map((a) => h`<button type="button" class="btn ${a === "draft" ? "" : "btn-secondary"} btn-block" data-action="run" data-task="${a}" ${busy(a) ? "disabled" : ""}>${icon(a === "draft" ? "sparkle" : a === "analyze" ? "search" : "insights")}${t("compose.run." + a)}</button>`)}
+        <button type="button" class="btn btn-secondary btn-block" data-action="toAudience">${icon("audience")}${t("compose.run.audience")}</button>
         <button type="button" class="btn btn-quiet btn-block" data-action="packet">${icon("library")}${t("compose.peek")}</button>
       </div>`;
   }
@@ -401,9 +418,18 @@ ${draft.text}</textarea>
         if (card) AKB.setHTML(card, agentHtml(AKB.app.view().data));
       },
       cancelTask: (el) => AKB.tasks.cancel(el.dataset.id),
+      // the draft goes with you; it stays in this view's store as well, so nothing is lost either way
+      toAudience(el) {
+        if (!draft.text.trim()) return AKB.inline(el, "info", t("compose.needText"));
+        persist();
+        store.set("compose", draft);
+        AKB.audience.openWith(draft.text);
+        AKB.app.go("audience");
+      },
       useOutput(el) {
         const task = AKB.tasks.get(el.dataset.id);
         if (!task || !task.output) return;
+        draft.skeleton_id = task.action === "draft" && task.skeleton_id ? task.skeleton_id : null;
         const area = $("editor");
         area.focus();
         area.select();

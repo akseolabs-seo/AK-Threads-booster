@@ -23,14 +23,16 @@ LIVE_STATES = ("queued", "running")
 
 
 def _summary(task: Dict[str, Any]) -> Dict[str, Any]:
-    return {k: v for k, v in task.items() if k not in ("output", "input")}
+    return {k: v for k, v in task.items() if k not in ("output", "input", "result")}
 
 
 class TaskManager:
-    def __init__(self, store: DataStore, registry: A.AgentRegistry, workers: int = 2, timeout: float = 900.0):
+    def __init__(self, store: DataStore, registry: A.AgentRegistry, workers: int = 2, timeout: float = 900.0,
+                 timeouts: Optional[Dict[str, float]] = None):
         self.store = store
         self.registry = registry
         self.timeout = timeout
+        self.timeouts: Dict[str, float] = dict(timeouts or {})  # per-action override (long builds)
         self.dir = store.state_dir / "tasks"
         self._lock = threading.RLock()
         self._io = threading.Lock()
@@ -41,6 +43,8 @@ class TaskManager:
         self._last_write: Dict[str, float] = {}
         self._queue: "queue.Queue[str]" = queue.Queue()
         self.on_done = None  # callable(task, extra) run after a task reaches a final state
+        self.post_process = None  # callable(task, extra) -> patch; runs while the task is still "running"
+        self.post_actions: set = set()  # actions whose output is validated by post_process before the task is final
         self._load()
         self._threads = [threading.Thread(target=self._worker, daemon=True, name=f"akb-task-{i}") for i in range(workers)]
         for t in self._threads:
@@ -81,7 +85,10 @@ class TaskManager:
             self._write(dict(task))
 
     # ------------------------------------------------------------------- API --
-    def create(self, body: Dict[str, Any], *, follow_up_of: Optional[str] = None) -> Dict[str, Any]:
+    def timeout_for(self, action: str) -> float:
+        return float(self.timeouts.get(action, self.timeout))
+
+    def create(self, body: Dict[str, Any], *, follow_up_of: Optional[str] = None, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         action = str(body.get("action") or "")
         if action not in A.ACTIONS:
             raise ApiError(400, "bad_action", f"Unknown action: {action!r}", "可用動作：" + ", ".join(A.ACTIONS))
@@ -89,7 +96,7 @@ class TaskManager:
         text = "" if text is None else str(text)
         if len(text) > MAX_INPUT:
             raise ApiError(413, "input_too_long", f"Input is longer than {MAX_INPUT} characters", "請縮短輸入或分段處理。")
-        if not text.strip() and action != "today":
+        if not text.strip() and action not in A.NO_INPUT_ACTIONS:
             raise ApiError(400, "empty_input", "Input is empty", "請先輸入文字或主題。")
         self.registry.detect()
         agent_id = body.get("agent") or self.registry.default_agent()
@@ -109,7 +116,7 @@ class TaskManager:
         with self._lock:
             self._tasks[task["id"]] = task
             self._events[task["id"]] = threading.Event()
-            self._extra[task["id"]] = {"follow_up_of": follow_up_of}
+            self._extra[task["id"]] = {"follow_up_of": follow_up_of, **(extra or {})}
             self._write(dict(task))
         self._queue.put(task["id"])
         return _summary(task) | {"output": ""}
@@ -188,6 +195,7 @@ class TaskManager:
         extra = self._extra.setdefault(tid, {})
         agent = self.registry.get(task["agent"])
         result: Dict[str, Any] = {}
+        limit = self.timeout_for(task["action"])
         try:
             if not agent:
                 raise ApiError(404, "no_agent", "Agent no longer exists", "請到「設定」重新選擇代理。")
@@ -207,7 +215,7 @@ class TaskManager:
             def on_start(proc: subprocess.Popen) -> None:
                 self._procs[tid] = proc
 
-            result = A.execute(argv, stdin, self.store.data_root, timeout=self.timeout, on_output=on_output, cancel=ev, on_start=on_start)
+            result = A.execute(argv, stdin, self.store.data_root, timeout=limit, on_output=on_output, cancel=ev, on_start=on_start)
         except ApiError as e:
             with self._lock:
                 self._fail(task, e.message, e.hint)
@@ -218,6 +226,7 @@ class TaskManager:
         finally:
             self._procs.pop(tid, None)
 
+        pending = False
         with self._lock:
             task["ms"] = result.get("ms", 0)
             task["exit_code"] = result.get("exit_code")
@@ -225,19 +234,35 @@ class TaskManager:
             if result.get("cancelled"):
                 task.update({"status": "cancelled", "error": None})
             elif result.get("timed_out"):
-                self._fail(task, f"{label} timed out after {int(self.timeout // 60) or 1} min", A.failure_hint(label, result))
+                self._fail(task, f"{label} timed out after {int(limit // 60) or 1} min", A.failure_hint(label, result))
             elif result.get("launch_error"):
                 self._fail(task, f"Could not start {label}", A.failure_hint(label, result), result.get("stderr", ""))
             elif result.get("exit_code") != 0:
                 self._fail(task, f"{label} exited with code {result.get('exit_code')}", A.failure_hint(label, result), result.get("stderr", ""))
             elif not task["output"].strip():
                 self._fail(task, f"{label} returned no output", "代理沒有回覆內容。請確認它已登入且能在終端機正常回答。", result.get("stderr", ""))
+            elif self.post_process and task["action"] in self.post_actions:
+                task["phase"] = "validating"  # still "running": the script check decides the final state
+                pending = True
             else:
                 task["status"] = "done"
-            task["finished_at"] = utc_now()
+            if not pending:
+                task["finished_at"] = utc_now()
             self._touch(task, force=True)
             snapshot = dict(task)
-        if self.on_done:
+        if pending:
+            try:
+                patch = dict(self.post_process(snapshot, extra) or {})
+            except Exception as exc:  # a validator bug must not leave the task running forever
+                patch = {"status": "failed", "error": f"Result check crashed: {type(exc).__name__}", "hint": "請重試；若持續發生請回報。"}
+            patch.setdefault("status", "done")
+            with self._lock:
+                task.update(patch)
+                task.pop("phase", None)
+                task["finished_at"] = utc_now()
+                self._touch(task, force=True)
+                snapshot = dict(task)
+        if self.on_done and not pending:
             try:
                 logged = self.on_done(snapshot, extra)
                 if logged:
@@ -255,13 +280,22 @@ def prepare_prompt(store: DataStore, task: Dict[str, Any], extra: Dict[str, Any]
 
     action, text = task["action"], task["input"]
     tracker = store.tracker_path()
-    packet_md = checks = None
+    packet_md = checks = notes = None
+    if action == "audience":
+        from . import audience as AU
+        return AU.audience_prompt(store, text, extra)
+    if action in ("audience_build", "voice_build"):
+        from . import audience as AU
+        notes = AU.build_notes(action, store)
     if action == "draft" and tracker:
         packet = voice_api.packet(tracker, text, k=4, out_dir=store.compiled_dir(), data_root=store.home())
         packet_md = packet.get("markdown") or ""
         extra["exemplar_ids"] = [e.get("id") for e in packet.get("exemplars", []) if e.get("id")]
+        sk = packet.get("skeleton") or {}
+        extra["skeleton_id"] = sk.get("id")
+        extra["move_plan"] = [m.get("id") for m in packet.get("move_plan", []) if m.get("id")]
     elif action in ("analyze", "predict") and text.strip():
         res = post_checks.run_checks(text, tracker, store.home(), out_dir=store.compiled_dir())
         checks = A.render_checks(res)
     return A.build_prompt(action, text, data_root=store.data_root, tracker_path=tracker, depth=task.get("depth"),
-                          packet_md=packet_md, checks=checks, previous=extra.get("previous"))
+                          packet_md=packet_md, checks=checks, previous=extra.get("previous"), notes=notes)

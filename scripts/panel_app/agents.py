@@ -21,10 +21,12 @@ PRESETS_FILE = Path(__file__).with_name("presets.toml")
 SECRET_ENV = ("THREADS_ACCESS_TOKEN", "THREADS_APP_SECRET")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,79}$")
-ACTIONS = ("ideas", "draft", "analyze", "predict", "review", "voice", "today", "free")
-SCRIPT_ACTIONS = {"draft", "today", "voice", "review"}
+ACTIONS = ("ideas", "draft", "analyze", "predict", "review", "voice", "today", "free", "audience", "audience_build", "voice_build")
+SCRIPT_ACTIONS = {"draft", "today", "voice", "review", "audience_build", "voice_build"}
+# actions that may be started with an empty input box (they work from the data root)
+NO_INPUT_ACTIONS = {"today", "audience_build", "voice_build"}
 SKILL_FOR = {"ideas": "topics", "draft": "draft", "analyze": "analyze", "predict": "predict", "review": "review",
-             "voice": "voice", "today": "today"}
+             "voice": "voice", "today": "today", "audience": "audience", "audience_build": "audience", "voice_build": "voice"}
 CMDLINE_LIMIT = 30000  # CreateProcess hard limit is 32767 characters
 
 
@@ -390,7 +392,8 @@ def skill_path(action: str) -> Optional[Path]:
 
 
 def build_prompt(action: str, user_input: str, *, data_root: Path, tracker_path: Optional[Path], depth: Optional[str] = None,
-                 packet_md: Optional[str] = None, checks: Optional[str] = None, previous: Optional[str] = None) -> str:
+                 packet_md: Optional[str] = None, checks: Optional[str] = None, previous: Optional[str] = None,
+                 notes: Optional[str] = None) -> str:
     if action not in ACTIONS:
         raise ApiError(400, "bad_action", f"Unknown action: {action!r}", "可用動作：" + ", ".join(ACTIONS))
     lines: List[str] = ["You are operating AK-Threads-Booster for the user's own Threads account."]
@@ -411,11 +414,13 @@ def build_prompt(action: str, user_input: str, *, data_root: Path, tracker_path:
     if action in SCRIPT_ACTIONS:
         scripts = REPO_ROOT / "scripts"
         lines.append(
-            f"If you can run commands, the repository scripts are {scripts / 'voice.py'} and {scripts / 'post_checks.py'} "
+            f"If you can run commands, the repository scripts are {scripts / 'voice.py'}, {scripts / 'audience.py'} and {scripts / 'post_checks.py'} "
             f"(run with `python`, add `--tracker \"{tracker_path}\"`). If you cannot run commands, work from the material below.")
     else:
         lines.append("This run is read-only: you cannot run commands. Use only file reading and the material below.")
     lines.append("Do NOT write or modify threads_daily_tracker.json or any file in the data root. Never invent data or sample comments.")
+    if notes:
+        lines += ["", notes.strip()]
     if packet_md:
         lines += ["", "=== VOICE PACKET (precomputed from the user's real posts; write from these exemplars) ===", packet_md.strip(),
                   "=== END VOICE PACKET ==="]

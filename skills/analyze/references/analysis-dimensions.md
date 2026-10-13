@@ -64,27 +64,21 @@ Anchor in the user's history whenever possible:
 
 ---
 
-## Step 4.5: Audience Evidence
+## Step 4.5: Audience questions (hand-off)
 
-Runs only when the user asks a pre-publish audience question — "會不會爆", "測試爆率", "哪版比較好", "preflight", or similar. Load `knowledge/_shared/audience-intelligence.md`, then follow `references/audience-evidence.md`.
+Runs only when the user asks a pre-publish audience question ("會不會爆", "測試爆率", "哪版比較好", "虛擬觀眾", "虛擬群眾", "audience", "preflight"). `/analyze` does not simulate readers: hand it to `skills/audience/SKILL.md`.
 
-Purpose: give an evidence-anchored read of how the draft is likely to land, without simulating readers or self-scoring.
-
-Layer, strongest evidence first:
+What stays here:
 
 - red-line scan (a hit caps upside)
-- historical post similarity — comparable posts with real metrics and why the draft is stronger/weaker/different
-- comment-type distribution from `compiled/reader_personas.*` — how this audience actually comments on comparable posts, per topic cluster where data allows
-- What-If (only when comparable set >=5) — one intervention, historical analogy, never causal
-- a <=3-line psychology note: likely stop point, likely share blocker, one uncertainty
+- historical post similarity with real metrics, when it changes a diagnosis
+- What-If (only when the comparable set is >=5): one intervention, historical analogy, never causal
 
 Rules:
 
-- Use `compiled/reader_personas.json` / `.md` before tracker comments.
-- If the distribution is missing, stale, or below Weak evidence, skip it and output the psychology note only.
-- Do not invent sample comments; predict comment types instead.
-- Do not claim causal lift or a viral guarantee.
-- Add Audience Evidence status (skipped / distribution shown) to the Audit Tag when relevant.
+- If `audience_runs.jsonl` has a run for this exact text, cite its stored verdict, baseline call and run id.
+- Do not invent sample comments, and do not claim causal lift or a viral guarantee.
+- Add the audience status (handed off / stored run reused / not requested) to the Audit Tag.
 
 ---
 

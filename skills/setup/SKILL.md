@@ -1,7 +1,7 @@
 ---
 name: setup
 description: "First-time setup: import post history into the tracker schema, generate the style guide and concept library, build compiled memory. 初始化、匯入歷史貼文、遷移舊版 tracker. Triggers: setup, import, initialize, backfill, 設定, 匯入, 初始化."
-version: "3.0.0"
+version: "3.1.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

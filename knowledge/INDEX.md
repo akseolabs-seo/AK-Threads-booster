@@ -73,8 +73,12 @@ Decision to source map. Find the judgment you are about to make, open the quick 
 | How to print the confidence in output | `data-confidence.md` `## How to surface this in output` | `data-confidence.md` `### Reference Strength` |
 | Thin data fallback wording | `data-confidence.md` `## Honest-degrade rules` | `data-confidence.md` `## Honest-degrade rules` |
 | Prediction range and account signal overrides | `cards/algorithm-card.md` `## Round 3: Positive Signals` | `_shared/next-move-engine.md` `## Signal Weight Overrides` |
-| Audience evidence (pre-publish) | `_shared/audience-intelligence.md` `## What it runs` | `_shared/audience-intelligence.md` `## Evidence hierarchy` `## Confidence gates` `## Boundaries` |
-| Comment-type distribution | `_shared/audience-intelligence.md` `## Comment-type distribution` | `_shared/audience-intelligence.md` `### Confidence tiers (per bucket and overall)` |
+| Audience evidence (pre-publish run, six layers) | `_shared/audience-intelligence.md` `## Six layers` | `_shared/audience-intelligence.md` `## Guards (hard rules)` `## Evidence caps` `## Verdict, tiers and confidence` |
+| Comment functions (label taxonomy) and reader corpus | `_shared/audience-intelligence.md` `## Comment functions (label taxonomy)` | `_shared/audience-intelligence.md` `## Reader corpus` |
+| Audience agents, weights and bases | `_shared/audience-intelligence.md` `## Audience agents` | `_shared/audience-intelligence.md` `## Guards (hard rules)` |
+| Discourse type of the comment section | `_shared/audience-intelligence.md` `## Discourse types` | `_shared/audience-intelligence.md` `## Demo and tool posts` |
+| Audience review and error types | `_shared/audience-intelligence.md` `## Review and error types` | `_shared/audience-intelligence.md` `## 不要產生假觀眾` |
+| Voice evidence tier (holdout, pairs, rules, mind) and what each file is | `data-confidence.md` `## Levels` | `_shared/runtime.md` `## Working directory files` |
 | Next move for the next post | `_shared/next-move-engine.md` `## Core Rule` | `_shared/next-move-engine.md` `## Three-Axis State` `## Default Moves` `## User-Facing Language` |
 | Momentum | `_shared/next-move-engine.md` `## Momentum Rule` | `_shared/next-move-engine.md` `## Personal Signal Memory` |
 | Operator observation intake | `_shared/operator-observations.md` `## 條目格式` | `_shared/operator-observations.md` `## /topics 與 /review 的採集責任` |
