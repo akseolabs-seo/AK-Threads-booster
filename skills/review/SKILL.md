@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Post-publish loop: collect actual metrics, compare with the prediction, update the tracker carefully, learn from the user's edits and from deviations. 復盤、發布後回顧、預測對照實際. Triggers: review, post-publish, actual, 回顧, 復盤, 發布後."
-version: "3.1.0"
+version: "2.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

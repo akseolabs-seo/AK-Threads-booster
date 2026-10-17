@@ -1,7 +1,7 @@
 ---
 name: topics
 description: "Mine comments and history to recommend the next worthwhile topics and save chosen ideas to the workspace. 選題、靈感、下一篇寫什麼. Triggers: topics, topic, ideas, 選題, 寫什麼."
-version: "3.1.0"
+version: "2.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch
 ---
 

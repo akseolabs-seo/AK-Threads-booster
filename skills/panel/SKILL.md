@@ -1,7 +1,7 @@
 ---
 name: panel
 description: "Launch the local AK-Threads-Booster panel: today, writing, ideas, library, insights, voice, settings. 開啟本機面板、儀表板、資料座艙. Triggers: panel, dashboard, data cockpit, 面板, 儀表板."
-version: "3.1.0"
+version: "2.0.0"
 allowed-tools: Read, Glob, Bash
 ---
 

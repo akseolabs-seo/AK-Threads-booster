@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = "3.1.0"
+VERSION = "2.0.0"
 SKILL_NAMES = {
     "today", "setup", "refresh", "voice", "topics", "draft",
     "analyze", "audience", "predict", "review", "panel", "update", "optimize",
@@ -438,10 +438,10 @@ class IndexAndPathsTest(unittest.TestCase):
         for heading in ("## 改寫規則", "## 我怎麼想"):
             self.assertIn(heading, example)
 
-    def test_changelog_leads_with_3_1_0(self):
+    def test_changelog_leads_with_current_version(self):
         entries = re.findall(r"^## (\S+)", read("CHANGELOG.md"), re.M)
         self.assertEqual(entries[0], VERSION)
-        self.assertEqual(entries[1], "3.0.0")
+        self.assertEqual(entries[1:3], ["3.1.0", "3.0.0"])
         text = read("CHANGELOG.md").split("## 3.0.0")[0]
         for section in ("### Added", "### Changed", "### Removed", "### Migration"):
             self.assertIn(section, text)

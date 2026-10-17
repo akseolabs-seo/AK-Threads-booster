@@ -1,7 +1,7 @@
 ---
 name: audience
 description: "Virtual audience: build reader agents from real reader comments, run a draft through hook gate, agents, discourse and counterfactuals in a separate context, review against the real result, backtest. 虛擬觀眾、虛擬群眾、會不會爆、哪版比較好、發文前測試. Triggers: audience, virtual audience, preflight, 虛擬觀眾, 虛擬群眾, 會不會爆, 哪版比較好."
-version: "3.1.0"
+version: "2.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

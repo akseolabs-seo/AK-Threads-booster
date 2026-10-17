@@ -1,7 +1,7 @@
 ---
 name: analyze
 description: "Decision-first diagnosis of a finished Threads post: deterministic checks, red lines, style drift, psychology, algorithm alignment, AI tone. Audience questions go to /audience. 分析、檢查、優化、診斷. Triggers: analyze, check, inspect, AK-review."
-version: "3.1.0"
+version: "2.0.0"
 allowed-tools: Read, Grep, Glob, Bash
 ---
 

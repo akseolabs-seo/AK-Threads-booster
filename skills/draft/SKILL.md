@@ -1,7 +1,7 @@
 ---
 name: draft
 description: "Generate a Threads draft from a topic in two stages (plan, then write), from the author's real posts, neutral-to-real pairs, rewrite rules and mind, gated by algorithm red lines and a script voice check. 起草、寫文、幫我寫一篇. Triggers: draft, write, 起草, 寫文."
-version: "3.1.0"
+version: "2.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 
