@@ -1,7 +1,7 @@
 ---
 name: voice
 description: "Build and inspect the author's voice model: holdout, neutral pairs, rewrite rules, mind (beliefs and judgment frames), voice card, never-list, blind judge test. 建立聲音模型、中性改寫、改寫規則、我怎麼想、語感檢查、不會這樣寫清單. Triggers: voice, brand voice, voice check, 品牌聲音, 語感, 語感分析."
-version: "2.0.0"
+version: "3.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

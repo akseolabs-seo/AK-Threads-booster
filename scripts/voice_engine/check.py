@@ -98,6 +98,13 @@ def _structure_flags(model: VoiceModel, text: str, desc: Dict[str, Any]) -> List
             if F.is_emoji(ch):
                 flags.append({"kind": "punct", "message": "你的歷史貼文沒有用過 emoji", "span": [i, i + 1], "severity": "medium"})
                 break
+    # adjacent sentences on the same frame, well above the author's own rate
+    if model.twin_p90 is not None:
+        twins, pairs = F.twin_pairs(text)
+        if len(twins) >= 2 and pairs >= 3 and len(twins) / pairs > max(model.twin_p90 * 1.5, model.twin_p90 + 0.15):
+            for a, b in twins[:3]:
+                flags.append({"kind": "rhythm", "message": f"相鄰句子結構幾乎一樣（逗號數、長度、句尾都相同）；這篇有 {len(twins)}/{pairs} 組，你的貼文通常 ≤{model.twin_p90:.0%}",
+                              "span": [a, b], "severity": "low"})
     # clause endings never seen
     if model.n >= 20:
         seen_unknown = 0

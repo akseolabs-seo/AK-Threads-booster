@@ -1,7 +1,7 @@
 ---
 name: predict
 description: "Estimate likely 24-hour performance of a finished post as a range from the user's own history. 預測、估計、會有多少瀏覽. Triggers: predict, estimate, 預測, 估計."
-version: "2.0.0"
+version: "3.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

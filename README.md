@@ -1,6 +1,6 @@
 [中文](README.md) | [English](README.en.md)
 
-# AK體 2.0 - Threads 創作決策 skill
+# AK體 3.0 - Threads 創作決策 skill
 
 AK-Threads-Booster 是這個 skill 的內部代號與安裝 id。
 

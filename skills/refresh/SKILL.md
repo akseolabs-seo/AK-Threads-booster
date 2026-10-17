@@ -1,7 +1,7 @@
 ---
 name: refresh
 description: "Refresh threads_daily_tracker.json from the Threads API when a token exists, otherwise by scraping the user's own profile through an authenticated browser; then pair drafts with published posts. 更新貼文、抓最新數據. Triggers: refresh, update tracker, scrape profile, 更新貼文, 抓最新數據."
-version: "2.0.0"
+version: "3.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

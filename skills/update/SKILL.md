@@ -1,7 +1,7 @@
 ---
 name: update
 description: "Check for upstream updates, safely fast-forward the local skill repo, or install an opt-in weekly update automation. 檢查更新、更新 skill、自動更新、每週檢查更新. Triggers: update skill, check updates, auto update, weekly update."
-version: "2.0.0"
+version: "3.0.0"
 allowed-tools: Read, Grep, Glob, Bash
 ---
 

@@ -2,7 +2,7 @@
 
 The single runtime contract. Every sub-skill reads this file first and nothing else before it. Maintenance rationale lives in `docs/MAINTENANCE.md`.
 
-Version: 2.0.0
+Version: 3.0.0
 
 ## Operating principles
 

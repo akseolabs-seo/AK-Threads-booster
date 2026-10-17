@@ -1,6 +1,6 @@
 [Chinese](README.md) | [English](README.en.md)
 
-# AK體 2.0 - Threads Content Decision Skill
+# AK體 3.0 - Threads Content Decision Skill
 
 `AK-Threads-Booster` remains the internal package name and install id.
 

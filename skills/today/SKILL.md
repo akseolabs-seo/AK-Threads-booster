@@ -1,7 +1,7 @@
 ---
 name: today
 description: "The daily loop in one command: data freshness, yesterday against your baseline, three ideas, then draft and check. 今天、今天發什麼、每日流程. Triggers: today, daily, what to post today, 今天, 今天發什麼."
-version: "2.0.0"
+version: "3.0.0"
 allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 

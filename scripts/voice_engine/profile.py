@@ -96,6 +96,14 @@ class VoiceModel:
             sent_lens.extend(len(re.sub(r"\s+", "", t[a:b])) for a, b in F.sentence_spans(t))
         sent_lens.sort()
         self.sent_p95 = F._pct(sent_lens, 0.95) if sent_lens else 0.0
+        twin_rates: List[float] = []
+        for p in self.posts:
+            twins, pairs = F.twin_pairs(p["text"])
+            if pairs >= 3:
+                twin_rates.append(len(twins) / pairs)
+        twin_rates.sort()
+        # author's own rate of same-frame adjacent sentences; None when too few multi-sentence posts
+        self.twin_p90 = F._pct(twin_rates, 0.9) if len(twin_rates) >= 5 else None
         self.line_p95 = F._pct(sorted(len(l.strip()) for p in self.posts for l in p["text"].split("\n") if l.strip()), 0.95) if self.posts else 0.0
         if habits is None and discover:
             habits = F.discover_habits(self.posts)

@@ -96,6 +96,21 @@ def terminator_after(text: str, end: int) -> str:
     return "END"
 
 
+def twin_pairs(text: str) -> Tuple[List[Tuple[int, int]], int]:
+    """Adjacent sentence pairs built on the same frame (same comma count, length within 20%,
+    same clause-final char).  Returns (spans covering each twin pair, number of adjacent pairs)."""
+    spans = [(a, b) for a, b in sentence_spans(text) if len(re.sub(r"\s+", "", text[a:b])) >= 6]
+    twins: List[Tuple[int, int]] = []
+    for (a1, b1), (a2, b2) in zip(spans, spans[1:]):
+        s1, s2 = text[a1:b1], text[a2:b2]
+        l1, l2 = len(re.sub(r"\s+", "", s1)), len(re.sub(r"\s+", "", s2))
+        commas = lambda s: len(re.findall(r"[，,、；;]", s))
+        cf = clause_final(s1)
+        if cf and cf == clause_final(s2) and commas(s1) == commas(s2) and min(l1, l2) / max(l1, l2) >= 0.8:
+            twins.append((a1, b2))
+    return twins, max(0, len(spans) - 1)
+
+
 def text_stats(text: str) -> Dict[str, Any]:
     """Raw, topic-independent measurements for one text."""
     t = text.replace("\r\n", "\n")

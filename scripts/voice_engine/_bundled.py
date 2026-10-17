@@ -33,6 +33,8 @@ AI_TELL_PHRASES = [
     # generic marketing-assistant diction
     "賦能", "助力", "底層邏輯", "乾貨", "寶藏", "打造", "全方位", "深度解析", "一站式",
     "兩者各有利弊", "各有優缺點", "有優點也有缺點",
+    # verdict-first / reveal frames (idea from writing-dna-skill, MIT; rewritten for zh-Hant)
+    "先說結論", "說穿了", "說到底", "回頭才發現",
 ]
 
 # id, regex, message, severity
@@ -47,6 +49,15 @@ AI_TELL_PATTERNS = [
     ("self_qa", r"[？?]\s*\n?\s*答案(?:是|很簡單)", "自問自答", "medium"),
     ("if_you_want", r"如果你也想[^。！？!?\n]{1,30}[，,]\s*可以", "「如果你也想 X，可以 Y」收尾", "high"),
     ("whether", r"無論是[^。！？!?\n]{1,20}(?:還是|或是)", "「無論是…還是…」", "low"),
+    # reversal frames, reveal dashes, list piles, nominalisation
+    # (categories from writing-dna-skill's de-AI rules, MIT; patterns written here for zh-Hant)
+    ("you_think", r"你以為[^。！？!?\n]{1,30}[，,]?\s*(?:其實|但其實|實際上)", "「你以為…其實…」翻案句", "high"),
+    ("seems_actually", r"看似[^。！？!?\n]{1,30}[，,]?\s*(?:實則|其實|實際上)", "「看似…實則…」翻案句", "medium"),
+    ("rather_than", r"與其說[^。！？!?\n]{1,30}[，,]?\s*不如說", "「與其說…不如說…」", "medium"),
+    ("not_important", r"不重要[，,。]\s*重要的是", "「A 不重要，重要的是 B」", "high"),
+    ("dash_reveal", r"[—─]{2}\s*[^。！？!?\n—─，,]{1,8}(?=[。！？!?\n]|$)", "破折號後接短句揭曉", "medium"),
+    ("dun_pile", r"[^。！？!?\n，,；;：:]{1,12}、[^。！？!?\n，,；;：:、]{1,12}、[^。！？!?\n，,；;：:、]{1,12}", "一個分句裡用頓號列三項以上", "low"),
+    ("nominalize", r"(?:完成|實現|進行)了?對[^。！？!?\n]{1,20}的", "名詞化「完成了對…的…」", "low"),
 ]
 
 IMPOSTORS = [

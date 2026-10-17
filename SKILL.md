@@ -1,7 +1,7 @@
 ---
 name: ak-threads-booster
 description: "Threads growth operating system: pick topics, draft in your own voice, check, simulate your audience, predict and review posts from your own post history. 選題、起草、檢查、虛擬觀眾、預測、復盤、今天發什麼 (today, draft, analyze, audience, predict, review, refresh, topics, voice, panel)."
-version: "2.0.0"
+version: "3.0.0"
 allowed-tools: Read, Glob, Grep
 ---
 

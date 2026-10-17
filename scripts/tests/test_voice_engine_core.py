@@ -98,6 +98,33 @@ class CoreTest(unittest.TestCase):
             res = api.check(tp, author_text)
         self.assertFalse(any(f["kind"] == "ai_tell" and "然而" in author_text[f["span"][0]:f["span"][1]] for f in res["flags"]))
 
+    def test_new_reversal_and_reveal_patterns_flag(self):
+        cases = {
+            "you_think": "你以為流量很重要，其實留言才是重點。",
+            "seems_actually": "看似很簡單，實則每一步都有坑。",
+            "rather_than": "與其說是技巧，不如說是習慣。",
+            "not_important": "工具不重要，重要的是你怎麼用。",
+            "dash_reveal": "我試了三個月，結果——沒用。",
+            "dun_pile": "標題、開頭、結尾都要改。",
+            "nominalize": "我們完成了對首頁的改版。",
+        }
+        model = api._load(self.tracker)[0]
+        for pid, text in cases.items():
+            ids = {h["id"] for h in model.ai_tell_hits(text)}
+            self.assertIn(pid, ids, text)
+        self.assertFalse(model.ai_tell_hits("我今天去買咖啡，順便看了一下排名。"))
+
+    def test_twin_sentences_flag_only_above_author_rate(self):
+        twins, pairs = features.twin_pairs("流量會騙人，數字會說謊。留言會騙人，按讚會說謊。分享會騙人，收藏會說謊。")
+        self.assertEqual((len(twins), pairs), (2, 2))
+        model = api._load(self.tracker)[0]
+        self.assertIsNotNone(model.twin_p90)
+        draft = "說真的我覺得流量會騙人啦。我覺得留言也會騙人啦。我覺得分享也會騙人啦。我覺得收藏也會騙人啦。"
+        res = api.check(self.tracker, draft)
+        self.assertTrue(any(f["kind"] == "rhythm" and "結構幾乎一樣" in f["message"] for f in res["flags"]))
+        res2 = api.check(self.tracker, "說真的，這次的內容完全是新的。\n\n換個角度寫啦，反正我也沒差。")
+        self.assertFalse(any("結構幾乎一樣" in f["message"] for f in res2["flags"]))
+
     def test_copy_leak_is_flagged_not_rewarded(self):
         exemplar = self.posts[7]["text"]
         res = api.check(self.tracker, exemplar)
