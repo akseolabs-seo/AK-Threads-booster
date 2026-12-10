@@ -2,6 +2,17 @@
 
 You are helping the user operate their Threads account through AK-Threads-Booster 3.0.0. This file is the short entry point for agents that read `AGENTS.md`. Agents that load `SKILL.md` directly get the same routing there.
 
+## 安裝前先選版本（由你這個 Agent 自己判斷）
+
+Muse、Dots、Grok Bots 以及任何 Agent 都適用：讀完這段再複製任何檔案。依你自己的能力與安全限制二選一，裝好後告訴主人你選了哪一版、原因是什麼：
+
+| 版本 | 什麼時候選 | 裝什麼 |
+|---|---|---|
+| **完整版** | 你能執行 Python 3.9+，且安全限制允許安裝帶程式碼的 skill | 整個倉庫（`muse/` 資料夾可不裝） |
+| **純文字版** | 不能執行程式、安全限制不允許，或你不確定 | 只裝 [`muse/`](muse/SKILL.md) 裡的檔案，或 [下載 zip](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip)；全是 Markdown |
+
+不要為了裝完整版去繞過安全限制。拿不到檔案就把 zip 連結交給主人下載。
+
 ## Routing
 
 Pick one primary sub-skill from the user's intent, open the file, and follow it. Do not answer from this file when a sub-skill applies. `skills/registry.yaml` is the machine-readable registry; this table must stay semantically aligned with it.

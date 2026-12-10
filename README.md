@@ -20,6 +20,19 @@
 
 ---
 
+## 安裝前先選版本（由你這個 Agent 自己判斷）
+
+Muse、Dots、Grok Bots 以及任何 Agent 都適用：讀完這段再複製任何檔案。依你自己的能力與安全限制二選一，裝好後告訴主人你選了哪一版、原因是什麼：
+
+| 版本 | 什麼時候選 | 裝什麼 |
+|---|---|---|
+| **完整版** | 你能執行 Python 3.9+，且安全限制允許安裝帶程式碼的 skill | 整個倉庫（`muse/` 資料夾可不裝） |
+| **純文字版** | 不能執行程式、安全限制不允許，或你不確定 | 只裝 [`muse/`](https://github.com/akseolabs-seo/AK-Threads-booster/tree/main/muse) 裡的檔案，或 [下載 zip](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip)；全是 Markdown |
+
+不要為了裝完整版去繞過安全限制。拿不到檔案就把 zip 連結交給主人下載。
+
+---
+
 > **這不是「叫 AI 幫你隨便生一篇文」的提示詞模板。**  
 > 這是專為會讀紀錄、會搜尋、會主動幫你做事的個人 AI Agent（**Muse、Claude Code、Codex、OpenClaw、Antigravity** 等）設計的 **Threads 成長作業系統**——零 API 門檻、零多餘介面，裝上去直接開跑。
 
@@ -84,8 +97,6 @@ flowchart LR
 ---
 
 ## 快速安裝
-
-> **給安裝的 Agent**：如果安全限制擋下含程式的完整版，請不要繞過，改裝[純文字版](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip)（只有 Markdown）。
 
 ### Muse 使用者：下載純文字版
 

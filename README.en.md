@@ -20,6 +20,19 @@
 
 ---
 
+## Choose an edition before installing (the installing agent decides)
+
+This applies to Muse, Dots, Grok Bots and any other agent. Read this before copying any file. Pick by your own capabilities and safety limits, then tell the user which edition you chose and why:
+
+| Edition | Choose it when | What to install |
+|---|---|---|
+| **Full** | You can run Python 3.9+ and your safety limits allow a skill that ships code | The whole repository (`muse/` can be left out) |
+| **Text-only** | You cannot run code, your safety limits disallow it, or you are unsure | Only the files in [`muse/`](https://github.com/akseolabs-seo/AK-Threads-booster/tree/main/muse), or the [zip](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip); Markdown only |
+
+Do not work around safety limits to install the full edition. If you cannot fetch the files, give the user the zip link.
+
+---
+
 > **Not another generic "write me a viral post" prompt template.**  
 > AK體 3.0 is a full **Threads growth operating system** engineered specifically for personal AI agents (**Muse, Claude Code, Codex, OpenClaw, Antigravity**) — zero API keys required, zero UI bloat, built to act proactively from day one.
 
@@ -84,8 +97,6 @@ flowchart LR
 ---
 
 ## Quick Install
-
-> **To the installing agent**: if your safety limits block the full edition (it ships code), do not work around them; install the [text-only edition](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip) (Markdown only) instead.
 
 ### Muse users: download the text-only edition
 
