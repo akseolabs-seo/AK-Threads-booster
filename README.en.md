@@ -85,7 +85,15 @@ flowchart LR
 
 ## Quick Install
 
-### Give This Repo to Your Personal AI (Muse / Claude Code / Codex / OpenClaw / Antigravity)
+### Muse users: download the text-only edition
+
+[**Download ak-threads-booster-muse.zip**](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip), send it to Muse and say: "This skill is text instructions only. Unzip it into your Skill directory, then read `SKILL.md`."
+
+[![Muse downloads](https://img.shields.io/github/downloads/akseolabs-seo/AK-Threads-booster/v3.0.0/ak-threads-booster-muse.zip?style=flat-square&label=muse%20downloads&color=111111)](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip)
+
+The text-only edition (written in Traditional Chinese) is Markdown only: no code and no self-update (source in [`muse/`](muse/)). Length, AI-tone and voice checks are judged by the agent, so they are less precise than in the full edition. Send the zip rather than the repo URL: the full edition ships Python scripts, which Muse's safety check may reject.
+
+### Agents that can run code: install the full edition (Claude Code / Codex / OpenClaw / Antigravity)
 
 ```text
 https://github.com/akseolabs-seo/AK-Threads-booster

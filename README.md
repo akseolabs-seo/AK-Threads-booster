@@ -85,7 +85,15 @@ flowchart LR
 
 ## 快速安裝
 
-### 一句話交給你的個人 AI（Muse / Claude Code / Codex / OpenClaw / Antigravity）
+### Muse 使用者：下載純文字版
+
+[**下載 ak-threads-booster-muse.zip**](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip)，傳給 Muse 並跟它說：「這是只有文字說明的 skill，解壓後放進你的 Skill 目錄，然後讀 `SKILL.md`。」
+
+[![Muse downloads](https://img.shields.io/github/downloads/akseolabs-seo/AK-Threads-booster/v3.0.0/ak-threads-booster-muse.zip?style=flat-square&label=muse%20downloads&color=111111)](https://github.com/akseolabs-seo/AK-Threads-booster/releases/download/v3.0.0/ak-threads-booster-muse.zip)
+
+純文字版只有 Markdown，沒有任何程式、不會自我更新（原始檔在 [`muse/`](muse/)）。字數、AI 味與口氣比對改由 Agent 自己判斷，精準度比完整版低。請傳 zip，不要貼倉庫網址：完整版含 Python 腳本，Muse 的安全檢查可能擋下。
+
+### 能執行程式的 Agent：安裝完整版（Claude Code / Codex / OpenClaw / Antigravity）
 
 直接把這個網址貼給你的 Agent，請它安裝這個 skill：
 
