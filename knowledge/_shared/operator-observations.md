@@ -1,7 +1,7 @@
 # Operator Observations（操作者第一手觀察）
 
 > 服務模組：M6.3（演算法對齊）、`/topics`、`/review`
-> 最後更新：2026-07-10
+> 最後更新：2026-12-10
 
 這個檔案收錄**帳號操作者本人**對平台實際行為的第一手、有日期的觀察。它是 `knowledge/algorithm.md` 的上游輸入：這裡的 dated 觀察會被整併進 algorithm.md 的規則與信號。
 
@@ -76,3 +76,15 @@
 - **狀態**：active
 - **證據狀態**：account hypothesis（缺 post_ids / n / discovery surface，不可宣稱格式被平台降權）
 - **對 algorithm.md 的影響**：每篇文都要能獨立成立（standalone value），連載身分只能當加分層，不能當理解的前提。與 S14 題材新鮮度一致（不重複），但這裡談的是**格式的冷讀者可讀性**，不是題材疲勞。
+
+### OBS-2026-12-01 · 2027 分發模型整理（操作者長文）
+
+- **日期**：2026-12-08（as-of 2026-12）
+- **來源**：操作者本人 Threads 長文 `https://www.threads.com/@darkseoking/post/DgrSstWE8Jl`（16 串）
+- **觀察**：四層排名漏斗、LLM 語意召回與前兩句主題鎖定、24–36 小時慢熱與二次撈回、海巡回覆可被推給陌生人、正文外連降權風險、多樣性重排與 Topic Fatigue、社群與 1 個 Topic Tag、Account Status 健檢
+- **推論機制**：長文引用平台公開功能與第三方資料（Buffer、MomentumHive），機制細節未經官方逐項確認
+- **信心**：中
+- **狀態**：active
+- **證據狀態**：account hypothesis（缺 post_ids / n / discovery surface；只能指導行動，不能寫成平台保證或固定倍率）
+- **對 algorithm.md 的影響**：新增〇之二節；R6 加正文外連風險提示（非紅線）；R9 加前兩句單一命題；S15、S16；P1 接球窗口拉長到 24–36 小時
+

@@ -16,8 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from . import (ENGINE_VERSION, _io, corpus as C, evaluate as E, holdout as H, judge as J, learn as L, mind as MI,
-               moves as M, pairs as P, retrieve as R, rules as RU)
+from . import (ENGINE_VERSION, _io, agentpack as AP, corpus as C, evaluate as E, holdout as H, judge as J, learn as L,
+               mind as MI, moves as M, pairs as P, patrol as PT, retrieve as R, rules as RU, seed as SD)
 from .check import run_check
 from .profile import VoiceModel
 
@@ -274,6 +274,10 @@ def packet(tracker_path, brief, fmt=None, length=None, k=4, max_chars=6000, out_
 
 def check(tracker_path, text, fmt=None, out_dir=None, data_root=None, plan=None, exemplar_id=None) -> dict:
     """``plan``: list of move ids the draft is meant to use; ``exemplar_id``: derive the plan from that corpus post."""
+    tracker_p, root, _ = _resolve(tracker_path, out_dir, data_root)
+    seeded = seed_check(tracker_p, text, root)
+    if seeded is not None:
+        return seeded
     model, profile, root = _load(tracker_path, out_dir, data_root)
     voice = read_voice_file(root)
     mprof = profile.get("moves") or M.profile_for(model)
@@ -471,3 +475,54 @@ def judge_make(tracker_path, data, dest, k=5, seed=13, validate=False, out_dir=N
 
 def judge_score(key, answers) -> dict:
     return J.score(key, answers)
+
+
+# ------------------------------------------------------- seed, pack, patrol ---
+
+def usable_count(tracker_path, data_root=None) -> int:
+    tracker_p, root, _ = _resolve(tracker_path, None, data_root)
+    if not tracker_p.exists():
+        return 0
+    return len(_all_usable(tracker_p, root))
+
+
+def seed_set(data_root, data) -> dict:
+    return SD.save(data_root, data)
+
+
+def seed_show(data_root) -> dict:
+    return {"seed": SD.load(data_root), "questions": SD.QUESTIONS, "min_corpus": SD.MIN_CORPUS}
+
+
+def seed_check(tracker_path, text, data_root=None) -> Optional[dict]:
+    """The seed verdict when the corpus is too thin and a seed exists, else None."""
+    tracker_p, root, _ = _resolve(tracker_path, None, data_root)
+    seed = SD.load(root)
+    if not seed or usable_count(tracker_p, root) >= SD.MIN_CORPUS:
+        return None
+    return SD.check(seed, text or "", never_extra=read_voice_file(root)["never"])
+
+
+def agent_pack(tracker_path, out_dir=None, data_root=None, max_chars: int = AP.DEFAULT_MAX_CHARS) -> dict:
+    tracker_p, root, _ = _resolve(tracker_path, out_dir, data_root)
+    handle, raw = "", None
+    model, prof = None, {}
+    if tracker_p.exists():
+        raw = C.load_tracker(tracker_p)
+        account = raw.get("account") if isinstance(raw, dict) else None
+        handle = str((account or {}).get("handle") or "")
+        model, prof, root = _load(tracker_p, out_dir, root)
+    seed = SD.load(root)
+    if model is None and not seed:
+        return {"error": "no tracker and no voice seed; run setup or `voice.py seed set`", "markdown": ""}
+    bundle = AP.collect(model, prof, read_voice_file(root), seed, root, handle, raw_tracker=raw)
+    bundle["markdown"] = AP.render_markdown(bundle, int(max_chars))
+    return bundle
+
+
+def patrol(tracker_path, text, out_dir=None, data_root=None) -> dict:
+    tracker_p, root, _ = _resolve(tracker_path, out_dir, data_root)
+    if not tracker_p.exists():
+        return PT.assess(VoiceModel([]), text or "", root)
+    model, _, root = _load(tracker_p, out_dir, root)
+    return PT.assess(model, text or "", root)

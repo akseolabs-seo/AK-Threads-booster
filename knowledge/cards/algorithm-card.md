@@ -1,6 +1,6 @@
 # Algorithm Quick Card
 
-Version: 1.1.0
+Version: 1.2.0
 
 Use this for `standard` runtime. Load `knowledge/algorithm.md` only in `deep` mode or when an edge case is unclear.
 
@@ -12,6 +12,13 @@ This account has shown stranger-heavy distribution, but without discovery-surfac
 
 - **Cold-reader test**: every post must be fully understandable and valuable to someone who has never seen the account.
 - Outbound replying to others' posts (海巡) is currently the cheapest exposure lever — quality over volume (algorithm.md A3).
+
+## Time and routine (2026-12 hypothesis, not an official window)
+
+- Slow burn over 24 to 36 hours, with a second wave possible at 15 to 24 hours: 0-2h ask a follow-up, 6-8h add a new angle, 15-24h come back for non-followers.
+- Heavy posts: Taiwan Tue-Thu 20:00-22:00, unless the account's own history says otherwise.
+- External link goes in the first comment, one topic tag, one proposition in the first two sentences, rotate angles, check Account Status periodically.
+- Patrol: long replies with a view and first-hand case under same-field accounts; never "推/同意".
 
 ## Red lines: read the canonical file
 
@@ -37,6 +44,8 @@ Look for:
 - S8 account consistency / trust graph.
 - S9 recommendability to strangers (apply the cold-reader test).
 - S14 topic freshness budget.
+- S15 one precise topic tag / community.
+- S16 high-information visual.
 
 ## Load Full Algorithm When
 

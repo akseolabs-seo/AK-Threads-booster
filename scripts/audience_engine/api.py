@@ -64,7 +64,7 @@ def mix(tracker_path, data_root=None) -> Dict[str, Any]:
 
 
 def summary(tracker_path, data_root=None) -> Dict[str, Any]:
-    """Small derived summary (used by compiled memory and the panel header)."""
+    """Small derived summary (used by compiled memory)."""
     tracker, root, collected, _, eff = _ctx(tracker_path, data_root)
     posts = U.usable_posts(tracker)
     sh = S.shapes(posts)

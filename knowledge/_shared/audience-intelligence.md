@@ -25,7 +25,7 @@ Run in this order; the order is part of the method.
 |---|---|
 | Agents invented from nothing | Agents are built from the account's real reader comments and engagement shape. Each trait cites evidence or is labelled `inferred`. |
 | Wrong corpus | Reader text comes only from fields that hold other people's words. The author's own replies are excluded and counted. |
-| Same model scores its own draft | The run happens in a separate context that has not seen the drafting conversation (subagent, or the panel's own task). If that is impossible, say so in the output and lower confidence one tier. |
+| Same model scores its own draft | The run happens in a separate context that has not seen the drafting conversation (subagent or a fresh chat). If that is impossible, say so in the output and lower confidence one tier. |
 | Everyone says nice things | Hook gate before the body; every non-abstaining agent names one concrete negative; an all-positive result is rejected; scripts apply evidence caps the model cannot override. Output is tiers and rankings, not free scores. |
 | No calibration | The deterministic baseline is always shown next to the agents' call. Every run is stored and later compared with the real outcome. A leave-one-out backtest reports whether the agents beat the baseline; if they do not, say so. |
 

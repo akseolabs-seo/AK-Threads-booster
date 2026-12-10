@@ -1,6 +1,6 @@
 # Next Move Engine
 
-Version: 1.2.0
+Version: 1.3.0
 
 Use this when `/topics`, `/draft`, `/analyze`, or `/review` needs to recommend what kind of post should come next.
 
@@ -116,7 +116,7 @@ Use when the account needs stranger-fit and shareability, and the topic still ha
 - Avoid: R3 hook-content mismatch, R4 low-originality, R5 consecutive same-topic posting, R6 low-quality link destination, R9 topic mixing
 - Human texture: one clear retellable point plus personal judgment; avoid generic AI checklist structure
 - Decision layer: eligibility/comprehension and portability; primary action is a useful share, with semantic freshness as the test variable
-- Note: including a link is fine and can help when the destination is high quality — the old "avoid links / link in comments" advice is obsolete (see `red-lines.md` R6)
+- Note: keep the link out of the body (first comment or last part of the thread); a high-quality destination is still required (see `red-lines.md` R6)
 
 ### 主動回覆擴散（海巡）
 
@@ -127,6 +127,15 @@ Use when reach is compressed or the account needs new-audience exposure cheaply.
 - Human texture: add a case, a respectful counterpoint, or an extension — push the other person's post one step forward; quality over volume
 - Decision layer: distribution hypothesis and trust; primary action is a useful conversation, and discovery surface remains account-observed or unknown
 - This is an account-level activity, not a post: log it in the tracker's `account.outbound_reply_activity` so `/review` can correlate it with reach
+
+### 輪換切角（防 Topic Fatigue）
+
+Use when the last several posts share one angle or sentence shape. Keep the domain, change the angle: case teardown, a pitfall you hit, answering a reader's counterexample, a data or screenshot breakdown.
+
+- Targets: S14 topic freshness budget, S7 semantic consistency
+- Avoid: R5, R9
+- Human texture: a different kind of evidence, not a reworded repeat
+- Decision layer: slate/portfolio; test variable is the angle
 
 ## User-Facing Language
 

@@ -7,7 +7,7 @@ allowed-tools: Read, Write, Edit, Grep, Glob, Bash
 
 # /refresh — update the tracker
 
-Pull the user's latest posts, metrics and comments and merge them into `threads_daily_tracker.json` without losing data. Two sources, tried in this order: the Threads API when a token is available (faster, scheduler-friendly), authenticated browser automation on the user's own logged-in profile otherwise. Browser scraping is slower and more fragile; use it only when the API path is unavailable or the user asks for it.
+Pull the user's latest posts, metrics and comments and merge them into `threads_daily_tracker.json` without losing data. **No Threads API is required**: personal AI agents (such as Muse) gather posts, metrics, reader comments, and commenter traits directly through their own browser/reading tools on the user's profile and organize them for `/voice` and `/audience` simulation. The Threads API path (`references/api-path.md`) remains an optional fallback only if the user explicitly configured a token and asked to use it.
 
 Read `knowledge/_shared/runtime.md` first, then `knowledge/data-confidence.md`. Never hard-code selectors here; `knowledge/chrome-selectors.md` is the source of truth.
 

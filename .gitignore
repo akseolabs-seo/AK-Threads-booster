@@ -42,3 +42,10 @@ desktop.ini
 .claude/
 .claude-plugin/
 .omx/
+
+# Local scratch exports (user data, never committed)
+audit_parsed.json
+by_slug.pkl
+posts_raw.json
+voice_seed.json
+threads_workspace.json

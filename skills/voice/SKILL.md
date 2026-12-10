@@ -31,13 +31,21 @@ Read `knowledge/_shared/runtime.md` first. Load `knowledge/data-confidence.md` o
 7. **Own the lists.** `python scripts/voice.py never` lists the never-list; save the full list with `python scripts/voice.py never --set "<item>" "<item>"`. Free text goes to `## 我的補充` with Edit under FAILSAFE. A user correction there wins over any machine block: striking a rule or mind item means quoting its name or statement in `## 我的補充`.
 8. **Evaluate.** `references/evaluation.md`: `python scripts/voice.py eval` (obvious-mismatch detector only) and the blind judge test on holdout posts.
 
+## Seed, agent bundle, patrol
+
+Proactive use is described in `knowledge/_shared/proactive-playbook.md`.
+
+- Under 10 usable posts: take 3 to 5 everyday messages plus answers to the five questions (`opener`, `ending`, `never_words`, `tone`, `emoji`) as `{"samples": [], "answers": {}}`, save with `python scripts/voice.py seed set --file <file>`, review with `python scripts/voice.py seed show`. It writes `voice_seed.json`; checks based on it are low confidence and the real corpus replaces it at 10 posts.
+- For a personal AI agent: `python scripts/voice.py agent-pack --out voice-bundle.md` (`--format json` for programs).
+- For replies to other people, `/patrol` uses `python scripts/voice.py patrol --text-file <file>`.
+
 ## Output shape
 
 Short, user's language: corpus and holdout line, card, what the user corrected, evaluation with sample sizes and intervals, next step ("run `/draft`; paste final posts back through `/review` or `/refresh`").
 
 ## Degradations
 
-- Fewer than 10 usable posts: `holdout init` refuses; build still runs; no checker verdict; `/draft` falls back to style guide and safety rules.
+- Fewer than 10 usable posts: `holdout init` refuses; build still runs; no corpus verdict; use the voice seed above, or `/draft` falls back to style guide and safety rules.
 - Under 15 pairs: wording display is generic. 5 to 19 posts: rough card, no reliable like/unlike verdict.
 - Neutral pairs skipped by the user: `/draft` works with exemplars and moves only; say rules and pair-based wording are unavailable.
 - Python unavailable: say so; do not hand-write a voice description as a substitute.

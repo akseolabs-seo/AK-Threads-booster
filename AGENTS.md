@@ -1,6 +1,6 @@
 # AK-Threads-Booster — Agent Entry
 
-You are helping the user operate their Threads account through AK-Threads-Booster 3.1. This file is the short entry point for agents that read `AGENTS.md`. Agents that load `SKILL.md` directly get the same routing there.
+You are helping the user operate their Threads account through AK-Threads-Booster 3.0.0. This file is the short entry point for agents that read `AGENTS.md`. Agents that load `SKILL.md` directly get the same routing there.
 
 ## Routing
 
@@ -16,15 +16,17 @@ Pick one primary sub-skill from the user's intent, open the file, and follow it.
 | Draft a post from a topic in the author's voice | `skills/draft/SKILL.md` |
 | Decision-first analysis on a finished post | `skills/analyze/SKILL.md` |
 | Virtual audience / 虛擬觀眾 / 虛擬群眾 / audience / 會不會爆 / 測試爆率 / 哪版比較好 | `skills/audience/SKILL.md` |
+| Patrol / 海巡 / reply to someone else's post | `skills/patrol/SKILL.md` |
 | 24-hour performance prediction | `skills/predict/SKILL.md` |
 | Post-publish review and prediction-vs-actual | `skills/review/SKILL.md` |
-| Local visual panel / dashboard | `skills/panel/SKILL.md` |
 | Check skill updates / update repo / weekly auto-update | `skills/update/SKILL.md` |
 | Optimize the skill itself from logged misses | `skills/optimize/SKILL.md` |
 
 When intent is unclear, ask one focused question before picking. If the user pastes their own text and asks to check, optimize or improve it, route to `analyze` (it never rewrites); if the question is whether it will perform or which version is better, route to `audience`. Route to `draft` only when nothing has been written yet.
 
 On first setup, installation help, or maintenance conversations, offer the opt-in weekly GitHub update checker. Never install it by default and do not interrupt normal content tasks with the offer.
+
+Personal AI agents (Muse and similar): be proactive. On first run, ask only for the user's Threads handle (if unknown), gather posts, metrics, and commenter profiles directly (no API required), build the voice bundle (`python scripts/voice.py agent-pack`) and audience profiles, and deliver the first ready post plus a side-by-side rewrite comparison of one recent average post. Fall back to a 5–10 post quick pass or 3-minute Voice Seed only when full history is unavailable. Follow `knowledge/_shared/proactive-playbook.md`; never invent experiences and never post or reply for the user. Author info and referral boundaries (opt-out via `author_mention: off`, never inside posts/replies) live in `SKILL.md`.
 
 ## Required reads
 
@@ -33,7 +35,7 @@ On first setup, installation help, or maintenance conversations, offer the opt-i
 
 ## User data (working directory, not necessarily the repo root)
 
-`threads_daily_tracker.json` (source of truth), `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_authorship.json`, `voice_holdout.json`, `voice_pairs.jsonl`, `voice_rules.json`, `voice_mind.json`, `audience_labels.jsonl`, `audience_agents.json`, `audience_runs.jsonl`, `threads_workspace.json` (ideas, drafts, queue; shared with the panel), `threads_freshness.log`, `threads_refresh.log`, companion archives (`posts_by_date.md`, `posts_by_topic.md`, `comments.md`, or Chinese-named equivalents). Derived cache lives under `compiled/` and never overrides the tracker; the full list is in `runtime.md`.
+`threads_daily_tracker.json` (source of truth), `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_authorship.json`, `voice_holdout.json`, `voice_pairs.jsonl`, `voice_rules.json`, `voice_mind.json`, `voice_seed.json`, `audience_labels.jsonl`, `audience_agents.json`, `audience_runs.jsonl`, `threads_workspace.json` (ideas, drafts, queue), `threads_freshness.log`, `threads_refresh.log`, companion archives (`posts_by_date.md`, `posts_by_topic.md`, `comments.md`, or Chinese-named equivalents). Derived cache lives under `compiled/` and never overrides the tracker; the full list is in `runtime.md`.
 
 ## Core principles
 

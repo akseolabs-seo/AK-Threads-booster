@@ -17,6 +17,7 @@ Destructive writes — require backup + atomic replace:
 - `voice_authorship.json`
 - `voice_holdout.json` (written once by `voice.py holdout init`; replacing it changes every measured number, so only with the user's consent)
 - `voice_rules.json`, `voice_mind.json` (written only by `voice.py rules set` / `mind set`; their machine blocks in `brand_voice.md` sit between `<!-- akb:rules:start -->` / `<!-- akb:rules:end -->` and `<!-- akb:mind:start -->` / `<!-- akb:mind:end -->`)
+- `voice_seed.json` (written only by `voice.py seed set`; holds the user's own sample messages)
 - `audience_agents.json` (written only by `audience.py agents set`; agents with `basis: user` are the user's and survive rebuilds)
 - `threads_booster_config.json`
 - `threads_workspace.json` (re-read before writing; bump `revision`; stop or merge if `revision` changed since your read)

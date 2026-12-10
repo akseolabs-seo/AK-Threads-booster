@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VERSION = "3.0.0"
 SKILL_NAMES = {
     "today", "setup", "refresh", "voice", "topics", "draft",
-    "analyze", "audience", "predict", "review", "panel", "update", "optimize",
+    "analyze", "audience", "predict", "review", "update", "optimize", "patrol",
 }
 # Every subcommand path the instructions must cover (each is also verified against the real --help).
 VOICE_PATHS = {
@@ -20,6 +20,7 @@ VOICE_PATHS = {
     ("pairs", "todo"), ("pairs", "add"), ("pairs", "status"),
     ("rules", "set"), ("rules", "show"), ("mind", "set"), ("mind", "show"),
     ("judge", "make"), ("judge", "score"),
+    ("agent-pack",), ("seed", "set"), ("seed", "show"), ("patrol",),
 }
 AUDIENCE_PATHS = {
     ("coverage",), ("labels", "todo"), ("labels", "add"), ("labels", "status"),
@@ -29,9 +30,9 @@ AUDIENCE_PATHS = {
 # Backticked paths that are documented runtime outputs or are produced by other work streams.
 ALLOWED_MISSING = {
     "scripts/post_checks.py",
-    "scripts/panel_server.py",
     "skills/optimize/references/rejected-proposals.md",
 }
+PLAYBOOK = "knowledge/_shared/proactive-playbook.md"
 REMOVED_MARKERS = [
     "build_voice_distillation", "evaluate_voice_fidelity", "voice_fingerprint",
     "voice_runtime_pack", "exemplar_bank", "exemplar_index", "voice_generation_feedback",
@@ -82,7 +83,8 @@ def registry() -> dict:
 
 def owned_instruction_files() -> list:
     files = [ROOT / "SKILL.md", ROOT / "AGENTS.md", ROOT / "knowledge/INDEX.md",
-             ROOT / "knowledge/_shared/runtime.md", ROOT / "knowledge/_shared/audience-intelligence.md"]
+             ROOT / "knowledge/_shared/runtime.md", ROOT / "knowledge/_shared/audience-intelligence.md",
+             ROOT / PLAYBOOK]
     files += sorted((ROOT / "skills").rglob("*.md"))
     files += sorted((ROOT / "skills").rglob("*.yaml"))
     return files
@@ -252,7 +254,7 @@ class RuntimeContractTest(unittest.TestCase):
         self.assertLessEqual(len(read("knowledge/_shared/runtime.md").splitlines()), 90)
 
     def test_skills_load_by_index_and_reference_runtime(self):
-        for name in SKILL_NAMES - {"update", "panel"}:
+        for name in SKILL_NAMES - {"update"}:
             text = read(f"skills/{name}/SKILL.md")
             self.assertIn("knowledge/_shared/runtime.md", text, name)
 
@@ -404,7 +406,7 @@ class IndexAndPathsTest(unittest.TestCase):
             self.assertIn(needle, index)
 
     def test_backticked_repo_paths_resolve(self):
-        pattern = re.compile(r"(?<![\w/.-])((?:scripts|skills|knowledge|templates|docs|evals|examples|agents|panel)/[\w./-]*\w\.\w+)")
+        pattern = re.compile(r"(?<![\w/.-])((?:scripts|skills|knowledge|templates|docs|evals|examples|agents)/[\w./-]*\w\.\w+)")
         for path in extended_files():
             text = path.read_text(encoding="utf-8")
             for span in re.findall(r"`([^`\n]+)`", text):
@@ -600,12 +602,49 @@ class PreservedBehaviourTest(unittest.TestCase):
         for needle in ("24 hours", "median", "30 posts", "n", "skills/draft/SKILL.md", "/analyze", "ideas[]"):
             self.assertIn(needle, today)
 
-    def test_panel_skill_is_general_and_local_only(self):
-        panel = read("skills/panel/SKILL.md")
-        for needle in ("今天", "寫作", "靈感", "內容庫", "洞察", "聲音", "設定",
-                       "--data-root", "--open", "loopback", "never posts"):
-            self.assertIn(needle, panel)
-        self.assertNotIn("/api/", panel)
+
+
+class PanelRemovedTest(unittest.TestCase):
+    def test_panel_files_are_gone(self):
+        for relative in ("panel", "scripts/panel_app", "scripts/panel_server.py", "skills/panel"):
+            self.assertFalse((ROOT / relative).exists(), relative)
+
+    def test_no_user_facing_file_mentions_a_panel(self):
+        files = owned_instruction_files() + [ROOT / "README.md", ROOT / "README.en.md"]
+        files += sorted((ROOT / "templates").rglob("*.json")) + [ROOT / "templates/FAILSAFE.md"]
+        for path in files:
+            text = path.read_text(encoding="utf-8").lower()
+            for marker in ("/panel", "panel_server", "skills/panel", "local panel", "面板", "儀表板"):
+                self.assertNotIn(marker, text, f"{path.relative_to(ROOT)} still mentions {marker!r}")
+
+
+class ProactiveAgentContractTest(unittest.TestCase):
+    def test_root_opens_with_the_agent_start_guide_before_routing(self):
+        root = read("SKILL.md")
+        self.assertLess(root.index("Personal AI Agent"), root.index("## Routing"))
+        for needle in (PLAYBOOK, "agent-pack", "seed set", "預設不代發"):
+            self.assertIn(needle, root, needle)
+
+    def test_routers_and_core_skills_load_the_playbook(self):
+        for relative in ("SKILL.md", "AGENTS.md", "skills/today/SKILL.md", "skills/topics/SKILL.md",
+                         "skills/patrol/SKILL.md", "skills/draft/SKILL.md", "skills/voice/SKILL.md"):
+            self.assertIn("proactive-playbook.md", read(relative), relative)
+
+    def test_playbook_covers_the_four_proactive_deliverables(self):
+        text = read(PLAYBOOK)
+        for needle in ("歷史對話", "垂直", "熱點", "海巡", "前兩句", "Topic Tag", "第一則留言",
+                       "agent-pack", "post_checks.py", "voice.py check", "0–2", "6–8", "15–24",
+                       "20:00–22:00", "Account Status", "Voice Seed", "不代發", "不編造", "不可信"):
+            self.assertIn(needle, text, needle)
+
+    def test_patrol_has_proactive_and_targeted_modes(self):
+        text = read("skills/patrol/SKILL.md")
+        for needle in ("Proactive mode", "Targeted mode", "2 to 5", "post_checks.py", "voice.py check"):
+            self.assertIn(needle, text, needle)
+
+    def test_agent_search_tools_are_declared(self):
+        for name in ("today", "topics", "patrol"):
+            self.assertIn("WebSearch", frontmatter(f"skills/{name}/SKILL.md")["allowed-tools"], name)
 
 
 class RecommenderDecisionLayerContractTest(unittest.TestCase):

@@ -1,6 +1,5 @@
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -84,27 +83,6 @@ class RedLineTests(unittest.TestCase):
         text = "😀😀 留言+1"
         f = [x for x in pc.run_checks(text)["flags"] if x["kind"] == "redline_candidate"][0]
         self.assertEqual(text[f["span"][0]:f["span"][1]], "留言+1")
-
-
-class FoldParityTests(unittest.TestCase):
-    SAMPLES = [
-        "短短一行",
-        "一二三四五六七八九十" * 40,
-        "line\n" * 12,
-        "abc " * 200,
-        "第一行\n\n第二行\n\n第三行\n\n第四行\n\n第五行\n\n第六行很長" + "好" * 30,
-        "😀" * 120 + "\n" + "x" * 300,
-        "tail\n\n\n\n\n\n   ",
-    ]
-
-    @unittest.skipUnless(shutil.which("node"), "node not available")
-    def test_fold_identical_to_engine_js(self):
-        js = ("const E=require(process.argv[1]);const s=JSON.parse(process.argv[2]);"
-              "console.log(JSON.stringify(s.map(t=>E.foldIndex(t))));")
-        r = subprocess.run(["node", "-e", js, str(ROOT / "panel" / "engine.js"), json.dumps(self.SAMPLES)],
-                           capture_output=True, timeout=30)
-        self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
-        self.assertEqual(json.loads(r.stdout), [pc.fold_index(t) for t in self.SAMPLES])
 
 
 class VoiceIntegrationTests(unittest.TestCase):

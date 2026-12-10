@@ -40,8 +40,8 @@ Special files, load only on their trigger: `knowledge/_shared/red-lines.md` (any
 User-owned, in the working directory (not the plugin root):
 
 - `threads_daily_tracker.json` (canonical), `style_guide.md`, `concept_library.md`, `brand_voice.md`, `voice_authorship.json`
-- `threads_workspace.json` shared with the panel: `{revision, ideas:[], drafts:[], queue:[]}`; template in `templates/workspace-template.json`
-- voice (written by `/voice`; neutral pairs and mind are expensive language output, so they are user data, not cache): `voice_holdout.json`, `voice_pairs.jsonl`, `voice_rules.json`, `voice_mind.json`
+- `threads_workspace.json` shared by the skills: `{revision, ideas:[], drafts:[], queue:[]}`, optional `patrol` and `account_status`; template in `templates/workspace-template.json`
+- voice (written by `/voice`; neutral pairs and mind are expensive language output, so they are user data, not cache): `voice_holdout.json`, `voice_pairs.jsonl`, `voice_rules.json`, `voice_mind.json`, `voice_seed.json` (under 10 posts only)
 - audience (written by `/audience`): `audience_labels.jsonl`, `audience_agents.json` (user-editable agents), `audience_runs.jsonl`
 - logs: `threads_freshness.log`, `threads_refresh.log`, `threads_skill_learnings.log`, `voice_drafts.jsonl`, `voice_edits.jsonl`
 - optional: `threads_booster_config.json`, companion archives (`posts_by_date.md`, `posts_by_topic.md`, `comments.md`, or their Chinese-named equivalents)

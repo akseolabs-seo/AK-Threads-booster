@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """AK-Threads-Booster voice CLI: build / packet / check / log-draft / learn / eval / profile / never /
-holdout / pairs / rules / mind / judge.
+holdout / pairs / rules / mind / agent-pack / seed / patrol / judge.
 
 Examples:
     python scripts/voice.py build
     python scripts/voice.py packet --brief "SEO 演算法更新的看法" --format single
     python scripts/voice.py check --draft-file draft.txt
     python scripts/voice.py learn
+    python scripts/voice.py agent-pack --out voice-bundle.md
+    python scripts/voice.py seed set --file seed.json
+    python scripts/voice.py patrol --text-file target.txt
 """
 
 from __future__ import annotations
@@ -194,10 +197,40 @@ def cmd_mind(a, tracker, kw):
     _dump(out)
 
 
+def cmd_seed(a, tracker, kw):
+    root = _root(tracker, kw)
+    if a.action == "set":
+        out = api.seed_set(root, _load_json_file(a.file))
+        _dump(out)
+        return 0 if out["ok"] else 1
+    _dump(api.seed_show(root))
+    return 0
+
+
+def cmd_agent_pack(a, tracker, kw):
+    out = api.agent_pack(tracker, max_chars=a.max_chars, **kw)
+    if out.get("error"):
+        print(out["error"], file=sys.stderr)
+        return 1
+    body = out["markdown"] if a.format == "md" else json.dumps({k: v for k, v in out.items() if k != "markdown"},
+                                                              ensure_ascii=False, indent=2)
+    if a.out:
+        Path(a.out).write_text(body, encoding="utf-8", newline="\n")
+        print(f"agent pack written: {a.out} ({len(body)} chars, basis={out['basis']}, posts={out['posts_count']})")
+    else:
+        print(body)
+    return 0
+
+
+def cmd_patrol(a, tracker, kw):
+    _dump(api.patrol(tracker, _read_text_arg(a.text_file, a.text), **kw))
+    return 0
+
+
 def cmd_judge(a, tracker, kw):
     if a.action == "score":
         out = api.judge_score(_load_json_file(a.key), _load_json_file(a.answers))
-        # Keep the latest result beside the user's data so the panel can show it.
+        # Keep the latest result beside the user's data for later review.
         try:
             from voice_engine import _io
             from datetime import datetime, timezone
@@ -266,6 +299,16 @@ def main(argv=None):
         h = ss.add_parser("set"); h.add_argument("--file", required=True)
         ss.add_parser("show")
         s.set_defaults(fn=fn)
+    s = sub.add_parser("agent-pack", help="one-file Owner Voice Bundle for a personal AI agent")
+    s.add_argument("--format", choices=["md", "json"], default="md"); s.add_argument("--out")
+    s.add_argument("--max-chars", type=int, default=12000); s.set_defaults(fn=cmd_agent_pack)
+    s = sub.add_parser("seed", help="voice seed for accounts with fewer than 10 posts")
+    ss = s.add_subparsers(dest="action", required=True)
+    h = ss.add_parser("set"); h.add_argument("--file", required=True)
+    ss.add_parser("show")
+    s.set_defaults(fn=cmd_seed)
+    s = sub.add_parser("patrol", help="is a target post in your circle, and what real material backs a reply")
+    s.add_argument("--text-file", default="-"); s.add_argument("--text"); s.set_defaults(fn=cmd_patrol)
     s = sub.add_parser("judge", help="blind A/B judge test (no LLM calls here)")
     js = s.add_subparsers(dest="action", required=True)
     h = js.add_parser("make"); h.add_argument("--pairs", required=True); h.add_argument("--out", required=True)

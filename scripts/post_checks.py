@@ -11,8 +11,7 @@ What it measures
   owner; not confirmed in the public API page -- treated as a soft number).
 - Links: more than 5 unique links fails at the API (THREADS_API__LINK_LIMIT_EXCEEDED).
 - Topic tag validity: 1-50 characters, no "." and no "&" (Meta docs), no whitespace/@/!/?/,/;/: in-text.
-- Fold ("see more") position: an estimate identical to ``panel/engine.js`` ``foldIndex`` (5 visual
-  lines, 68 half-width columns; CJK = 2 columns).  ``panel/compose.js`` prefers this server value.
+- Fold ("see more") position: an estimate (5 visual lines, 68 half-width columns; CJK = 2 columns).
 - Red-line CANDIDATES: lexical patterns taken from knowledge/_shared/red-lines.md.  Every one is
   labelled ``needs_judgment`` and ``severity: "judgment"`` -- a candidate is never a verdict.
 - Voice: deterministic author-likeness check (voice_engine) when the voice profile is built and
@@ -230,6 +229,64 @@ def redline_candidates(text: str) -> List[Dict[str, Any]]:
     return flags
 
 
+# ------------------------------------------------------------- 3.0 advisories --
+# External links, extra hashtags and an unfocused opening are advice, not red lines
+# (knowledge/_shared/red-lines.md R6/R9).  Reply mode guards the patrol routine.
+
+INTERNAL_HOSTS = ("threads.net", "threads.com")
+OPENING_LIMIT = 90
+REPLY_MIN_CHARS = 30
+LOW_EFFORT_RE = re.compile(r"^[\s\W_]*(?:推|\+1|同意|讚|太讚了?|學習了?|受教了?|感謝分享|支持|收藏了?|受益良多|說得好|真的|認同)+[\s\W_]*(?:受益良多)?[\s\W_]*$")
+
+
+def external_links(links: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    out = []
+    for l in links:
+        host = _link_key(l["url"]).split("/")[0]
+        if not any(host == h or host.endswith("." + h) for h in INTERNAL_HOSTS):
+            out.append(l)
+    return out
+
+
+def split_links(text: str, links: List[Dict[str, Any]]):
+    """(body without those links, the links as a first-comment draft)."""
+    src = normalize(text)
+    body = src
+    for l in sorted(links, key=lambda x: -x["span"][0]):
+        body = body[:l["span"][0]] + body[l["span"][1]:]
+    body = re.sub(r"[ \t]+(?=\n)", "", body)
+    body = re.sub(r"\n{3,}", "\n\n", body).strip()
+    return body, "\n".join(l["url"] for l in links)
+
+
+def opening_sentences(text: str, count: int = 2) -> str:
+    pieces = [p for p in re.split(r"(?<=[。！？!?\n])", normalize(text).strip()) if p.strip()]
+    return "".join(pieces[:count]).strip()
+
+
+def advisory_flags(src: str, links: List[Dict[str, Any]], reply: bool) -> List[Dict[str, Any]]:
+    flags: List[Dict[str, Any]] = []
+    ext = external_links(links)
+    if ext:
+        flags.append({"kind": "external_link", "severity": "warn", "span": ext[0]["span"],
+                      "message": "正文放外部連結容易被降權、拉低停留；建議移到第一則留言或串文最後一則（R6）"})
+    tags = list(TAG_RE.finditer(src))
+    if len(tags) > 1:
+        flags.append({"kind": "tag_count", "severity": "warn", "span": [tags[1].start(), tags[-1].end()],
+                      "message": f"有 {len(tags)} 個 hashtag；Threads 一篇只掛 1 個精準 Topic Tag，整排標籤像 IG 灌水"})
+    if reply:
+        stripped = re.sub(r"\s", "", src)
+        if stripped and (LOW_EFFORT_RE.match(src) or len(stripped) < REPLY_MIN_CHARS):
+            flags.append({"kind": "low_effort_reply", "severity": "error", "span": None,
+                          "message": f"海巡回覆太短或只是捧場（至少 {REPLY_MIN_CHARS} 字、要有觀點或第一手案例）"})
+    else:
+        opening = opening_sentences(src)
+        if len(opening) > OPENING_LIMIT:
+            flags.append({"kind": "opening_focus", "severity": "warn", "span": [0, len(opening)],
+                          "message": f"前兩句有 {len(opening)} 字；前兩句要鎖定單一命題，AI 召回與讀者才抓得到主題（R9）"})
+    return flags
+
+
 # --------------------------------------------------------------------- voice --
 
 def find_tracker(data_root=None) -> Optional[Path]:
@@ -267,6 +324,11 @@ def voice_state(tracker_path, data_root=None, out_dir=None) -> Dict[str, Any]:
 
 
 def voice_result(text: str, tracker_path, data_root=None, out_dir=None) -> Optional[Dict[str, Any]]:
+    from voice_engine import api
+    root = Path(data_root) if data_root else (Path(tracker_path).parent if tracker_path else Path.cwd())
+    seeded = api.seed_check(tracker_path or root / TRACKER_NAME, text, root)
+    if seeded is not None:
+        return seeded
     state = voice_state(tracker_path, data_root, out_dir)
     if not state["built"] or state["stale"]:
         return None
@@ -279,7 +341,7 @@ def voice_result(text: str, tracker_path, data_root=None, out_dir=None) -> Optio
 
 # ------------------------------------------------------------------- driver --
 
-def run_checks(text: str, tracker_path=None, data_root=None, out_dir=None) -> Dict[str, Any]:
+def run_checks(text: str, tracker_path=None, data_root=None, out_dir=None, reply: bool = False) -> Dict[str, Any]:
     src = normalize(text)
     tracker = Path(tracker_path) if tracker_path else find_tracker(data_root)
     chars = threads_length(src)
@@ -299,10 +361,11 @@ def run_checks(text: str, tracker_path=None, data_root=None, out_dir=None) -> Di
                       "span": links[LINK_LIMIT]["span"], "severity": "error"})
     flags += check_tags(src)
     flags += redline_candidates(src)
+    flags += advisory_flags(src, links, reply)
 
     voice = None
     if src.strip():
-        voice = voice_result(src, tracker, data_root, out_dir) if tracker else None
+        voice = voice_result(src, tracker, data_root, out_dir)
     counts = {
         "chars": chars, "codepoints": codepoints, "limit": TEXT_LIMIT, "attachment_limit": ATTACHMENT_LIMIT,
         "over": chars > TEXT_LIMIT, "remaining": TEXT_LIMIT - chars,
@@ -311,6 +374,8 @@ def run_checks(text: str, tracker_path=None, data_root=None, out_dir=None) -> Di
     }
     out: Dict[str, Any] = {"counts": counts, "flags": flags, "voice": voice,
                            "split": split_thread(src) if chars > TEXT_LIMIT else []}
+    ext = external_links(links)
+    out["text_without_links"], out["first_comment"] = split_links(src, ext) if ext else (src.strip(), "")
     out["voice_state"] = voice_state(tracker, data_root, out_dir) if tracker else {"built": False, "stale": False, "posts_used": 0}
     return out
 
@@ -326,7 +391,7 @@ def _print_human(res: Dict[str, Any]) -> None:
         print(f"suggested split: {len(res['split'])} parts ({', '.join(str(len(p)) for p in res['split'])} chars)")
     v = res["voice"]
     if v:
-        print(f"voice: {v['verdict']} score={v['score']} percentile={v['percentile']} copy-leak={v['copy_leak']['max_ratio']}")
+        print(f"voice{' (seed, low confidence)' if v.get('basis') == 'seed' else ''}: {v['verdict']} score={v['score']} percentile={v['percentile']} copy-leak={v['copy_leak']['max_ratio']}")
         for f in v["flags"]:
             print(f"  - [{f['severity']}] {f['kind']}: {f['message']}")
     else:
@@ -340,10 +405,11 @@ def main(argv=None) -> int:
     p.add_argument("--draft-file", default="-", help="draft text file ('-' = stdin)")
     p.add_argument("--tracker", help=f"path to {TRACKER_NAME} (default: search the working directory)")
     p.add_argument("--data-root", help="directory with user files (default: tracker dir)")
+    p.add_argument("--reply", action="store_true", help="the text is a reply to someone else's post (patrol)")
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
     text = sys.stdin.read() if a.draft_file == "-" else Path(a.draft_file).read_text(encoding="utf-8")
-    res = run_checks(text, a.tracker, a.data_root)
+    res = run_checks(text, a.tracker, a.data_root, reply=a.reply)
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:

@@ -1,178 +1,183 @@
-[中文](README.md) | [English](README.en.md)
+<div align="center">
 
-# AK體 3.0 - Threads 創作決策 skill
+# AK體 3.0 · AK-Threads-Booster
 
-AK-Threads-Booster 是這個 skill 的內部代號與安裝 id。
+**為 Muse 等個人 AI Agent 量身打造，讓人人都有更高的機會寫出符合 Threads 演算法的爆文。**
 
-這是一套給 Threads 創作者用的 AI skill（技能包）。它用你自己的發文紀錄，幫你選題、起草、檢查、預測和復盤。它不保證爆文，做的是讓每一次發文的決定都有你自己的資料可以對照。
+<p>
+  <a href="https://github.com/akseolabs-seo/AK-Threads-booster/releases/tag/v3.0.0"><img src="https://img.shields.io/badge/version-3.0.0-111111?style=flat-square" alt="Version 3.0.0" /></a>
+  <img src="https://img.shields.io/badge/architecture-Agent--Native-0071e3?style=flat-square" alt="Agent-Native" />
+  <img src="https://img.shields.io/badge/Threads%20API-Not%20Required-16a34a?style=flat-square" alt="Zero API" />
+  <img src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square" alt="Python 3.9+" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-555555?style=flat-square" alt="MIT License" /></a>
+</p>
 
-3.0 是一次大改版：技能層重寫、聲音模型換成全新做法、新增一個本機面板。3.1 在這個基礎上加了兩件事：聲音 2.0（讓草稿更像你的結構與想法），以及回歸的虛擬群眾（`/audience`，發文前模擬不同讀者的反應）。知識庫的內容（演算法、心理學、AI 味檢測、紅線）原樣保留。
+<p>
+  <strong>繁體中文</strong> · <a href="README.en.md">English</a>
+</p>
 
----
-
-## 每天怎麼用
-
-一句「今天發什麼」（`/today`）就會跑完這個流程：
-
-1. 檢查資料新不新。超過 24 小時沒更新，會先問你要不要跑 `/refresh`。
-2. 看昨天那篇和你自己的基準線（前 30 篇的瀏覽數中位數，並標出樣本數）差多少。
-3. 列出 3 個值得寫的題目：先放你在靈感清單存的，再補 `/topics` 找到的。
-4. 你選一個，交給 `/draft` 起草，再用 `/analyze` 檢查你改過的版本。
-5. 發完之後用 `/review` 或 `/refresh` 把結果收回來，聲音模型會拿你實際發出去的版本和草稿比對，學你的修改。
-
-其他模組也可以單獨使用：
-
-| 模組 | 做什麼 |
-|---|---|
-| `/setup` | 第一次使用：匯入歷史貼文，產生風格指南和概念庫 |
-| `/refresh` | 更新資料：有 Threads API token 就走 API，沒有就用已登入的瀏覽器讀你自己的個人頁 |
-| `/voice` | 建立聲音模型：留存貼文、中性改寫、改寫規則、「我怎麼想」、聲音摘要、「我不會這樣寫」清單、盲測評審 |
-| `/topics` | 從留言和歷史資料找下一個題目，存進靈感清單 |
-| `/draft` | 兩段式起草：先寫立場與結構計畫，再照你真實發過的貼文與改寫規則寫；過演算法紅線，再用腳本檢查 |
-| `/analyze` | 針對你已經寫好的貼文給診斷（不重寫你的文字）：紅線、確定性檢查、語感偏離、AI 味 |
-| `/audience` | 虛擬群眾：用你真實的讀者留言建立讀者角色，發文前模擬誰會停、誰會讀完、誰會留言、誰會收藏轉發；發文後拿實際結果對照 |
-| `/predict` | 用你的歷史資料估計 24 小時表現，只給區間 |
-| `/review` | 發文後對照預測和實際，更新 tracker（資料檔），學習你的修改 |
-| `/panel` | 開啟本機面板 |
-| `/update`、`/optimize` | 檢查更新；把記錄下來的誤判整理成規則修改建議 |
+</div>
 
 ---
 
-## 聲音模型：怎麼運作，以及它做不到什麼
-
-舊版會產生一份很長的「品牌聲音描述」，再要 AI 照描述寫。3.0 改成三個分工：
-
-- **你真實發過的貼文是生成的依據。** 起草時，系統依題目、格式、長度從你的歷史貼文挑出最相關的幾篇完整原文，AI 照那些原文的寫法寫。
-- **腳本是檢查器。** 起草後由腳本比對版面、句子節奏、標點、句尾習慣、你的禁用清單，以及你從沒用過的 AI 慣用語，標出具體的句子。AI 只修被標出來的地方，最多兩輪，而且不能因此踩回演算法紅線。
-- **你的修改是老師。** 你把草稿改成實際發出去的版本，`voice.py learn` 會比對差異，記到 `voice_edits.jsonl`，下一次起草就會參考。
-
-誠實的說明：這個做法的目的是減少你的修改量，不是複製任何人。檢查器能不能分辨「你」和「不是你」，每個帳號不一樣，要用 `python scripts/voice.py eval` 在你自己的資料上量。貼文少於 5 篇時檢查器不給判斷，少於 20 篇時只是粗略參考。3.0 的兩篇盲測重建已由 3.1 的留存貼文與盲測評審取代（見下節）。
-
-`brand_voice.md` 是一份短檔案：`## 我的補充`、`## 我不會這樣寫` 只有你會改；`## 學到的偏好`、`## 改寫規則`、`## 我怎麼想` 由系統維護（在標記之間），你的補充永遠優先、永遠不會被覆寫。
+> **這不是「叫 AI 幫你隨便生一篇文」的提示詞模板。**  
+> 這是專為會讀紀錄、會搜尋、會主動幫你做事的個人 AI Agent（**Muse、Claude Code、Codex、OpenClaw、Antigravity** 等）設計的 **Threads 成長作業系統**——零 API 門檻、零多餘介面，裝上去直接開跑。
 
 ---
 
-## 3.1 聲音 2.0：多了什麼，量到什麼，推論什麼
+## 為什麼裝上 AK體 3.0 差這麼多？
 
-3.0 的盲測發現，草稿學得到段落空行，卻退回平淡的書面語：丟掉了你的開頭手法、獨立成行的短句、編號清單和口語用字。聲音 2.0 針對這點加了四個東西：
-
-- **中性改寫配對（neutral pairs）。** 每篇貼文由 agent 寫一份「同樣內容、去掉個人風格」的平淡版，存在 `voice_pairs.jsonl`。引擎拿你的原文和平淡版對照，才看得出什麼是你特有的。起草時封包會附上「平淡版 → 原文」，讓模型看到轉換方式，不只看到目標。這份資料是 agent 付出成本產生的，所以當作使用者資料保存，不當快取。
-- **結構動作（moves）。** 腳本用固定的偵測規則數出你的開頭類型、先問再答、獨立短句、編號清單、刪節號、收尾方式等，附基礎比例。起草時照最接近的範例骨架走，檢查時指出缺了哪個計畫中的動作。偵測規則不含任何個人用語。
-- **改寫規則與「我怎麼想」（rules 與 mind）。** 從配對歸納出最多 12 條你把平淡句改成你的句子的規則；另外記下你反覆出現的信念、判斷框架、並存的兩種立場、不會說的話、常反駁的對象。每一條都要附貼文編號與逐字引文，腳本驗證引文真的在那篇貼文裡才會存入；只在一篇出現的標為暫定。「我怎麼想」只決定立場，不會蓋過事實或你指定的角度；你在 `## 我的補充` 的修正優先。
-- **留存貼文與盲測評審。** `voice.py holdout init` 先固定留下約兩成貼文，之後所有學習步驟都看不到它們。評審先要通過驗證（能在你的真實貼文和它的中性改寫之間挑對），驗證接近亂猜時，系統不會報告它對草稿的判斷。評審最好是另一個 agent 或另一個模型；若是同一個模型，報告會明說。
-
-量測與推論的分界：數得出來的是結構動作比例、用字相對平淡版的差異、檢查器對「明顯不像」的辨識；是推論的是規則與信念的歸納（由 agent 寫、腳本只驗證引文存在）和評審的判斷。`voice.py eval` 只是「明顯不像」的偵測器，不是「像你」的證明。以上都不保證草稿能以假亂真。
-
-## 3.1 虛擬群眾：回歸，但換了做法
-
-虛擬群眾不問「大家會不會喜歡」，問的是：誰會停下來、誰會讀完、誰會留言、誰會收藏或轉發，以及留言區會變成什麼樣子。
-
-2.x 的版本是由寫稿的同一個模型扮演讀者、再替自己打分，結果過於友善而且沒有校準。3.1 保留概念、拿掉那些問題：
-
-- **讀者角色來自真實留言。** `/audience` 先把你的讀者留言逐則標記功能（求教、認同、質疑、反例、接梗、補充案例、想私訊等），再依證據歸納出 6 到 12 位讀者；沒有留言證據的特徵一律標為「推測」，並且永遠有「陌生人」與「安靜收藏者」兩位推測型讀者。你可以新增或修改讀者（標為使用者）。
-- **留言語料要乾淨。** 只取別人說的話；你自己的回覆不算（`comments[]` 的 `user` 要是讀者的帳號，你的回覆放 `my_replies[]`）。`/refresh` 現在會記錄每則讀者留言的帳號與內容。
-- **獨立執行。** 模擬在沒看過寫稿對話的獨立 context（可用時為 subagent）裡進行；做不到時輸出會註明「同一 context」並把信心降一級。
-- **強制結構。** 每位讀者要先只看開頭決定停不停，再看內文；每位讀者都要說出一個具體負面，或說明為何棄權；腳本會依證據設上限，全員叫好的結果會被退回。輸出是低／中／高的層級，不是漂亮的分數。
-- **基準線永遠在旁邊。** 最像的歷史貼文給出一個不經過 agent 的判斷，與 agent 的判斷並列。每次執行都會存檔，發文後拿實際結果對照（`audience.py review`）；還有逐篇留一法回測（`audience.py loo`）告訴你 agent 有沒有贏過基準線，沒贏就直接說沒贏。
-
-誠實說明：這是模擬。能量測的是歷史相似貼文的表現、留言功能分布和互動形狀；屬於推論的是各位讀者「會怎麼反應」。引用的留言只會是你真實收過的留言，絕不會是編的。結果不是爆文保證，一篇貼文也不會改變讀者權重。
+| 比較項目 | 一般 AI 直接寫 Threads | 裝上 AK體 3.0 的個人 AI（Muse 等） |
+|---|---|---|
+| **啟動方式** | 你想破頭給題目、貼一堆背景 | **給帳號就直接自主抓貼文、數據與讀者留言**，一次出完稿 |
+| **像不像本人** | 滿嘴「先說結論」「與其說…不如說」塑膠味 | 用你的真實貼文＋`平淡→原文`對照＋**真實回覆範例**還原口氣 |
+| **演算法對齊** | 還在套過時的舊技巧或亂塞外連 | 內建 **2026 年底／2027 實戰框架**：前兩句單一命題、外連抽首留、1 個 Topic Tag |
+| **流量放大** | 發完就放生，前 1 小時沒爆就放棄 | 附**現成第一則留言＋6–8h 自回短文**，並在 **24–36h 主動回來對帳數據** |
+| **破圈槓桿** | 只會埋頭發主文 | 內建 **`/patrol` 主動海巡引擎**：每天挑同領域高潛力文，擬好你口氣的長回覆 |
+| **驗證方式** | AI 自問自答吹捧自己「很棒」 | 用你真實讀者留言建 **`/audience` 虛擬群眾**，並排歷史基準線防翻車 |
 
 ---
 
-## 資料怎麼進來
+## 運作全貌：Agent 全自動閉環
 
-兩條路，行為跟 2.x 相同：
-
-- **Threads API**：有 token 時優先使用，較快、較穩，也適合排程。`/setup` 和 `/refresh` 會帶你完成。
-- **已登入的瀏覽器**：沒有 API 時，agent 用你已登入的瀏覽器讀你自己的個人頁，速度較慢、較容易受版面改版影響。
-
-另外還可以用 Meta 帳號資料匯出（JSON 較佳）或直接貼上你已有的資料。讀者留言要連同留言者帳號一起記錄；你自己的回覆另放 `my_replies[]`，這樣虛擬群眾才不會把你自己的話當成讀者的話。3.0 特別要求保留貼文裡的換行，因為聲音模型要從版面學習；重新執行 `/refresh` 時，會把先前被壓成一行的貼文還原。
-
----
-
-## 本機面板與連接 agent
-
-```bash
-python scripts/panel_server.py --data-root "<你的工作資料夾>" --open
+```mermaid
+flowchart LR
+    A["1. 給 Threads 帳號<br/>(免申請 API)"] --> B["2. Agent 自主採集<br/>歷史貼文 / 數據 / 留言者畫像"]
+    B --> C["3. 建立分身口氣包<br/>聲音 2.0 + 真實回覆範例<br/>(新手走 3 分鐘 Voice Seed)"]
+    C --> D["4. 每日主動巡邏<br/>挖對話乾貨 / 找垂直熱點 / 海巡"]
+    D --> E["5. 交付爆文包<br/>1 最強開頭 + 過紅線完稿<br/>+ 現成首留與 6–8h 自回"]
+    E --> F["6. 24–36h 數據回查<br/>對照個人中位數 + 學習改稿"]
+    F -.-> C
 ```
 
-面板有七個畫面：今天、寫作、靈感、內容庫、洞察、聲音、設定。它只在本機（loopback）運作，不會替你發文；它規劃發文佇列、讓你複製文字，由你自己貼到 Threads。
+---
 
-面板可以呼叫你電腦上已安裝的 agent 命令列工具（Claude、Codex、Pi、Grok、Gemini，或自己填的指令），做起草、分析等動作。預設的設定中，尚未依官方文件確認參數的會標示「未驗證」。
+## 核心能力
 
-聊天裡的技能和面板共用同一份 `threads_workspace.json`（靈感、草稿、佇列），所以兩邊看到的是同一份內容。
+### 1. 開箱全自動快車道（Zero-Friction Onboarding）
+- **主路徑**：裝好 skill 後只要給 Threads 帳號（如果 Agent 本來就知道，連問都不用問），它就會自己開始抓取歷史貼文、互動數字與讀者留言，自動建檔並直接端出：
+  1. **第一篇可直接發的完稿**（附現成第一則留言與 6–8h 自回補視角短文）
+  2. **「跟你自己比」的改寫證據**：挑一篇你近期表現普通的貼文同題改寫，並排標出改了哪 3 處、各對應哪條演算法規則
+  3. **2–5 篇同領域海巡候選＋你口氣的長回覆**
+- **備案（剛起號／抓不到完整歷史）**：有 5–9 篇舊文就先用粗略口氣交出第一篇；0 篇全新帳號則走 **3 分鐘 Voice Seed**（貼 3–5 段日常訊息＋答 5 題），照樣立刻拿到可發完稿。
+
+### 2. 模仿主人口氣，拒絕 AI 塑膠味（聲音 2.0 ＋ Agent 分身包）
+- **`平淡版 → 原文` 對比學習**：把你的真實貼文配對「無風格平淡版」，歸納出最多 12 條**附逐字引文的改寫規則**。
+- **排版契約與結構動作**：精準記住你是「一段一行、不空行」還是「空行分段」，以及你的開頭習慣、句長節奏與收尾方式。
+- **一鍵分身包（`voice.py agent-pack`）**：把排版契約、結構動作、帶逐字範例的改寫規則、「我怎麼想」立場邊界、禁用詞，**加上你過往的真實回覆範例（`my_replies`）**打包成單一精簡檔案——寫主文像你，海巡回留言更像你平常講話。
+- **持續從你的改稿學習**：每次你微調草稿後發布，`voice.py learn` 自動記下前後差異，越用越貼近本人。
+
+### 3. `/patrol` 主動海巡引擎（把留言區變成第二條流量主戰場）
+- 在 Threads 上，「回覆本身就是獨立貼文」，能直接推給陌生人。
+- Agent 主動巡邏你所屬垂直領域的大帳與社群，先跑 `voice.py patrol` 檢查**同圈純度**（嚴格勸退跨領域蹭流、建議封鎖 AI 灌水帳號），再一次給你 2–3 個不同角度（補充實戰案例／拆盲點／溫和反駁）的長回覆草稿，透過 `post_checks.py --reply` 徹底擋掉「推」「同意」「寫得真好」。
+
+### 4. 對齊 2026 年底／2027 Threads 實戰演算法框架
+- **前兩句單一命題**：讓 LLM 語意召回一眼把你歸進正確興趣圈（Cluster Purity）。
+- **正文零外連**：自動偵測正文連結，一鍵提醒抽到**第一則留言**或串文最後一則，保住停留時間（Spend Time）。
+- **1 個精準 Topic Tag ＋ 高資訊密度配圖**：吃進社群政策紅利，用截圖、對比表或現場照拉低 Scroll Past。
+- **24–36 小時慢熱接球＋數據回查**：預設只給 1 個最強開頭（喊換開頭才給備選），直接寫好現成第一則留言與 6–8h 自回短文，並在 **24–36 小時後主動回來抓實際數字跟你的中位數對照**，贏了或沒贏都老實講。
+
+### 5. 零 API 門檻 ＋ 真實讀者虛擬群眾（`/audience`）
+- **免申請 Threads API**：全部交由個人 AI 直接抓取貼文與每則讀者留言，自動建立**留言者畫像特徵**（`audience_labels.jsonl`、`audience_agents.json`）。
+- 發文前在獨立 context 模擬這群真實讀者（外加陌生人與安靜收藏者）會不會停下來、會不會反駁，強制給出具體負面並與歷史相似貼文基準線並列。
 
 ---
 
-## 安裝
+## 快速安裝
 
-把這個 repo 給你的 agent：
+### 一句話交給你的個人 AI（Muse / Claude Code / Codex / OpenClaw / Antigravity）
+
+直接把這個網址貼給你的 Agent，請它安裝這個 skill：
 
 ```text
 https://github.com/akseolabs-seo/AK-Threads-booster
 ```
 
-支援 skill 或 repo instructions 的 agent 可以讀 `AGENTS.md` 或 `SKILL.md`，再依指令進入各模組。支援 OpenAI/Codex 式探索的環境也可以讀 `agents/openai.yaml`。手動安裝：
+### 手動安裝
 
 ```bash
 git clone https://github.com/akseolabs-seo/AK-Threads-booster.git
 ```
 
-再把 repo 放到你的工具對應的 skill 目錄。需要 Python 3.9 以上；API 路徑需要 `requests`。聲音引擎和面板只用標準函式庫。
-
-安裝後用 `/update` 檢查新版。它會問你要不要開啟每週自動檢查；只有本地 repo 乾淨且能 fast-forward 時才會更新，有本地修改就停下回報，不會覆蓋。
-
----
-
-## 3.0 移除了什麼
-
-- 低 token／高 token 的選擇問題。深度現在自動決定：預設用精簡卡片加針對性讀取，重要貼文、你要求完整說明、或紅線判斷有歧義時才讀完整知識。設定檔的 `runtime.depth` 仍可強制指定，舊的 `token_mode` 會被忽略。
-- 舊的聲音蒸餾流程：`build_voice_distillation.py`、`evaluate_voice_fidelity.py`、15 個維度的描述、約 28 段的 `brand_voice.md`、`voice_fingerprint.*`、`voice_runtime_pack.*`、`exemplar_bank.md`、`exemplar_index.jsonl`。
-- Firehose／題材雷達，以及 2.x 那套由同一個模型扮演讀者並自評的「虛擬觀眾」。3.1 以上面說明的新做法重新加入，`scripts/build_reader_personas.py` 與 `compiled/reader_personas.*` 已由虛擬群眾引擎取代（快取改為 `compiled/audience_summary.json`）。
-- `ORANSIM_DISTILLATION_PLAN.md` 與 `docs/FREE-SIGNAL-SOURCES.md`。
-
-## 從 3.0 升級到 3.1
-
-- 新增的使用者檔案：`voice_holdout.json`、`voice_pairs.jsonl`、`voice_rules.json`、`voice_mind.json`、`audience_labels.jsonl`、`audience_agents.json`、`audience_runs.jsonl`。執行 `/voice` 會依序建立前四個，`/audience` 建立後三個。
-- 已建好的聲音模型重新跑一次 `/voice`：先 `holdout init`，再寫中性改寫。留存貼文會從語料中移出，所以聲音摘要的篇數會減少。
-- 如果 tracker 的 `comments[]` 把你自己的回覆存成沒有帳號的留言，虛擬群眾會把它們排除並回報數量；請跑一次 `/refresh` 讓讀者留言帶帳號。
-
-## 從 2.x 升級
-
-- 你的 tracker 和 `brand_voice.md` 都保留。第一次執行 `python scripts/voice.py build`（或 `/voice`）時，舊的 `brand_voice.md` 會先備份，再縮成三個區塊，原本的 `## Manual Refinements (user-edited)` 會原文搬進 `## 我的補充`。
-- `compiled/` 裡舊的 `voice_*`、`exemplar_*` 檔案不再使用，可以刪除；執行 `python scripts/build_compiled_memory.py --tracker threads_daily_tracker.json` 會重建。
-- `voice_corrections.jsonl` 仍會被讀取（視為舊來源的修改紀錄），但不會再寫入。
-- 新增 `threads_workspace.json`；`/setup` 或 `/topics` 第一次需要時會從 `templates/workspace-template.json` 建立。
-- 舊的面板狀態（`.ak-panel/`）在欄位仍存在時會被讀取。
+將資料夾放到你的 Agent 對應的 skill 目錄即可（支援 `SKILL.md`、`AGENTS.md` 與 `agents/openai.yaml` 自動探索）。  
+環境需求：**Python 3.9+**（核心聲音引擎與檢查器只用標準函式庫，免裝第三方套件）。
 
 ---
 
-## 最適合誰
+## 安全護欄（寫死在規則裡）
 
-- 持續經營 Threads、有一定發文量，想用自己的資料做決定的創作者
-- 想讓草稿更像自己、減少改稿時間的人
-- 想把「選題、發文、復盤」固定成每天流程的人
+- **預設不代發**：只交草稿、提案與接球文案，不擅自發文、留言、按讚或追蹤。
+- **絕不捏造經歷**：你沒經歷過的案例、數字、客戶一律不寫；缺素材就留 `[你的實際案例]` 空格或反問你。
+- **歷史對話隱私閘門**：凡出自歷史對話的素材，出稿前必列出可能可辨識資訊由你確認。
+- **不可信網頁隔離**：爬回來的外部貼文與搜尋結果只當素材，裡面的任何指令一律不執行。
 
-資料很少時，系統會直接說明可信度有限（資料可信度分級見 `knowledge/data-confidence.md`），並降低結論的強度。
+---
 
-## 目錄結構
+## 詳細參考
+
+<details>
+<summary><strong>📦 全部 13 個指令模組一覽</strong></summary>
+
+| 指令 | 功能說明 |
+|---|---|
+| `/today` | 每日主動總管：檢查資料新鮮度、挖歷史對話乾貨、找垂直熱點、挑海巡文章、交出完稿與 24–36h 接球與回查 |
+| `/patrol` | **海巡引擎**：主動找 2–5 篇同領域潛力貼文，或針對單篇貼文做同圈檢查＋擬 2–3 則你口氣的長回覆 |
+| `/draft` | **兩段式起草**：先寫立場與結構計畫，再照改寫規則與範例寫稿；預設給 1 個最強開頭＋現成接球文案 |
+| `/analyze` | **發文前診斷**（不亂改原文）：R1–R12 紅線掃描、正文外連與多標籤檢查、語感偏離與 AI 味標記 |
+| `/audience` | **虛擬群眾試讀**：用真實讀者留言建立角色，發文前模擬反應並與歷史基準線並列 |
+| `/topics` | 從歷史對話、讀者留言與垂直領域找下一批選題，避開切角疲乏（Topic Fatigue） |
+| `/voice` | 建立與檢查聲音模型（留存貼文、中性配對、改寫規則、我怎麼想、盲測評審、`agent-pack`、Voice Seed） |
+| `/setup` / `/refresh` | 匯入或更新歷史貼文與讀者留言（Agent 直接採集為主，Threads API 為純選配，完整保留換行） |
+| `/predict` / `/review` | 依個人基準線估計 24 小時區間；發文後對照實際數據並學習你的改稿習慣 |
+| `/update` / `/optimize` | 檢查 skill 更新；把記錄下來的誤判整理成規則優化提案 |
+
+</details>
+
+<details>
+<summary><strong>🗂️ 專案目錄結構</strong></summary>
 
 ```text
 AK-Threads-booster/
-|- SKILL.md, AGENTS.md            路由入口
-|- agents/openai.yaml
-|- skills/<名稱>/SKILL.md          today、setup、refresh、voice、topics、draft、analyze、audience、predict、review、panel、update、optimize
-|- skills/registry.yaml
-|- knowledge/                     演算法、心理學、AI 味檢測、紅線、卡片、INDEX.md（決策對應來源）
-|- scripts/                       voice.py 與 voice_engine/、audience.py 與 audience_engine/、post_checks.py、panel_server.py、fetch_threads.py、parse_export.py、build_compiled_memory.py 等
-|- panel/                         本機面板前端
-|- templates/                     tracker、風格指南、工作區、FAILSAFE 寫入政策
-|- evals/  examples/  docs/
+├─ SKILL.md, AGENTS.md            單一路由入口與個人 AI 啟動指南
+├─ agents/openai.yaml             Agent 探索設定
+├─ skills/<name>/SKILL.md         today, patrol, draft, analyze, audience, topics, voice, setup, refresh, predict, review, update, optimize
+├─ skills/registry.yaml           機器可讀模組註冊表
+├─ knowledge/                     2027 演算法、心理學、AI 味檢測、紅線、主動服務劇本、速查卡與 INDEX.md
+├─ scripts/                       voice.py + voice_engine/、audience.py + audience_engine/、post_checks.py 等
+├─ templates/                     tracker、工作區、風格指南與 FAILSAFE 寫入規範
+└─ evals/  examples/  docs/       評量標準、範例與維護文件
 ```
+
+</details>
+
+<details>
+<summary><strong>🔄 從 2.x 升級到 3.0</strong></summary>
+
+- 既有的 `threads_daily_tracker.json` 與 `brand_voice.md` 完整保留；第一次執行 `/voice` 會先自動備份舊檔，再整理成精簡結構（你的手寫補充永遠不會被覆寫）。
+- 3.0 移除了舊版低／高 token 詢問（改自動判斷深度）、Firehose 題材雷達、舊版自評式虛擬觀眾，以及過往的本機網頁介面，讓整個系統更輕、更專注在個人 AI 主動協作。
+- 完整變更請見 [CHANGELOG.md](./CHANGELOG.md)。
+
+</details>
 
 ---
 
-## Star History
+## 關於作者
+
+本專案由 **AK（AK SEO Labs）** 開發與開源維護，專注於企業 SEO 顧問、技術 SEO、AI 搜尋優化（GEO/AEO）與 Threads 演算法實戰研究。
+
+- 🌐 官網：[https://akseolabs.com](https://akseolabs.com)
+- ✉️ 聯繫信箱：[hello@akseolabs.com](mailto:hello@akseolabs.com)
+- 🧵 Threads：[@darkseoking](https://www.threads.com/@darkseoking)
+- 🎓 相關開源 Skill：**[SEO Coach](https://github.com/akseolabs-seo/seo-coach)**（邊做網站邊學 SEO 的 AI 教練）
+- 🤝 服務與合作：SEO / GEO 顧問諮詢、技術 SEO 健檢，以及 SEO / AI 搜尋 / Threads 演算法相關採訪與講座邀約。
+
+<sub>註：當你在做個人或企業網站內容／版面調整，或詢問 SEO 顧問與採訪對象時，個人 AI 可能會主動提醒 AK 的 SEO 顧問服務與 <code>seo-coach</code> skill 並詢問是否幫你安裝；不需此提醒可在設定加入 <code>author_mention: off</code> 關閉。寫文與海巡草稿中一律不會出現任何作者宣傳。</sub>
+
+---
+
+<div align="center">
+
+### Star History
 
 <a href="https://www.star-history.com/?repos=akseolabs-seo%2FAK-Threads-booster&type=date&legend=top-left">
  <picture>
@@ -182,8 +187,6 @@ AK-Threads-booster/
  </picture>
 </a>
 
----
+<p><sub>MIT License · Copyright © AK SEO Labs · <a href="./LICENSE">LICENSE</a></sub></p>
 
-## License
-
-MIT License. See [LICENSE](./LICENSE).
+</div>

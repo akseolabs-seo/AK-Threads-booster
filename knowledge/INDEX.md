@@ -37,6 +37,9 @@ Decision to source map. Find the judgment you are about to make, open the quick 
 | Postable vs recommendable (S9) | `cards/algorithm-card.md` `## Round 3: Positive Signals` | `algorithm.md` `## S9. 可發布 vs 可被推薦` |
 | Cold-reader test and stranger-first reach | `cards/algorithm-card.md` `## Reach Model (account-observed hypothesis, 2026-07)` | `algorithm.md` `## Cold-reader test（冷讀者測試）— 構成上的硬要求` |
 | Series, "Day N" and daily-update formats | `cards/algorithm-card.md` `## Reach Model (account-observed hypothesis, 2026-07)` | `algorithm.md` `### 連載格式警告（stranger-first, 2026-07）` |
+| 2026-12 timing, link placement, tag, Account Status | `cards/algorithm-card.md` `## Time and routine (2026-12 hypothesis, not an official window)` | `algorithm.md` `# 〇之二、2027 分發模型更新（2026-12）` |
+| Outbound reply craft and same-circle check | `_shared/next-move-engine.md` `### 主動回覆擴散（海巡）` | `algorithm.md` `## A3. 海巡（主動回覆別人的貼文）— 現階段最便宜的曝光槓桿` |
+| Proactive daily service for an agent | `_shared/proactive-playbook.md` `## 2. 每日主動巡邏（四件事，依序）` | `_shared/proactive-playbook.md` `## 3. 發文提案格式` |
 | Topic freshness / fatigue | `cards/algorithm-card.md` `## Round 3: Positive Signals` | `algorithm.md` `## S14. Topic Freshness Budget（話題新鮮度 / 題材疲勞）` |
 | Discovery surface (where it was seen) | `cards/algorithm-card.md` `## Round 3: Positive Signals` | `algorithm.md` `## S11. Discovery Surface（內容是在哪裡被看見）` |
 | Early replies after publishing | `cards/algorithm-card.md` `## Reach Model (account-observed hypothesis, 2026-07)` | `algorithm.md` `## P1. 發布後早期互動（帳號級觀察）` |

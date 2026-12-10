@@ -2,7 +2,7 @@
 name: topics
 description: "Mine comments and history to recommend the next worthwhile topics and save chosen ideas to the workspace. 選題、靈感、下一篇寫什麼. Triggers: topics, topic, ideas, 選題, 寫什麼."
 version: "3.0.0"
-allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch
+allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch
 ---
 
 # /topics — pick the next topic
@@ -17,6 +17,7 @@ Read `knowledge/_shared/runtime.md` first. Load, via `knowledge/INDEX.md`: `_sha
 
 ## Steps
 
+0. **Own material first.** Per `knowledge/_shared/proactive-playbook.md` (A and B): mine past conversations, memory and notes the tools can read (otherwise ask the user to paste a recent thought) for first-hand experience, counter-intuitive findings, concrete pitfalls and real cases; drop truisms. Then look for hot topics inside the user's own field only, never cross-field trends. Give each item its proposition, reader pain and why it beats the neighbouring posts.
 1. **Comment demand.** From the tracker: recurring questions, pain points, misconceptions, angles, strongest emotional reactions. Rank the user's own replies as stronger demand: reply followed by a follow-up question (highest), long answer (high), same question on several posts (medium), one-off (weak). Show validated demand first.
 2. **History.** Recent topic distribution, performance by content type, best view/reply/share topics, DM-share potential if recorded. Use compiled memory first; read tracker detail only for the clusters that drive a recommendation.
 3. **Semantic freshness.** Follow `references/freshness-signals.md` (Step 2.5): suppress `fatigue_risk = high`, boost long-untouched high performers.

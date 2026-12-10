@@ -57,7 +57,7 @@ Legacy `token_mode` is ignored without error. It was removed because the questio
 
 ## Workspace
 
-`threads_workspace.json` is the shared hand-off between chat skills and the panel. Reason: ideas, drafts and the queue must survive across sessions and tools. Strip when the panel and chat share a database. Writes re-read and bump `revision` so neither side overwrites the other.
+`threads_workspace.json` is the shared hand-off between skills and agent sessions. Reason: ideas, drafts and the queue must survive across sessions and tools. Strip when they share a database. Writes re-read and bump `revision` so neither side overwrites the other.
 
 ---
 

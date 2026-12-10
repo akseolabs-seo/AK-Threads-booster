@@ -1,11 +1,11 @@
 {
   "_docs": {
-    "usage": "Copy to threads_workspace.json in the user's working directory WITHOUT this _docs key. Shared by the chat skills and the panel. Every write follows templates/FAILSAFE.md: re-read the file first, bump revision, write a backup, then rename atomically. If revision changed since you read it, merge or stop and ask.",
+    "usage": "Copy to threads_workspace.json in the user's working directory WITHOUT this _docs key. Shared by the chat skills. Every write follows templates/FAILSAFE.md: re-read the file first, bump revision, write a backup, then rename atomically. If revision changed since you read it, merge or stop and ask.",
     "revision": "Integer, starts at 0. Add 1 on every successful write. A writer holding a stale revision must not overwrite.",
     "ideas[]": {
       "id": "Unique string, e.g. idea-20261012-1",
       "text": "One-line topic or angle in the user's language",
-      "source": "topics | today | manual | panel",
+      "source": "topics | today | manual",
       "evidence": "Short why-now note from comments or history (optional)",
       "status": "new | drafting | archived",
       "created_at": "ISO 8601 UTC"
@@ -21,6 +21,8 @@
       "created_at": "ISO 8601 UTC",
       "updated_at": "ISO 8601 UTC"
     },
+    "patrol": "Optional {watchlist:[], log:[]} used by /patrol; keep it when absent in a write.",
+    "account_status": "Optional object recording the last Account Status check (user-reported).",
     "queue[]": {
       "id": "Unique string",
       "draft_id": "drafts[].id",

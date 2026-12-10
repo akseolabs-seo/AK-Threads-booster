@@ -159,7 +159,7 @@ def cmd_loo(a, t, kw):
         out = api.loo_make(t, a.n, a.out, seed=a.seed, min_history=a.min_history, key_out=a.key_out, **kw)
         return dump(out)
     out = api.loo_score(Path(a.key), Path(a.answers))
-    # Keep the latest backtest beside the user's data so the panel can show it.
+    # Keep the latest backtest beside the user's data for later review.
     try:
         from audience_engine import _util
         from datetime import datetime, timezone
