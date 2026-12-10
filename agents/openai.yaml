@@ -1,5 +1,0 @@
-interface:
-  display_name: "AK Threads Booster"
-  short_description: "Threads 發文決策、起草與復盤 skill"
-  brand_color: "#3a4cf0"
-  default_prompt: "Use $ak-threads-booster to run the daily loop, draft in the author's voice, analyze, predict, or review a Threads post using the user's historical data."

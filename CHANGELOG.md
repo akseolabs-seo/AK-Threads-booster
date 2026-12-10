@@ -2,6 +2,12 @@
 
 What changed in AK體, in plain language.
 
+## 2026-12-10 — 倉庫改為純文字版（Muse 適用）
+
+- 移除所有 Python 腳本、測試與依賴它們的子指令；倉庫只保留 Markdown 指南與知識庫，讓 Muse 這類不收程式碼的 Agent 能直接安裝。
+- 指南改為 `guides/` 下 7 份；字數、AI 味與口氣比對由 Agent 判斷。
+- 舊的完整版保存在 `full` 分支。
+
 ## 3.0.0 — 2026-12-10 — 為 Muse 等個人 AI Agent 量身打造的 Threads 爆文作業系統
 
 AK體 3.0 是一次徹底的定位升級：**移除全部本機網頁介面，專為 Muse、Claude Code、Codex、OpenClaw、Antigravity 等個人 AI Agent 打造。** 不再只是被動等指令寫稿，而是讓你的個人 AI 主動幫你挖乾貨、找垂直熱點、做高品質海巡、高度還原你的口氣寫文，並把 2026 年底／2027 最新 Threads 演算法實戰節律直接落地，讓人人都有更高的機會寫出符合 Threads 演算法的爆文。
