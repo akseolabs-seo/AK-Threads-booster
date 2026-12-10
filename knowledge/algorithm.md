@@ -23,7 +23,7 @@
 
 `[Skill 用途]` M6.3 與 M8 的總體判讀前提。所有紅線與信號都疊在這個分發模型上讀。
 
-> 來源層級：account-observed hypothesis（2026-07-10，見 `operator-observations.md` OBS-2026-07-01）。它可校準這個帳號的寫法，但不是全平台已證實的分發模型；缺 discovery-surface 資料時不得推斷受眾來源。
+> 來源層級：account-observed hypothesis（2026-07-10，見 `_shared/operator-observations.md` OBS-2026-07-01）。它可校準這個帳號的寫法，但不是全平台已證實的分發模型；缺 discovery-surface 資料時不得推斷受眾來源。
 
 ## 觀察到的現況：陌生人優先（stranger-first）+ 壓縮的粉絲觸及
 
@@ -53,7 +53,7 @@
 
 `[Skill 用途]` M6.3、/today、/patrol 的總體判讀前提。
 
-> 來源層級：操作者 2026-12-08 長文（@darkseoking，16 串，見 `operator-observations.md` OBS-2026-12-01）整理的假設與實戰節律。Meta 未逐項公布，因此一律當**帳號級假設**使用：可以指導行動，不能對使用者保證效果，不能當 universal multiplier。
+> 來源層級：操作者 2026-12-08 長文（@darkseoking，16 串，見 `_shared/operator-observations.md` OBS-2026-12-01）整理的假設與實戰節律。Meta 未逐項公布，因此一律當**帳號級假設**使用：可以指導行動，不能對使用者保證效果，不能當 universal multiplier。
 
 ## 四層相對排名漏斗
 
@@ -193,7 +193,7 @@ Meta 2025 年對 Facebook 的 spammy content 公告明確打擊：
 - 載入很慢的頁面
 - 看起來像 SEO 垃圾 / content farm 的連結
 
-**規則**：正文有外連時，提示「移到第一則留言／最後一串」；目的地品質差才觸發紅線。
+**規則**：正文有外連時，提示「移到第一則留言／最後一串」（`post_checks.py` 的 `external_link`）；目的地品質差才觸發紅線。
 
 ---
 
@@ -608,7 +608,7 @@ Meta 2025 年對 spammy content 的公開說法很清楚：不是只有違規才
 
 ### 連載格式警告（stranger-first, 2026-07）
 
-> 來源：操作者第一手觀察（OBS-2026-07-03，見 `operator-observations.md`），tier-1。
+> 來源：操作者第一手觀察（OBS-2026-07-03，見 `_shared/operator-observations.md`），tier-1。
 
 這是和 S14 相關但**不同**的問題：S14 談「題材疲勞（同語意群重複）」；這裡談「格式的冷讀者可讀性」。
 
@@ -621,7 +621,7 @@ Meta 2025 年對 spammy content 的公開說法很清楚：不是只有違規才
 
 ## S15. Topic Tag 與社群對齊
 
-掛 1 個精準 Topic Tag（需要時發進對應社群）。整排 hashtag 是灌水訊號。屬帳號級假設。
+掛 1 個精準 Topic Tag（需要時發進對應社群）。整排 hashtag 是灌水訊號（`post_checks.py` 的 `tag_count`）。屬帳號級假設。
 
 ## S16. 高資訊密度配圖
 
@@ -827,7 +827,7 @@ tracker 的 `account.outbound_reply_activity` 記錄海巡活動（date-bucketed
 
 ### Tier 1 — 操作者第一手觀察（有日期）
 
-- `knowledge/operator-observations.md` — OBS-2026-07-01（stranger-first 分發）、OBS-2026-07-02（海巡報酬）、OBS-2026-07-03（連載格式降權），皆 2026-07-10、as-of 2026-07。衝突時優先於下方所有外部來源。
+- `knowledge/_shared/operator-observations.md` — OBS-2026-07-01（stranger-first 分發）、OBS-2026-07-02（海巡報酬）、OBS-2026-07-03（連載格式降權），皆 2026-07-10、as-of 2026-07。衝突時優先於下方所有外部來源。
 
 ### Tier 2 — 官方規則 / 官方聲明
 

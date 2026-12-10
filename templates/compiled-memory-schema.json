@@ -1,0 +1,209 @@
+{
+  "_meta": {
+    "schema_version": "2.6.0",
+    "purpose": "Schema notes for compiled memory files generated from threads_daily_tracker.json.",
+    "source_of_truth": "threads_daily_tracker.json",
+    "generated_files": [
+      "compiled/account_wiki.md",
+      "compiled/account_state.md",
+      "compiled/personal_signal_memory.md",
+      "compiled/next_move_queue.md",
+      "compiled/post_feature_index.jsonl",
+      "compiled/cluster_wiki.json",
+      "compiled/recent_window.md",
+      "compiled/voice/corpus.jsonl",
+      "compiled/voice/profile.json",
+      "compiled/voice/profile.md",
+      "compiled/voice/manifest.json",
+      "compiled/voice/eval.json",
+      "compiled/audience_summary.json",
+      "compiled/signal_weight_overrides.json",
+      "compiled/signal_weight_overrides.md"
+    ]
+  },
+  "shared_metadata": {
+    "generated_at": "ISO-8601 timestamp",
+    "source_tracker_hash": "sha256 of tracker JSON bytes",
+    "posts_count": "number of posts included",
+    "confidence_level": "Directional | Weak | Usable | Strong | Deep",
+    "coverage_notes": "short text explaining missing metrics or sparse data"
+  },
+  "post_feature_index_jsonl": {
+    "first_line": {
+      "_meta": "shared metadata object"
+    },
+    "one_line_per_post": {
+      "id": "string",
+      "created_at": "ISO-8601 timestamp or null",
+      "summary": "short one-sentence post summary",
+      "text_excerpt": "first 180 characters, for identification only",
+      "content_type": "string or null",
+      "hook_type": "string or null",
+      "ending_type": "string or null",
+      "emotional_arc": "string or null",
+      "word_count": "integer",
+      "paragraph_count": "integer",
+      "topics": [
+        "string"
+      ],
+      "semantic_cluster": "string or null",
+      "freshness_score": "integer or null",
+      "fatigue_risk": "low | medium | high | null",
+      "decision_hypothesis": {
+        "objective": "string or null",
+        "target_reader_context": "string or null",
+        "proposition": "string or null",
+        "semantic_neighborhood": [
+          "string"
+        ],
+        "distribution_hypothesis": "string or null",
+        "evidence_label": "source_mechanism | threads_observed | account_observed | operational_inference | unknown_not_proven | null",
+        "primary_action": "string or null",
+        "secondary_action": "string or null",
+        "negative_experience_to_avoid": "string or null",
+        "stage_bottleneck": "string or null",
+        "hard_gate_status": "string or null",
+        "slate_role": "string or null",
+        "test_variable": "string or null",
+        "measurement_window": "string or null"
+      },
+      "metrics": {
+        "views": "integer or null",
+        "likes": "integer or null",
+        "replies": "integer or null",
+        "reposts": "integer or null",
+        "shares": "integer or null"
+      },
+      "source_post_id": "same as id"
+    }
+  },
+  "cluster_wiki_json": {
+    "clusters": [
+      {
+        "cluster": "string",
+        "post_count": "integer",
+        "last_post_at": "ISO-8601 timestamp or null",
+        "recent_count": "integer",
+        "median_views": "number or null",
+        "top_post_ids": [
+          "string"
+        ],
+        "representative_post_ids": [
+          "string"
+        ],
+        "common_topics": [
+          "string"
+        ],
+        "fatigue_risk": "low | medium | high | unknown",
+        "notes": "short text"
+      }
+    ]
+  },
+  "account_state_md": {
+    "purpose": "Four-axis diagnosis for low-token runtime: algorithm state, audience psychology state, anti-AI state, and account momentum. Also carries a short Calibration State line.",
+    "rules": [
+      "Derived from tracker metrics, topic freshness, originality-risk fields, and lightweight AI-tone pattern checks.",
+      "Momentum is qualitative context unless account backtests show a numeric adjustment reduces prediction error.",
+      "Must not override knowledge/_shared/red-lines.md.",
+      "The Calibration State line summarizes prediction-vs-actual drift; full detail lives in personal_signal_memory.md and signal_weight_overrides.md.",
+      "User-facing output should mirror the user's language; explain AK-specific IDs such as S2 or R5 the first time they appear."
+    ]
+  },
+  "personal_signal_memory_md": {
+    "purpose": "Compact personal signals grouped by algorithm, audience psychology, anti-AI texture, and a Calibration Memory section fed by /review write-backs.",
+    "rules": [
+      "Not a case-study library.",
+      "Not a formula bank.",
+      "Use post IDs as provenance anchors and downgrade confidence when evidence is thin.",
+      "Calibration Memory reads review_state (deviation_summary, calibration_notes, validated_signals.*_notes) and prediction_snapshot-vs-actual outcomes.",
+      "A systematic prediction deviation is reported only when >= 3 reviewed posts lean the same direction; otherwise it states insufficient reviewed data (n=X)."
+    ]
+  },
+  "signal_weight_overrides": {
+    "purpose": "Per-account association check for candidate platform/context signals. Generated by scripts/build_signal_overrides.py; no universal numeric multiplier.",
+    "files": {
+      "signal_weight_overrides_json": "Structured candidate claim, account-observed direction, magnitude, strength, n, adjustment permission and as-of date.",
+      "signal_weight_overrides_md": "Human-readable low-token runtime summary and how-to-read guidance."
+    },
+    "rules": [
+      "Median-view association over the user's own posts, labeled correlation not causation.",
+      "total posts < 30 -> global_status insufficient; make no numeric adjustment.",
+      "Per signal: fewer than 10 posts on either side -> that signal is insufficient.",
+      "strength is supports | contradicts | insufficient; only trust contradicts over algorithm.md when n is sufficient.",
+      "When a signal contradicts with sufficient n, /predict, /topics, and the Next Move Engine must trust the account data over algorithm.md and say so to the user."
+    ],
+    "top_level_keys": [
+      "_meta",
+      "signals"
+    ],
+    "signal_row_keys": [
+      "signal_id",
+      "signal_name",
+      "universal_claim",
+      "metric_tested",
+      "split_method",
+      "as_of",
+      "n",
+      "n_present",
+      "n_absent",
+      "present_median_views",
+      "absent_median_views",
+      "magnitude",
+      "direction",
+      "adjustment_allowed",
+      "strength",
+      "note"
+    ]
+  },
+  "audience_summary": {
+    "purpose": "Counted coverage and label mix of the user's real reader comments, plus engagement-shape counts. A derived summary of the audience engine; labels, agents and runs live in the data root, not here.",
+    "files": {
+      "audience_summary_json": "Reader-comment coverage (comments, handles, posts, author-own excluded, bias note), labelled count, overall label mix, shape distribution, silent-save post count, agent count."
+    },
+    "rules": [
+      "Built by scripts/audience_engine via audience.summary(); never contains invented comments or agent traits.",
+      "Zero metrics on legacy imports mean unknown, not zero.",
+      "Agents (audience_agents.json), labels (audience_labels.jsonl) and runs (audience_runs.jsonl) are user data in the data root, not compiled cache.",
+      "Must not be copied into brand_voice.md as voice rules."
+    ],
+    "top_level_keys": [
+      "coverage",
+      "labelled",
+      "overall_mix",
+      "shape_distribution",
+      "silent_save_posts",
+      "posts_with_metrics",
+      "agents",
+      "confidence"
+    ]
+  },
+  "next_move_queue_md": {
+    "purpose": "Algorithm-gated next moves derived from account state.",
+    "rules": [
+      "Every move must name S targets and R risks.",
+      "Every move must name a stage hypothesis, distribution hypothesis, primary action, negative experience, and one test variable.",
+      "Do not call moves formulas.",
+      "Do not promise virality."
+    ]
+  },
+  "reason_strip_when": {
+    "reason": "Compiled memory lets daily runs use source-linked historical summaries instead of repeatedly loading the full tracker.",
+    "strip_when": "The tracker is moved to a queryable store with cheap filtered retrieval, or agent token limits stop being a meaningful constraint."
+  },
+  "voice_engine": {
+    "purpose": "Exemplar-retrieval voice engine (scripts/voice_engine, CLI scripts/voice.py). Replaces the 2.x voice_fingerprint / voice_runtime_pack / exemplar_bank outputs. Rebuildable cache; the tracker stays the source of truth.",
+    "files": {
+      "corpus_jsonl": "One usable post per line: verbatim text with line breaks, id, created_at, format (single|thread), parts, length bucket, layout style, opener type, content_type, topics, cluster, engagement, authorship.",
+      "profile_json": "engine_version, generated_at, source_tracker_hash, authorship_hash, posts_count, confidence (none|low|ok|good), corpus_hygiene (counts of excluded truncated / reply_only / assisted / empty posts), habit_phrases (measured, ranked by cross-topic dispersion), summary (per-register cards), calibration (per-family normalisation, weights, per-family AUC, author leave-one-out score distribution used for percentiles), eval.",
+      "profile_md": "Human-readable summary.",
+      "manifest_json": "source_tracker_hash, authorship_hash, posts_count, generated_at, engine_version, confidence. A mismatch with the tracker or voice_authorship.json marks the cache stale and the next call rebuilds it.",
+      "eval_json": "Checker discrimination: AUC overall and per feature family, author leave-one-out vs bundled impostor texts."
+    },
+    "rules": [
+      "Posts of unknown authorship are used; posts listed as assisted in voice_authorship.json (or carrying authorship=assisted) are excluded and counted in corpus_hygiene.",
+      "Habit phrases and clause-final characters are measured from the data; there is no closed marker list.",
+      "Exemplar text is stored and returned verbatim, never whitespace-flattened.",
+      "User-owned files (brand_voice.md, voice_drafts.jsonl, voice_edits.jsonl) live in the data root, not in compiled/. Only the block between <!-- akb:learned:start --> and <!-- akb:learned:end --> in brand_voice.md is machine-written."
+    ]
+  }
+}
